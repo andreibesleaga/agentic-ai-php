@@ -6,12 +6,12 @@ Chapter 12 — The Model Context Protocol. PHP replica of
 
 ## What it demonstrates
 
-The canonical MCP port: one tool, `fetch_customer_telemetry` (`customerId: string >= 5`, `includeBilling?: bool`), returning a text summary plus a JSON dump, with in-band errors via `isError`. Planned PHP approach: `logiscape/mcp-sdk-php` server and client over stdio (client spawns `php src/server.php`), manual min-length validation in the tool handler, diagnostics to STDERR only.
+The canonical MCP port: one tool, `fetch_customer_telemetry` (`customerId: string >= 5`, `includeBilling?: bool`), returning a text summary plus a JSON dump, with in-band errors via `isError`. Mandated PHP approach: the **official PHP MCP SDK** ([`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk), Symfony/PHP Foundation/Anthropic collaboration) — an `#[McpTool]` method with attribute-level schema validation (`#[Schema(minLength: 5)]`), `StdioTransport` server, the SDK's official `Client` spawning `php src/server.php`, and `ToolCallException` for the in-band `isError` path; diagnostics to STDERR only.
 
 ## Simplifications vs the TypeScript version
 
 - A fixed timestamp via a `TELEMETRY_FAKE_NOW` env var replaces `new Date().toISOString()` for deterministic output.
-- The `logiscape/mcp-sdk-php` API surface needs verifying against its current release before implementation; if it doesn't fit, the fallback is the plain JSON-RPC approach used in Chapter 16 (documented risk in the master plan).
+- `mcp/sdk` is pre-1.0 with breaking renames between releases — the version is pinned exact (0.7.0) and the API re-verified against the installed package immediately before implementation (documented risk in the master plan §5b M4).
 
 ## Status
 

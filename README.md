@@ -39,7 +39,7 @@ platform) is excluded — see its README for why.
 | 9 | [`ch09-distributed-actor-model`](examples/ch09-distributed-actor-model/) | Excluded | README (exclusion stub) — links to the TS repo |
 | 10 | [`ch10-team-archetypes`](examples/ch10-team-archetypes/) | Theory | README (adaptation pointer) |
 | 11 | [`ch11-a2a-protocol`](examples/ch11-a2a-protocol/) | `concierge-vendor` | PHP built-in server (`php -S`) + **`andreibesleaga/a2a-php`** SDK (A2A v0.3.0) |
-| 12 | [`ch12-mcp-protocol`](examples/ch12-mcp-protocol/) | `enterprise-telemetry` | PHP 8.3 + logiscape/mcp-sdk-php (stdio) |
+| 12 | [`ch12-mcp-protocol`](examples/ch12-mcp-protocol/) | `enterprise-telemetry` | PHP 8.3 + **official `mcp/sdk`** (stdio server + client) |
 | 13 | [`ch13-advanced-agentic`](examples/ch13-advanced-agentic/) | `personal-agent` | PHP 8.3 + vendored AnthropicClient + MCP filesystem (CLI-only) |
 | 14 | [`ch14-observability-testing-economics`](examples/ch14-observability-testing-economics/) | `observable-agent` | PHP 8.3 + openai-php/client via OpenRouter + hand-rolled Tracer |
 | 15 | [`ch15-governance`](examples/ch15-governance/) | `compliance-proxy` | PHP 8.3 + Slim 4 + firebase/php-jwt + symfony/yaml |
@@ -89,7 +89,10 @@ ch08, ch13, ch15, ch16, ch17), then full verification.
   name is abandoned) for Workflow/HITL orchestration; Ch 1 `customer-support`
   is a minimal **Laravel** app using the official `laravel/ai` SDK — the one
   nested-app exception with its own `composer.json`, tested via
-  `php artisan test` instead of the root `phpunit.xml`.
+  `php artisan test` instead of the root `phpunit.xml`; and all MCP examples
+  (Chs 12, 13, 16) use the **official PHP MCP SDK**
+  ([`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk)) for both
+  server (stdio + Streamable HTTP) and client.
 
 ## Verified toolchain (target baseline)
 

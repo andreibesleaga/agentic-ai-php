@@ -6,7 +6,7 @@ Chapter 13 — OS-Level Personal Agents. PHP replica of
 
 ## What it demonstrates
 
-A local multi-modal agent with its own minimal filesystem MCP server (no dependency on the npm reference server), vendored `AnthropicClient` with base64 image blocks, plus port-budget tracking, pairing, and telemetry. Planned PHP approach: the fs MCP server runs via `logiscape/mcp-sdk-php`, sandboxed to `AGENT_HOME`; an MCP stdio client spawns it.
+A local multi-modal agent with its own minimal filesystem MCP server (no dependency on the npm reference server), vendored `AnthropicClient` with base64 image blocks, plus port-budget tracking, pairing, and telemetry. Mandated PHP approach: the fs MCP server is built on the **official PHP MCP SDK** ([`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk)) — an `FsCapabilities` class with read/list/write `#[McpTool]` methods doing `realpath()` containment checks against `AGENT_HOME` (throwing `ToolCallException` on escape attempts), served over `StdioTransport`; the SDK's official `Client` spawns it.
 
 ## Simplifications vs the TypeScript version
 

@@ -6,12 +6,12 @@ Chapter 16 — Future: Scalable, Self-Evolving. PHP replica of
 
 ## What it demonstrates
 
-An orchestrator/reflection/schemas/llm/config loop against OpenRouter, backed by an MCP server and a `LocalSandbox` for tool execution. Planned PHP approach: the MCP server is a plain JSON-RPC HTTP endpoint under `php -S` implementing `initialize` / `tools/list` / `tools/call` with single (non-streaming) JSON responses — this **is** MCP Streamable-HTTP in its non-streaming mode, so the simplification stays protocol-faithful; PDO SQLite for the seeded DB; `LocalSandbox` via `proc_open` with a timeout; client is a curl-based JSON-RPC wrapper.
+An orchestrator/reflection/schemas/llm/config loop against OpenRouter, backed by an MCP server and a `LocalSandbox` for tool execution. Mandated PHP approach: the MCP server uses the **official PHP MCP SDK** ([`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk)) `StreamableHttpTransport` as a front controller under `php -S` — building the `Server` fresh per request reproduces the TS server's deliberate statelessness for free — with a `query_orders` `#[McpTool]` over PDO SQLite (seed logic ported from `seed.ts`); `LocalSandbox` via `proc_open` with a timeout; the client is the SDK's official HTTP client (no hand-rolled curl wrapper).
 
 ## Simplifications vs the TypeScript version
 
 - The Kubernetes shim, `bin/kind`, and any `tests/e2e/k8s-*` equivalents are excluded — Tier-3 K8s e2e is out of scope for this replica, same as the Python port.
-- No live-streaming HTTP transport — the MCP server only returns single JSON-RPC responses, not chunked/streamed ones.
+- The SDK's Streamable-HTTP transport is used in plain request/response mode — `query_orders` needs no server-push, so SSE notifications are not exercised (matching the TS example, which also never streams tokens).
 
 ## Status
 
