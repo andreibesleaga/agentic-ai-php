@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.0/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         cacheDirectory=".phpunit.cache"
+         executionOrder="random"
+         failOnWarning="true"
+         failOnDeprecation="false">
+    <testsuites>
+        <testsuite name="ch01">
+            <directory>examples/ch01-landscape/eco-pharma-redesigner/tests</directory>
+            <directory>examples/ch01-landscape/enterprise-risk-auditor/tests</directory>
+            <directory>examples/ch01-landscape/customer-support/tests</directory>
+        </testsuite>
+        <testsuite name="ch02">
+            <directory>examples/ch02-environment/agent-console/tests</directory>
+        </testsuite>
+        <testsuite name="ch04">
+            <directory>examples/ch04-agentic-shift/research-loop/tests</directory>
+        </testsuite>
+        <testsuite name="ch05">
+            <directory>examples/ch05-agentic-data/memory-data/tests</directory>
+        </testsuite>
+        <testsuite name="ch06">
+            <directory>examples/ch06-memory-patterns/experience-buffer/tests</directory>
+        </testsuite>
+        <testsuite name="ch07">
+            <directory>examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/tests</directory>
+        </testsuite>
+        <testsuite name="ch08">
+            <directory>examples/ch08-kanban-pattern/multi-agent-etl/tests</directory>
+        </testsuite>
+        <testsuite name="ch11">
+            <directory>examples/ch11-a2a-protocol/concierge-vendor/tests</directory>
+        </testsuite>
+        <testsuite name="ch12">
+            <directory>examples/ch12-mcp-protocol/enterprise-telemetry/tests</directory>
+        </testsuite>
+        <testsuite name="ch13">
+            <directory>examples/ch13-advanced-agentic/personal-agent/tests</directory>
+        </testsuite>
+        <testsuite name="ch14">
+            <directory>examples/ch14-observability-testing-economics/observable-agent/tests</directory>
+        </testsuite>
+        <testsuite name="ch15">
+            <directory>examples/ch15-governance/compliance-proxy/tests</directory>
+        </testsuite>
+        <testsuite name="ch16">
+            <directory>examples/ch16-future-scalable-evolving/hybrid-agent/tests</directory>
+        </testsuite>
+        <testsuite name="ch17">
+            <directory>examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/tests</directory>
+        </testsuite>
+    </testsuites>
+    <groups>
+        <exclude>
+            <group>live</group>
+        </exclude>
+    </groups>
+    <source>
+        <include>
+            <directory suffix=".php">examples</directory>
+        </include>
+        <exclude>
+            <directory>examples/*/*/tests</directory>
+            <directory>vendor</directory>
+        </exclude>
+    </source>
+</phpunit>

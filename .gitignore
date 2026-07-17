@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+
+/vendor/
+composer.phar
+
+.phpunit.cache/
+.phpunit.result.cache
+.php-cs-fixer.cache
+
+coverage/
+*.log
+.DS_Store

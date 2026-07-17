@@ -1,0 +1,108 @@
+# Agentic AI PHP
+
+> **This repository is the experimental PHP translation of the companion code for the
+> Wiley book _Agentic AI Architectures: Multi-Agent System Patterns with TypeScript_
+> (Andrei Besleaga, 2026).**
+>
+> The canonical, print-locked source is
+> [`agentic-ai-architectures`](https://github.com/andreibesleaga/agentic-ai-architectures)
+> (TypeScript). This repo ports the same 17-chapter example set to PHP so
+> practitioners working in that ecosystem can follow the book's patterns in a
+> language they use daily. It is **not** print-referenced by the book itself —
+> the TypeScript repo is. See also the sibling
+> [`agentic-ai-python`](https://github.com/andreibesleaga/agentic-ai-python)
+> replica, and [author's GitHub](https://github.com/andreibesleaga) for other
+> related projects.
+
+## Multi-Agent System Patterns — PHP replica
+
+Every example sits in its own folder under [`examples/`](./examples/), keyed to
+the chapter it accompanies, using **exactly** the same directory names as the
+TypeScript original. Each chapter has a README that explains what the example
+teaches and how to run it; theory chapters (3, 10) carry a short adaptation
+pointer back to the TypeScript pattern-dictionary README rather than
+duplicating it. Chapter 9 (`kaiban-distributed`, a 28.8k-LOC distributed actor
+platform) is excluded — see its README for why.
+
+## Quick map
+
+| Ch | Folder | Runnable | Stack / runtime |
+| -- | ------ | -------- | --------------- |
+| 1 | [`ch01-landscape`](examples/ch01-landscape/) | 3 sub-projects: `eco-pharma-redesigner`, `enterprise-risk-auditor`, `customer-support` | PHP 8.3 CLI + vendored GeminiClient · Guzzle · **Laravel + official `laravel/ai`** (customer-support, nested app) |
+| 2 | [`ch02-environment`](examples/ch02-environment/) | `agent-console` | PHP 8.3 CLI, stdlib only |
+| 3 | [`ch03-agentic-patterns`](examples/ch03-agentic-patterns/) | Theory | README (adaptation pointer) |
+| 4 | [`ch04-agentic-shift`](examples/ch04-agentic-shift/) | `research-loop` | PHP 8.3 + vendored AnthropicClient (ReAct loop) |
+| 5 | [`ch05-agentic-data`](examples/ch05-agentic-data/) | `memory-data` | PHP 8.3 + openai-php/client (chat + embeddings) |
+| 6 | [`ch06-memory-patterns`](examples/ch06-memory-patterns/) | `experience-buffer` | PHP 8.3, zero deps (SumTree + JSON persistence) |
+| 7 | [`ch07-reasoning-decision-patterns`](examples/ch07-reasoning-decision-patterns/) | `validation-reasoning-loop` | PHP 8.3 (vendored copy of Ch 6 buffer) + optional OpenRouter |
+| 8 | [`ch08-kanban-pattern`](examples/ch08-kanban-pattern/) | `multi-agent-etl` | PHP 8.3 + **NeuronAI** (`neuron-core/neuron-ai`) Workflow/HITL |
+| 9 | [`ch09-distributed-actor-model`](examples/ch09-distributed-actor-model/) | Excluded | README (exclusion stub) — links to the TS repo |
+| 10 | [`ch10-team-archetypes`](examples/ch10-team-archetypes/) | Theory | README (adaptation pointer) |
+| 11 | [`ch11-a2a-protocol`](examples/ch11-a2a-protocol/) | `concierge-vendor` | PHP built-in server (`php -S`) + **`andreibesleaga/a2a-php`** SDK (A2A v0.3.0) |
+| 12 | [`ch12-mcp-protocol`](examples/ch12-mcp-protocol/) | `enterprise-telemetry` | PHP 8.3 + logiscape/mcp-sdk-php (stdio) |
+| 13 | [`ch13-advanced-agentic`](examples/ch13-advanced-agentic/) | `personal-agent` | PHP 8.3 + vendored AnthropicClient + MCP filesystem (CLI-only) |
+| 14 | [`ch14-observability-testing-economics`](examples/ch14-observability-testing-economics/) | `observable-agent` | PHP 8.3 + openai-php/client via OpenRouter + hand-rolled Tracer |
+| 15 | [`ch15-governance`](examples/ch15-governance/) | `compliance-proxy` | PHP 8.3 + Slim 4 + firebase/php-jwt + symfony/yaml |
+| 16 | [`ch16-future-scalable-evolving`](examples/ch16-future-scalable-evolving/) | `hybrid-agent` | PHP 8.3 + PDO SQLite + plain JSON-RPC MCP (Streamable-HTTP, non-streaming) |
+| 17 | [`ch17-ethics-alignment-sustainability`](examples/ch17-ethics-alignment-sustainability/) | `AgenticMedicalImagingHelper` | PHP 8.3 + vendored GeminiClient + GD, manual GraphOrchestrator |
+
+## Status
+
+**This is the scaffold, not the implementation.** Every example directory
+currently ships a `README.md`, a `.env.example`, and empty `src/` and `tests/`
+placeholders (a `.gitkeep` each) — no PHP source code yet. Implementations
+land chapter-by-chapter following the phased plan in
+[`PYTHON-PHP-REPLICATION-PLAN.md`](../PYTHON-PHP-REPLICATION-PLAN.md)
+(§8 Execution Phases): pure-logic ports first (ch02, ch06, ch07), then
+single-LLM examples (ch04, ch01 eco-pharma, ch01 risk-auditor, ch05, ch14),
+then protocol examples (ch11, ch12), then composites (ch01 customer-support,
+ch08, ch13, ch15, ch16, ch17), then full verification.
+
+## Conventions
+
+- **Offline-deterministic fallback invariant.** Every example runs its full
+  test suite **keyless** — every LLM touchpoint goes through a per-example
+  `Llm` module: no key → deterministic template output; key present but the
+  call fails → same template (never crash). Live end-to-end runs go through a
+  gitignored local `.env` with real keys — the live path is a first-class,
+  tested mode, not an afterthought, but it is never required for `phpunit`
+  to pass.
+- **Injectable clocks.** Anything time-based (Ch 5 memory decay, Ch 15
+  circuit breaker) takes an injectable clock/`now` so tests are deterministic
+  and never depend on wall-clock time.
+- **`live` group excluded by default.** PHPUnit tests that hit a real network
+  endpoint are tagged `@group live` and excluded by `phpunit.xml`'s
+  `<exclude>` — run them explicitly with `--group live` once real keys are in
+  place.
+- **`declare(strict_types=1);` everywhere.** Every PHP file in every example
+  opens with it.
+- **Vendored micro-clients.** No official PHP SDKs exist for Anthropic or
+  Gemini, so `AnthropicClient.php` and `GeminiClient.php` (plain HTTPS via
+  Guzzle/curl, ~60–70 LOC each) are vendored — copied — into each example
+  that needs one, the same self-containment philosophy the TypeScript repo
+  uses for Ch 7's vendored `buffer.ts`. `OpenRouterClient.php` is vendored the
+  same way where OpenRouter is used directly instead of via `openai-php/client`.
+- **Mandated PHP AI libraries** (see the plan's §5b for full research): Ch 11
+  uses the author's own [`andreibesleaga/a2a-php`](https://packagist.org/packages/andreibesleaga/a2a-php)
+  A2A SDK; Ch 8 uses [NeuronAI](https://www.neuron-ai.dev/)
+  (`neuron-core/neuron-ai` — note the org rename; the old `inspector-apm/...`
+  name is abandoned) for Workflow/HITL orchestration; Ch 1 `customer-support`
+  is a minimal **Laravel** app using the official `laravel/ai` SDK — the one
+  nested-app exception with its own `composer.json`, tested via
+  `php artisan test` instead of the root `phpunit.xml`.
+
+## Verified toolchain (target baseline)
+
+| Tool | Version | Notes |
+| ---- | ------- | ----- |
+| PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI |
+| Composer | latest 2.x | single root `composer.json`, no per-example manifests |
+| PHPUnit | ^11 | one `<testsuite>` per chapter; `live` group excluded by default |
+| PHPStan | level 6 | run over `examples/` |
+| php-cs-fixer | PSR-12 ruleset | run over `examples/` |
+
+## License
+
+MIT — see [LICENSE](./LICENSE). Same copyright holder as the TypeScript
+original; some sub-projects may carry their own LICENSE that overrides this
+one for the code in that folder.
