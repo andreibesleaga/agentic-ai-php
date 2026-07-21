@@ -1,0 +1,200 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AgenticAi\Ch10\ArchetypeArena\Archetypes;
+
+use AgenticAi\Ch10\ArchetypeArena\Agent;
+use AgenticAi\Ch10\ArchetypeArena\ArchetypeResult;
+use AgenticAi\Ch10\ArchetypeArena\Llm;
+use AgenticAi\Ch10\ArchetypeArena\MetricsCollector;
+use AgenticAi\Ch10\ArchetypeArena\Resolution;
+use AgenticAi\Ch10\ArchetypeArena\Ticket;
+use AgenticAi\Ch10\ArchetypeArena\TicketResolution;
+use AgenticAi\Ch10\ArchetypeArena\Tickets;
+use AgenticAi\Ch10\ArchetypeArena\Trace;
+
+/**
+ * Peer-to-Peer / Swarm (Blackboard) archetype (§10.1 row 4).
+ *
+ * All tickets are posted to a shared board. Each round every specialist bids
+ * `{ticketId, confidence}` (one LLM call each — these are pure coordination);
+ * the speaker-selection rule hands the ticket to the highest-confidence
+ * bidder, who then resolves it. The chapter's "hard to terminate" weakness is
+ * made explicit in code: there is a `maxRounds` hard stop, and if a round
+ * produces no confident bid nothing gets claimed — so a pathological board
+ * can burn all six rounds and still report unclaimed tickets. Mirrors TS
+ * `blackboard.ts`.
+ */
+final class Blackboard
+{
+    public const MAX_ROUNDS = 6;
+
+    /** @param list<Ticket> $tickets */
+    public static function run(Llm $llm, array $tickets, MetricsCollector $metrics): ArchetypeResult
+    {
+        $metrics->start();
+
+        $bidders = [];
+        foreach (Tickets::CATEGORIES as $cat) {
+            $bidders[] = ['cat' => $cat, 'agent' => Agent::make("{$cat}-specialist", self::bidPrompt($cat), $llm)];
+        }
+        $resolverFor = [];
+        foreach (Tickets::CATEGORIES as $cat) {
+            $resolverFor[$cat] = Agent::make("{$cat}-resolver", self::resolvePrompt($cat), $llm);
+        }
+
+        /** @var array<string, Ticket> $board */
+        $board = [];
+        foreach ($tickets as $t) {
+            $board[$t->id] = $t;
+        }
+        $resolutions = [];
+        $round = 0;
+
+        while (count($board) > 0 && $round < self::MAX_ROUNDS) {
+            $round++;
+            $open = implode(' | ', array_map(
+                static fn (Ticket $t): string => "{$t->id}: {$t->text}",
+                array_values($board),
+            ));
+
+            // Every specialist bids (pure coordination).
+            $bids = [];
+            foreach ($bidders as $b) {
+                $bid = $b['agent']->ask("Open tickets: {$open}", self::validateBid(...));
+                $metrics->record($bid->usage, 'coord', $bid->calls);
+                if (array_key_exists($bid->value['ticketId'], $board)) {
+                    $bids[] = ['cat' => $b['cat'], 'ticketId' => $bid->value['ticketId'], 'confidence' => $bid->value['confidence']];
+                }
+            }
+
+            // Speaker-selection rule: highest confidence claims — but only if confident.
+            $best = null;
+            foreach ($bids as $b) {
+                if ($best === null || $b['confidence'] > $best['confidence']) {
+                    $best = $b;
+                }
+            }
+
+            if ($best === null || $best['confidence'] <= 0) {
+                Trace::step('blackboard.round', ['round' => $round, 'claimed' => null, 'board' => count($board)]);
+                continue; // no progress this round — the "hard to terminate" failure mode
+            }
+
+            $ticket = $board[$best['ticketId']];
+            $resolver = $resolverFor[$best['cat']];
+            $r = $resolver->ask(
+                "Ticket {$ticket->id}: {$ticket->text}",
+                static fn (mixed $d): TicketResolution => TicketResolution::fromArray($d),
+            );
+            $metrics->record($r->usage, 'resolve', $r->calls);
+            unset($board[$ticket->id]);
+            $resolutions[] = Resolution::fromTicketResolution($r->value, $resolver->role);
+            $metrics->resolveTicket($ticket->id);
+            Trace::step('blackboard.round', [
+                'round' => $round,
+                'claimedBy' => $best['cat'],
+                'ticket' => $ticket->id,
+                'confidence' => $best['confidence'],
+            ]);
+        }
+
+        $metrics->finish();
+
+        return new ArchetypeResult('blackboard', $resolutions, array_keys($board), $metrics->snapshot());
+    }
+
+    private static function bidPrompt(string $cat): string
+    {
+        $u = strtoupper($cat);
+
+        return "You are the {$u} specialist on a shared board. Look at the open tickets and bid on the ONE "
+            . 'you are most confident you should own. Reply with JSON {ticketId, confidence} where confidence '
+            . 'is 0..1 (0 = not mine).';
+    }
+
+    private static function resolvePrompt(string $cat): string
+    {
+        $u = strtoupper($cat);
+
+        return "You are the {$u} specialist. You have claimed a ticket — resolve it. "
+            . 'Reply with JSON {ticketId, category, priority, draftReply}.';
+    }
+
+    /** @return array{ticketId: string, confidence: float} */
+    private static function validateBid(mixed $data): array
+    {
+        if (!is_array($data)) {
+            throw new \InvalidArgumentException('(root): expected a JSON object');
+        }
+        $ticketId = $data['ticketId'] ?? null;
+        if (!is_string($ticketId) || $ticketId === '') {
+            throw new \InvalidArgumentException('ticketId: expected a non-empty string');
+        }
+        $confidence = $data['confidence'] ?? null;
+        // Live models occasionally stringify numbers ("0.8") — coerce numeric strings.
+        if (is_string($confidence) && is_numeric(trim($confidence))) {
+            $confidence = (float) trim($confidence);
+        }
+        if (!is_int($confidence) && !is_float($confidence)) {
+            throw new \InvalidArgumentException('confidence: expected a number');
+        }
+
+        return ['ticketId' => $ticketId, 'confidence' => (float) $confidence];
+    }
+
+    /**
+     * Default offline script: four rounds, each claiming one ticket, board empties.
+     *
+     * @return list<string>
+     */
+    public static function script(): array
+    {
+        $bid = static fn (string $id, float $c): string => (string) json_encode(['ticketId' => $id, 'confidence' => $c]);
+        $res = static fn (string $id, string $cat, int $p, string $reply): string => (string) json_encode([
+            'ticketId' => $id,
+            'category' => $cat,
+            'priority' => $p,
+            'draftReply' => $reply,
+        ]);
+
+        return [
+            // Round 1 — account/T1 wins (0.9)
+            $bid('T1', 0.9), $bid('T2', 0.8), $bid('T3', 0.7), $bid('T4', 0.6),
+            $res('T1', 'account', 2, "Reset link sent — you'll be back in within minutes."),
+            // Round 2 — tech/T2 wins (0.85)
+            $bid('T2', 0.1), $bid('T2', 0.85), $bid('T3', 0.7), $bid('T4', 0.6),
+            $res('T2', 'technical', 1, 'Null in OrderService.summarize after the deploy; patch out today.'),
+            // Round 3 — billing/T3 wins (0.75)
+            $bid('T3', 0.1), $bid('T3', 0.2), $bid('T3', 0.75), $bid('T4', 0.6),
+            $res('T3', 'billing', 1, 'Duplicate charge confirmed and refunded.'),
+            // Round 4 — retention/T4 wins (0.7)
+            $bid('T4', 0.1), $bid('T4', 0.1), $bid('T4', 0.1), $bid('T4', 0.7),
+            $res('T4', 'retention', 1, "Export bug escalated and a goodwill credit applied — let's fix this together."),
+        ];
+    }
+
+    /**
+     * Pathological offline script: every specialist bids confidence 0 every
+     * round, so nothing is ever claimed. The run burns all `MAX_ROUNDS` and
+     * reports every ticket as unclaimed — the "hard to terminate" weakness,
+     * made testable.
+     *
+     * @param list<string> $ticketIds
+     * @return list<string>
+     */
+    public static function timeoutScript(array $ticketIds): array
+    {
+        $bid = static fn (string $id): string => (string) json_encode(['ticketId' => $id, 'confidence' => 0]);
+        $out = [];
+        $cats = Tickets::CATEGORIES;
+        for ($r = 0; $r < self::MAX_ROUNDS; $r++) {
+            foreach ($cats as $i => $cat) {
+                $out[] = $bid($ticketIds[$i % count($ticketIds)]);
+            }
+        }
+
+        return $out;
+    }
+}

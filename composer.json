@@ -11,16 +11,16 @@
     ],
     "require": {
         "php": ">=8.3",
-        "openai-php/client": "^0.10",
-        "mcp/sdk": "0.7.0",
-        "andreibesleaga/a2a-php": "^0.9",
-        "neuron-core/neuron-ai": "^3.15",
-        "slim/slim": "^4.0",
-        "slim/psr7": "^1.7",
+        "andreibesleaga/a2a-php": "^0.9@beta",
         "firebase/php-jwt": "^6.10",
+        "guzzlehttp/guzzle": "^7.9",
+        "mcp/sdk": "0.7.0",
+        "neuron-core/neuron-ai": "^3.15",
+        "openai-php/client": "^0.20",
+        "slim/psr7": "^1.7",
+        "slim/slim": "^4.0",
         "symfony/yaml": "^7.1",
-        "vlucas/phpdotenv": "^5.6",
-        "guzzlehttp/guzzle": "^7.9"
+        "vlucas/phpdotenv": "^5.6"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.0",
@@ -33,11 +33,13 @@
             "AgenticAi\\Ch01\\EnterpriseRiskAuditor\\": "examples/ch01-landscape/enterprise-risk-auditor/src/",
             "AgenticAi\\Ch01\\CustomerSupport\\": "examples/ch01-landscape/customer-support/src/",
             "AgenticAi\\Ch02\\AgentConsole\\": "examples/ch02-environment/agent-console/src/",
+            "AgenticAi\\Ch03\\PatternsSampler\\": "examples/ch03-agentic-patterns/patterns-sampler/src/",
             "AgenticAi\\Ch04\\ResearchLoop\\": "examples/ch04-agentic-shift/research-loop/src/",
             "AgenticAi\\Ch05\\MemoryData\\": "examples/ch05-agentic-data/memory-data/src/",
             "AgenticAi\\Ch06\\ExperienceBuffer\\": "examples/ch06-memory-patterns/experience-buffer/src/",
             "AgenticAi\\Ch07\\ValidationReasoningLoop\\": "examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/src/",
             "AgenticAi\\Ch08\\MultiAgentEtl\\": "examples/ch08-kanban-pattern/multi-agent-etl/src/",
+            "AgenticAi\\Ch10\\ArchetypeArena\\": "examples/ch10-team-archetypes/archetype-arena/src/",
             "AgenticAi\\Ch11\\ConciergeVendor\\": "examples/ch11-a2a-protocol/concierge-vendor/src/",
             "AgenticAi\\Ch12\\EnterpriseTelemetry\\": "examples/ch12-mcp-protocol/enterprise-telemetry/src/",
             "AgenticAi\\Ch13\\PersonalAgent\\": "examples/ch13-advanced-agentic/personal-agent/src/",
@@ -54,7 +56,12 @@
     },
     "config": {
         "sort-packages": true,
-        "optimize-autoloader": true
+        "optimize-autoloader": true,
+        "audit": {
+            "ignore": {
+                "PKSA-y2cr-5h3j-g3ys": "firebase/php-jwt advisory has no fixed release yet; ch15 uses short-lived local dev tokens only"
+            }
+        }
     },
     "minimum-stability": "stable",
     "prefer-stable": true

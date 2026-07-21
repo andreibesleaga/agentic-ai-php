@@ -16,8 +16,7 @@ The framework-agnostic domain + infrastructure + application layers ported ~1:1:
 ## Status
 
 Scaffold only — no implementation yet. This README documents the intended
-shape; see [`PYTHON-PHP-REPLICATION-PLAN.md`](../../../../PYTHON-PHP-REPLICATION-PLAN.md)
-§6 for the full port specification.
+shape, mirroring the TypeScript original chapter example.
 
 ## Run offline (pending implementation)
 

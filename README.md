@@ -30,14 +30,14 @@ platform) is excluded — see its README for why.
 | -- | ------ | -------- | --------------- |
 | 1 | [`ch01-landscape`](examples/ch01-landscape/) | 3 sub-projects: `eco-pharma-redesigner`, `enterprise-risk-auditor`, `customer-support` | PHP 8.3 CLI + vendored GeminiClient · Guzzle · **Laravel + official `laravel/ai`** (customer-support, nested app) |
 | 2 | [`ch02-environment`](examples/ch02-environment/) | `agent-console` | PHP 8.3 CLI, stdlib only |
-| 3 | [`ch03-agentic-patterns`](examples/ch03-agentic-patterns/) | Theory | README (adaptation pointer) |
+| 3 | [`ch03-agentic-patterns`](examples/ch03-agentic-patterns/) | `patterns-sampler` — 8 minimal pattern demos | PHP 8.3 + openai-php/client via OpenRouter (zero framework, offline-deterministic mock) |
 | 4 | [`ch04-agentic-shift`](examples/ch04-agentic-shift/) | `research-loop` | PHP 8.3 + vendored AnthropicClient (ReAct loop) |
 | 5 | [`ch05-agentic-data`](examples/ch05-agentic-data/) | `memory-data` | PHP 8.3 + openai-php/client (chat + embeddings) |
 | 6 | [`ch06-memory-patterns`](examples/ch06-memory-patterns/) | `experience-buffer` | PHP 8.3, zero deps (SumTree + JSON persistence) |
 | 7 | [`ch07-reasoning-decision-patterns`](examples/ch07-reasoning-decision-patterns/) | `validation-reasoning-loop` | PHP 8.3 (vendored copy of Ch 6 buffer) + optional OpenRouter |
 | 8 | [`ch08-kanban-pattern`](examples/ch08-kanban-pattern/) | `multi-agent-etl` | PHP 8.3 + **NeuronAI** (`neuron-core/neuron-ai`) Workflow/HITL |
 | 9 | [`ch09-distributed-actor-model`](examples/ch09-distributed-actor-model/) | Excluded | README (exclusion stub) — links to the TS repo |
-| 10 | [`ch10-team-archetypes`](examples/ch10-team-archetypes/) | Theory | README (adaptation pointer) |
+| 10 | [`ch10-team-archetypes`](examples/ch10-team-archetypes/) | `archetype-arena` — 4 team topologies + metrics comparison | PHP 8.3 + openai-php/client via OpenRouter (zero framework, offline-deterministic mock) |
 | 11 | [`ch11-a2a-protocol`](examples/ch11-a2a-protocol/) | `concierge-vendor` | PHP built-in server (`php -S`) + **`andreibesleaga/a2a-php`** SDK (A2A v0.3.0) |
 | 12 | [`ch12-mcp-protocol`](examples/ch12-mcp-protocol/) | `enterprise-telemetry` | PHP 8.3 + **official `mcp/sdk`** (stdio server + client) |
 | 13 | [`ch13-advanced-agentic`](examples/ch13-advanced-agentic/) | `personal-agent` | PHP 8.3 + vendored AnthropicClient + MCP filesystem (CLI-only) |
@@ -51,9 +51,7 @@ platform) is excluded — see its README for why.
 **This is the scaffold, not the implementation.** Every example directory
 currently ships a `README.md`, a `.env.example`, and empty `src/` and `tests/`
 placeholders (a `.gitkeep` each) — no PHP source code yet. Implementations
-land chapter-by-chapter following the phased plan in
-[`PYTHON-PHP-REPLICATION-PLAN.md`](../PYTHON-PHP-REPLICATION-PLAN.md)
-(§8 Execution Phases): pure-logic ports first (ch02, ch06, ch07), then
+land chapter-by-chapter in phases: pure-logic ports first (ch02, ch06, ch07), then
 single-LLM examples (ch04, ch01 eco-pharma, ch01 risk-auditor, ch05, ch14),
 then protocol examples (ch11, ch12), then composites (ch01 customer-support,
 ch08, ch13, ch15, ch16, ch17), then full verification.
@@ -82,7 +80,7 @@ ch08, ch13, ch15, ch16, ch17), then full verification.
   that needs one, the same self-containment philosophy the TypeScript repo
   uses for Ch 7's vendored `buffer.ts`. `OpenRouterClient.php` is vendored the
   same way where OpenRouter is used directly instead of via `openai-php/client`.
-- **Mandated PHP AI libraries** (see the plan's §5b for full research): Ch 11
+- **Mandated PHP AI libraries**: Ch 11
   uses the author's own [`andreibesleaga/a2a-php`](https://packagist.org/packages/andreibesleaga/a2a-php)
   A2A SDK; Ch 8 uses [NeuronAI](https://www.neuron-ai.dev/)
   (`neuron-core/neuron-ai` — note the org rename; the old `inspector-apm/...`

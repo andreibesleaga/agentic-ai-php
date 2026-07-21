@@ -16,8 +16,7 @@ An orchestrator/reflection/schemas/llm/config loop against OpenRouter, backed by
 ## Status
 
 Scaffold only — no implementation yet. This README documents the intended
-shape; see [`PYTHON-PHP-REPLICATION-PLAN.md`](../../../../PYTHON-PHP-REPLICATION-PLAN.md)
-§6 for the full port specification.
+shape, mirroring the TypeScript original chapter example.
 
 ## Run offline (pending implementation)
 

@@ -1,12 +1,29 @@
-# Chapter 10 — Team Archetypes
+# Chapter 10 — Team Archetypes (PHP)
 
-Theory-only chapter — no runnable code, in either the TypeScript original or this replica. The TypeScript repo's `ch10-team-archetypes/README.md` maps the four canonical multi-agent topologies (Hierarchical/Boss-Worker, Consensus/Voting, Round-Robin/Dispatcher, Peer-to-Peer/Swarm) onto real workloads and gives the empirical comparison protocol for choosing between them. The topologies it describes are already materialised in the runnable chapters of this repo (Ch 1 `customer-support` for hierarchical, Ch 8 `multi-agent-etl` for kanban-style supervision, Ch 11 `concierge-vendor` for A2A peer-to-peer).
+PHP replica of Chapter 10 of *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript*.
 
-**Full pattern dictionary:** see the TypeScript original's
-[`ch10-team-archetypes/README.md`](https://github.com/andreibesleaga/agentic-ai-architectures/tree/main/examples/ch10-team-archetypes/README.md) — this replica does not duplicate
-that content; the theory is language-agnostic and the TypeScript repo is the
-canonical, print-locked source.
+The chapter's central move: **pick the topology to match the workload, not the other way round.** This directory ships a runnable arena that materialises the four canonical multi-agent topologies side by side; the full theory (§10.2 enterprise architectures, §10.3 routing layers and SLM swarms, §10.5 comparison protocol) lives in the book chapter and the [TypeScript original](https://github.com/andreibesleaga/agentic-ai-architectures/tree/main/examples/ch10-team-archetypes).
 
-## License
+## Runnable: [`archetype-arena/`](archetype-arena/)
 
-MIT — see [LICENSE](../../LICENSE).
+One shared workload — four support tickets, each chosen to favor a different topology — run through **all four archetypes**, with a per-run metrics table (wall-clock, LLM calls, coordination calls, tokens, tickets resolved) so §10.4's "no archetype dominates" claim is measured, not asserted. Zero framework; offline-deterministic by default, live with `OPENROUTER_API_KEY`.
+
+```bash
+# from the repo root (composer install first)
+php examples/ch10-team-archetypes/archetype-arena/bin/main.php            # compare all four
+php examples/ch10-team-archetypes/archetype-arena/bin/main.php consensus  # one archetype
+vendor/bin/phpunit --testsuite ch10                                       # offline tests
+```
+
+| Archetype | § | Demo | Strengths | Weaknesses |
+| --------- | - | ---- | --------- | ---------- |
+| **Hierarchical / Boss-Worker** | 10.1 | `Hierarchical.php` | Easy to debug/secure; one arbitration point | Supervisor is bottleneck + single point of failure |
+| **Consensus / Voting** | 10.1 | `Consensus.php` | Robust to single-agent error | Token-expensive (measured: ~3× calls); ties need a moderator |
+| **Round-Robin / Dispatcher** | 10.1 | `RoundRobin.php` | Even load, cheap to scale, zero-cost dispatch | No shared state, no specialisation |
+| **Peer-to-Peer / Blackboard** | 10.1 | `Blackboard.php` | Emergent task-fit via confidence bidding | Hard to terminate — needs a hard round cap |
+
+The arena doubles as a miniature **§10.5 empirical comparison protocol**. See the [arena README](archetype-arena/README.md) for the metrics-column glossary and the *Simplifications vs the TypeScript version* list (fan-out runs sequentially; wall-clock honestly reflects it).
+
+## Production-scale materialisations (TypeScript repo)
+
+Hierarchical: ch01 `customer-support` · Kanban+HITL: ch08 `multi-agent-etl` · distributed actor-mesh: ch09 `kaiban-distributed` · A2A cross-org handoff: ch11 `concierge-vendor`.

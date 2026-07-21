@@ -21,10 +21,9 @@ distributed platform (Redis, BullMQ, Kafka, socket.io, Express, OpenTelemetry,
 a React board UI, Docker Compose, Kubernetes manifests) — not a
 teaching-scale example. Porting it to PHP would mean re-implementing a
 message-broker-backed actor runtime from scratch, which is out of scope for
-a book-companion translation exercise (see
-[`PYTHON-PHP-REPLICATION-PLAN.md`](../../../PYTHON-PHP-REPLICATION-PLAN.md)
-§1 Executive Summary and §6 ch09 spec, which excludes this chapter in both
-the Python and PHP replicas for the same reason).
+a book-companion translation exercise. This chapter is deliberately excluded
+from both the Python and PHP replicas for the same reason; see the
+TypeScript repo for the full platform.
 
 The chapter's ideas — fan-out across competing worker actors, fan-in through
 aggregator nodes, governance review, then a HITL gate — are still visible in

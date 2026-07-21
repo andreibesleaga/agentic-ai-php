@@ -16,6 +16,9 @@
         <testsuite name="ch02">
             <directory>examples/ch02-environment/agent-console/tests</directory>
         </testsuite>
+        <testsuite name="ch03">
+            <directory>examples/ch03-agentic-patterns/patterns-sampler/tests</directory>
+        </testsuite>
         <testsuite name="ch04">
             <directory>examples/ch04-agentic-shift/research-loop/tests</directory>
         </testsuite>
@@ -30,6 +33,9 @@
         </testsuite>
         <testsuite name="ch08">
             <directory>examples/ch08-kanban-pattern/multi-agent-etl/tests</directory>
+        </testsuite>
+        <testsuite name="ch10">
+            <directory>examples/ch10-team-archetypes/archetype-arena/tests</directory>
         </testsuite>
         <testsuite name="ch11">
             <directory>examples/ch11-a2a-protocol/concierge-vendor/tests</directory>

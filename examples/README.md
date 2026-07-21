@@ -51,8 +51,7 @@ implementation lands.
 ## Status
 
 This is the scaffold — see the root [`README.md`](../README.md) Status
-section and [`PYTHON-PHP-REPLICATION-PLAN.md`](../../PYTHON-PHP-REPLICATION-PLAN.md)
-for the phased implementation plan.
+section. Ported chapter by chapter from the TypeScript companion repo.
 
 ## License
 

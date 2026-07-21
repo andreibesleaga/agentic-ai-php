@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AgenticAi\Ch03\PatternsSampler;
+
+use OpenAI;
+use OpenAI\Client;
+
+/**
+ * Wraps `openai-php/client`, pointed at OpenRouter. Returns real token usage.
+ * `jsonMode` maps to `response_format: {type: "json_object"}`.
+ */
+final class OpenRouterLlm implements Llm
+{
+    private const BASE_URI = 'openrouter.ai/api/v1';
+
+    private readonly Client $client;
+
+    public function __construct(?string $apiKey = null)
+    {
+        $key = $apiKey ?? (getenv('OPENROUTER_API_KEY') ?: '');
+        $this->client = OpenAI::factory()
+            ->withApiKey($key)
+            ->withBaseUri(self::BASE_URI)
+            ->make();
+    }
+
+    public function isLive(): bool
+    {
+        return true;
+    }
+
+    public function complete(LlmRequest $request): LlmResponse
+    {
+        $parameters = [
+            'model' => $request->model ?? Models::default(),
+            'max_tokens' => 1024,
+            'messages' => [
+                ['role' => 'system', 'content' => $request->system],
+                ['role' => 'user', 'content' => $request->user],
+            ],
+        ];
+        if ($request->jsonMode) {
+            $parameters['response_format'] = ['type' => 'json_object'];
+        }
+
+        $response = $this->client->chat()->create($parameters);
+        $text = $response->choices[0]->message->content ?? '';
+
+        return new LlmResponse(
+            text: $text,
+            promptTokens: $response->usage->promptTokens,
+            completionTokens: $response->usage->completionTokens ?? 0,
+        );
+    }
+}
