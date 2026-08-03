@@ -15,11 +15,11 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../../../vendor/autoload.php';
 
-use AgenticAi\Ch03\PatternsSampler\LlmFactory;
 use AgenticAi\Ch03\PatternsSampler\Patterns\DynamicRouting;
 use AgenticAi\Ch03\PatternsSampler\Patterns\EvaluatorOptimizer;
 use AgenticAi\Ch03\PatternsSampler\Patterns\FiveStepLoop;
 use AgenticAi\Ch03\PatternsSampler\Patterns\HandoffSwarm;
+use AgenticAi\Ch03\PatternsSampler\Patterns\Pattern;
 use AgenticAi\Ch03\PatternsSampler\Patterns\PlanningDag;
 use AgenticAi\Ch03\PatternsSampler\Patterns\Reflection;
 use AgenticAi\Ch03\PatternsSampler\Patterns\SupervisorTeam;
@@ -41,7 +41,7 @@ if (is_file($envFile)) {
     }
 }
 
-/** @var array<string,class-string> $demos */
+/** @var array<string,class-string<Pattern>> $demos */
 $demos = [
     '01' => FiveStepLoop::class,
     '02' => Reflection::class,
@@ -53,7 +53,7 @@ $demos = [
     '08' => HandoffSwarm::class,
 ];
 
-/** @param class-string $class */
+/** @param class-string<Pattern> $class */
 function runDemo(string $number, string $class): void
 {
     echo str_repeat('=', 72) . "\n";

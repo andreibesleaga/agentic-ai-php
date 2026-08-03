@@ -19,6 +19,12 @@ use PHPUnit\Framework\TestCase;
 /**
  * One deterministic invariant block per pattern (mirrors the TS `patterns.test.ts`
  * invariants), driven entirely by MockLlm scripts — offline, no wall clock, no network.
+ *
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods)
+ *   One test method per pattern demo (8) plus a handful of cross-cutting
+ *   invariant checks -- each name reads as a sentence describing exactly one
+ *   behaviour. Consolidating via a data provider would trade that clarity for
+ *   a lower method count; the porting brief calls for the former.
  */
 final class PatternsTest extends TestCase
 {

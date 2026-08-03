@@ -68,60 +68,106 @@ final class Consensus
     public static function run(Llm $llm, array $tickets, MetricsCollector $metrics): ArchetypeResult
     {
         $metrics->start();
-        $voters = [];
-        for ($i = 0; $i < self::N_VOTERS; $i++) {
-            $voters[] = Agent::make('generalist-' . ($i + 1), self::GENERALIST_PROMPT, $llm);
-        }
-        $moderator = Agent::make('moderator', self::MODERATOR_PROMPT, $llm);
+        $panel = self::buildPanel($llm);
         $resolutions = [];
 
         foreach ($tickets as $t) {
-            /** @var list<array{resolution: TicketResolution, handledBy: string}> $proposals */
-            $proposals = [];
-            foreach ($voters as $v) {
-                $p = $v->ask("Ticket {$t->id}: {$t->text}", static fn (mixed $d): TicketResolution => TicketResolution::fromArray($d));
-                $metrics->record($p->usage, 'resolve', $p->calls);
-                $proposals[] = ['resolution' => $p->value, 'handledBy' => $v->role];
-            }
-
-            $tally = self::tallyVote(array_map(static fn (array $p): string => $p['resolution']->category, $proposals));
-            $winningCategory = $tally['winner'];
-
-            if ($winningCategory === null) {
-                $cands = implode(', ', array_unique(array_map(
-                    static fn (array $p): string => $p['resolution']->category,
-                    $proposals,
-                )));
-                $m = $moderator->ask("Ticket {$t->id} split between: {$cands}", self::validateModeration(...));
-                $metrics->record($m->usage, 'coord', $m->calls);
-                $winningCategory = $m->value['category'];
-                Trace::step('consensus.moderate', ['ticket' => $t->id, 'pick' => $winningCategory]);
-            } else {
-                Trace::step('consensus.vote', ['ticket' => $t->id, 'winner' => $winningCategory, 'counts' => $tally['counts']]);
-            }
-
-            $winner = null;
-            foreach ($proposals as $p) {
-                if ($p['resolution']->category === $winningCategory) {
-                    $winner = $p;
-                    break;
-                }
-            }
-            $winner ??= $proposals[0];
-
-            $resolutions[] = new Resolution(
-                $t->id,
-                $winningCategory,
-                $winner['resolution']->priority,
-                $winner['resolution']->draftReply,
-                $winner['handledBy'],
-            );
+            $resolutions[] = self::resolveTicket($panel, $metrics, $t);
             $metrics->resolveTicket($t->id);
         }
 
         $metrics->finish();
 
         return new ArchetypeResult('consensus', $resolutions, [], $metrics->snapshot());
+    }
+
+    /** @return array{voters:list<Agent>,moderator:Agent} */
+    private static function buildPanel(Llm $llm): array
+    {
+        $voters = [];
+        for ($i = 0; $i < self::N_VOTERS; $i++) {
+            $voters[] = Agent::make('generalist-' . ($i + 1), self::GENERALIST_PROMPT, $llm);
+        }
+
+        return ['voters' => $voters, 'moderator' => Agent::make('moderator', self::MODERATOR_PROMPT, $llm)];
+    }
+
+    /** @param array{voters:list<Agent>,moderator:Agent} $panel */
+    private static function resolveTicket(array $panel, MetricsCollector $metrics, Ticket $t): Resolution
+    {
+        $proposals = self::collectProposals($panel['voters'], $metrics, $t);
+        $winningCategory = self::decideCategory($panel['moderator'], $metrics, $t, $proposals);
+        $winner = self::pickWinner($proposals, $winningCategory);
+
+        return new Resolution(
+            $t->id,
+            $winningCategory,
+            $winner['resolution']->priority,
+            $winner['resolution']->draftReply,
+            $winner['handledBy'],
+        );
+    }
+
+    /**
+     * Every voter independently proposes a full resolution (pure resolve calls).
+     *
+     * @param list<Agent> $voters
+     * @return list<array{resolution: TicketResolution, handledBy: string}>
+     */
+    private static function collectProposals(array $voters, MetricsCollector $metrics, Ticket $t): array
+    {
+        $proposals = [];
+        foreach ($voters as $v) {
+            $p = $v->ask(
+                "Ticket {$t->id}: {$t->text}",
+                static fn (mixed $d): TicketResolution => TicketResolution::fromArray($d),
+            );
+            $metrics->record($p->usage, 'resolve', $p->calls);
+            $proposals[] = ['resolution' => $p->value, 'handledBy' => $v->role];
+        }
+
+        return $proposals;
+    }
+
+    /**
+     * A clean plurality wins outright; a full split escalates to a single
+     * moderator call. Traces either way.
+     *
+     * @param list<array{resolution: TicketResolution, handledBy: string}> $proposals
+     */
+    private static function decideCategory(Agent $moderator, MetricsCollector $metrics, Ticket $t, array $proposals): string
+    {
+        $tally = self::tallyVote(array_map(static fn (array $p): string => $p['resolution']->category, $proposals));
+        if ($tally['winner'] !== null) {
+            Trace::step('consensus.vote', ['ticket' => $t->id, 'winner' => $tally['winner'], 'counts' => $tally['counts']]);
+
+            return $tally['winner'];
+        }
+
+        $cands = implode(', ', array_unique(array_map(
+            static fn (array $p): string => $p['resolution']->category,
+            $proposals,
+        )));
+        $m = $moderator->ask("Ticket {$t->id} split between: {$cands}", self::validateModeration(...));
+        $metrics->record($m->usage, 'coord', $m->calls);
+        Trace::step('consensus.moderate', ['ticket' => $t->id, 'pick' => $m->value['category']]);
+
+        return $m->value['category'];
+    }
+
+    /**
+     * @param list<array{resolution: TicketResolution, handledBy: string}> $proposals
+     * @return array{resolution: TicketResolution, handledBy: string}
+     */
+    private static function pickWinner(array $proposals, string $winningCategory): array
+    {
+        foreach ($proposals as $p) {
+            if ($p['resolution']->category === $winningCategory) {
+                return $p;
+            }
+        }
+
+        return $proposals[0];
     }
 
     /** @return array{category: string} */

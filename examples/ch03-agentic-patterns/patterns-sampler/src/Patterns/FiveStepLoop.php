@@ -21,7 +21,7 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * The loop ends when isDone() sees no dirty cells. Skip "learn" and the agent
  * would keep repeating its mistakes -- the whole point of the pattern.
  */
-final class FiveStepLoop
+final class FiveStepLoop implements Pattern
 {
     private const SYSTEM = 'You control a 1-D robot vacuum. Reply ONLY with JSON '
         . '{"action":"left|right|clean|done"}. Clean dirty cells; say done when the corridor is clean.';
@@ -132,27 +132,8 @@ final class FiveStepLoop
 
         while (!self::isDone($env) && $iterations < $maxIterations) {
             $iterations++;
-            $view = self::scan($env);
-            $tracer->trace('scan', $view);
-
-            $user = 'View: ' . json_encode($view) . "\n"
-                . 'Memory: ' . ($memory === [] ? '(empty)' : implode(' | ', $memory));
-            $res = $llm->complete(new LlmRequest(system: self::SYSTEM, user: $user, jsonMode: true));
-            $parsed = self::parseAction($res->text);
-            if (!$parsed['ok']) {
-                $tracer->trace('think.error', $parsed['error']);
-                break;
-            }
-            $action = $parsed['value']['action'];
-            $tracer->trace('think', ['action' => $action]);
-
-            $outcome = self::applyAction($env, $action);
-            $tracer->trace('act', $outcome);
-
-            $memory[] = "{$action}->{$outcome}";
-            $tracer->trace('learn', ['remembered' => count($memory)]);
-
-            if ($action === 'done') {
+            $done = $this->turn($llm, $tracer, $env, $memory);
+            if ($done) {
                 break;
             }
         }
@@ -166,5 +147,38 @@ final class FiveStepLoop
             'calls' => $iterations,
             'data' => ['env' => $env, 'iterations' => $iterations, 'clean' => $clean],
         ];
+    }
+
+    /**
+     * One scan/think/act/learn cycle. Returns true when the loop should stop
+     * (a parse error, or the model declaring "done").
+     *
+     * @param array{pos:int,dirty:list<bool>} $env
+     * @param list<string> $memory
+     */
+    private function turn(Llm $llm, Tracer $tracer, array &$env, array &$memory): bool
+    {
+        $view = self::scan($env);
+        $tracer->trace('scan', $view);
+
+        $user = 'View: ' . json_encode($view) . "\n"
+            . 'Memory: ' . ($memory === [] ? '(empty)' : implode(' | ', $memory));
+        $res = $llm->complete(new LlmRequest(system: self::SYSTEM, user: $user, jsonMode: true));
+        $parsed = self::parseAction($res->text);
+        if (!$parsed['ok']) {
+            $tracer->trace('think.error', $parsed['error']);
+
+            return true;
+        }
+        $action = $parsed['value']['action'];
+        $tracer->trace('think', ['action' => $action]);
+
+        $outcome = self::applyAction($env, $action);
+        $tracer->trace('act', $outcome);
+
+        $memory[] = "{$action}->{$outcome}";
+        $tracer->trace('learn', ['remembered' => count($memory)]);
+
+        return $action === 'done';
     }
 }

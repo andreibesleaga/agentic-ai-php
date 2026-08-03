@@ -1,8 +1,19 @@
+# PHPStan at level 9 — the strictest level short of `max`.
+#
+# Level 9 is achievable here because every example is new, fully-typed code, and
+# it forces `mixed` to be narrowed before use. That is exactly the discipline the
+# JSON-decoding boundaries in these examples need: anything decoded from an LLM
+# response or a wire payload must be validated into a typed shape before it
+# reaches domain logic. Here that is a teaching point, not merely a lint rule.
 parameters:
-    level: 6
+    level: 9
     paths:
         - examples
     excludePaths:
         - vendor/*
         - examples/*/*/tests/*
+        # The nested Laravel app (ch01 customer-support) carries its own
+        # analysis config; analysing it from here would require bootstrapping
+        # the framework container.
+        - examples/ch01-landscape/customer-support/app/*
     treatPhpDocTypesAsCertain: false

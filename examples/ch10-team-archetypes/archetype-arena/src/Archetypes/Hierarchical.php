@@ -57,38 +57,47 @@ final class Hierarchical
     public static function run(Llm $llm, array $tickets, MetricsCollector $metrics): ArchetypeResult
     {
         $metrics->start();
-        $supervisor = Agent::make('supervisor', self::SUPERVISOR_PROMPT, $llm);
-        $qaAgent = Agent::make('supervisor-qa', self::QA_PROMPT, $llm);
+        $team = [
+            'llm' => $llm,
+            'supervisor' => Agent::make('supervisor', self::SUPERVISOR_PROMPT, $llm),
+            'qaAgent' => Agent::make('supervisor-qa', self::QA_PROMPT, $llm),
+        ];
         $resolutions = [];
 
         // Supervisor is the serial bottleneck: tickets are processed one at a time.
         foreach ($tickets as $t) {
-            $cls = $supervisor->ask("Ticket {$t->id}: {$t->text}", self::validateClassification(...));
-            $metrics->record($cls->usage, 'coord', $cls->calls);
-            $category = $cls->value['category'];
-            $priority = $cls->value['priority'];
-            $role = self::SPECIALIST_ROLE[$category];
-            Trace::step('supervisor.classify', ['ticket' => $t->id, 'category' => $category, 'to' => $role]);
-
-            $specialist = Agent::make($role, self::SPECIALIST_PROMPT[$category], $llm);
-            $draft = $specialist->ask(
-                "Ticket {$t->id}: {$t->text}\nCategory: {$category}, priority: {$priority}. "
-                . 'Return the full resolution.',
-                static fn (mixed $d): TicketResolution => TicketResolution::fromArray($d),
-            );
-            $metrics->record($draft->usage, 'resolve', $draft->calls);
-
-            $qa = $qaAgent->ask("Ticket {$t->id} draft: {$draft->value->draftReply}", self::validateQa(...));
-            $metrics->record($qa->usage, 'coord', $qa->calls);
-            Trace::step('supervisor.qa', ['ticket' => $t->id, 'approved' => $qa->value['approved']]);
-
-            $resolutions[] = Resolution::fromTicketResolution($draft->value, $role);
+            $resolutions[] = self::resolveTicket($team, $metrics, $t);
             $metrics->resolveTicket($t->id);
         }
 
         $metrics->finish();
 
         return new ArchetypeResult('hierarchical', $resolutions, [], $metrics->snapshot());
+    }
+
+    /** @param array{llm:Llm,supervisor:Agent,qaAgent:Agent} $team */
+    private static function resolveTicket(array $team, MetricsCollector $metrics, Ticket $t): Resolution
+    {
+        $cls = $team['supervisor']->ask("Ticket {$t->id}: {$t->text}", self::validateClassification(...));
+        $metrics->record($cls->usage, 'coord', $cls->calls);
+        $category = $cls->value['category'];
+        $priority = $cls->value['priority'];
+        $role = self::SPECIALIST_ROLE[$category];
+        Trace::step('supervisor.classify', ['ticket' => $t->id, 'category' => $category, 'to' => $role]);
+
+        $specialist = Agent::make($role, self::SPECIALIST_PROMPT[$category], $team['llm']);
+        $draft = $specialist->ask(
+            "Ticket {$t->id}: {$t->text}\nCategory: {$category}, priority: {$priority}. "
+            . 'Return the full resolution.',
+            static fn (mixed $d): TicketResolution => TicketResolution::fromArray($d),
+        );
+        $metrics->record($draft->usage, 'resolve', $draft->calls);
+
+        $qa = $team['qaAgent']->ask("Ticket {$t->id} draft: {$draft->value->draftReply}", self::validateQa(...));
+        $metrics->record($qa->usage, 'coord', $qa->calls);
+        Trace::step('supervisor.qa', ['ticket' => $t->id, 'approved' => $qa->value['approved']]);
+
+        return Resolution::fromTicketResolution($draft->value, $role);
     }
 
     /** @return array{category: string, priority: int} */

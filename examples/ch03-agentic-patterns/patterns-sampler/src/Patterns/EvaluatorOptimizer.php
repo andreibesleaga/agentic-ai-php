@@ -23,7 +23,7 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  *
  * Mock path: scores 60 -> 78 -> 90 (accept).
  */
-final class EvaluatorOptimizer
+final class EvaluatorOptimizer implements Pattern
 {
     public const THRESHOLD = 85;
     public const MAX_ROUNDS = 5;
@@ -78,11 +78,14 @@ final class EvaluatorOptimizer
             throw new \RuntimeException('bestAttempt: none');
         }
 
-        return array_reduce(
-            $attempts,
-            static fn (array $a, array $b): array => $b['score'] > $a['score'] ? $b : $a,
-            $attempts[0],
-        );
+        $best = $attempts[0];
+        foreach ($attempts as $attempt) {
+            if ($attempt['score'] > $best['score']) {
+                $best = $attempt;
+            }
+        }
+
+        return $best;
     }
 
     /** @return array{ok:true,value:array{score:int,rubric:array{concise:bool,mentionsCoding:bool,humor:bool},notes:string}}|array{ok:false,error:string} */
@@ -92,111 +95,207 @@ final class EvaluatorOptimizer
         if (!$decoded['ok']) {
             return $decoded;
         }
-        $value = $decoded['value'];
-        if (
-            !is_array($value)
-            || !isset($value['score'], $value['rubric'], $value['notes'])
-            || !(is_int($value['score']) || is_float($value['score']))
-            || $value['score'] < 0 || $value['score'] > 100
-            || !is_array($value['rubric'])
-            || !isset($value['rubric']['concise'], $value['rubric']['mentionsCoding'], $value['rubric']['humor'])
-            || !is_bool($value['rubric']['concise'])
-            || !is_bool($value['rubric']['mentionsCoding'])
-            || !is_bool($value['rubric']['humor'])
-            || !is_string($value['notes'])
-        ) {
+        $evaluation = self::extractEvaluation($decoded['value']);
+        if ($evaluation === null) {
             return ['ok' => false, 'error' => 'expected {score, rubric:{concise,mentionsCoding,humor}, notes}'];
         }
 
-        return ['ok' => true, 'value' => [
-            'score' => (int) $value['score'],
-            'rubric' => [
-                'concise' => $value['rubric']['concise'],
-                'mentionsCoding' => $value['rubric']['mentionsCoding'],
-                'humor' => $value['rubric']['humor'],
-            ],
-            'notes' => $value['notes'],
-        ]];
+        return ['ok' => true, 'value' => $evaluation];
+    }
+
+    /** @return array{score:int,rubric:array{concise:bool,mentionsCoding:bool,humor:bool},notes:string}|null */
+    private static function extractEvaluation(mixed $value): ?array
+    {
+        if (!is_array($value) || !isset($value['score'], $value['rubric'], $value['notes'])) {
+            return null;
+        }
+        if (!self::isValidScore($value['score']) || !is_string($value['notes'])) {
+            return null;
+        }
+        $rubric = self::extractRubric($value['rubric']);
+        if ($rubric === null) {
+            return null;
+        }
+
+        return ['score' => (int) $value['score'], 'rubric' => $rubric, 'notes' => $value['notes']];
+    }
+
+    private static function isValidScore(mixed $score): bool
+    {
+        return (is_int($score) || is_float($score)) && $score >= 0 && $score <= 100;
+    }
+
+    /** @return array{concise:bool,mentionsCoding:bool,humor:bool}|null */
+    private static function extractRubric(mixed $rubric): ?array
+    {
+        if (
+            !is_array($rubric)
+            || !isset($rubric['concise'], $rubric['mentionsCoding'], $rubric['humor'])
+            || !is_bool($rubric['concise'])
+            || !is_bool($rubric['mentionsCoding'])
+            || !is_bool($rubric['humor'])
+        ) {
+            return null;
+        }
+
+        return [
+            'concise' => $rubric['concise'],
+            'mentionsCoding' => $rubric['mentionsCoding'],
+            'humor' => $rubric['humor'],
+        ];
     }
 
     /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);
-        /** @var list<array{text:string,score:int}> $attempts */
         $attempts = [];
         $feedback = '';
         $calls = 0;
-        $stoppedOnOscillation = false;
 
         for ($round = 1; $round <= self::MAX_ROUNDS; $round++) {
-            $genUser = 'Product: sparkling water for programmers.'
-                . ($feedback !== '' ? " Improve on: {$feedback}" : '');
-            $draft = trim($llm->complete(new LlmRequest(
-                system: self::GEN_SYSTEM,
-                user: $genUser,
-                model: Models::default(),
-            ))->text);
-            $calls++;
-            $tracer->trace("optimize r{$round}", $draft);
-
-            $evalRes = $llm->complete(new LlmRequest(
-                system: self::EVAL_SYSTEM,
-                user: "Tagline: {$draft}",
-                model: Models::small(),
-                jsonMode: true,
-            ));
-            $calls++;
-            $parsed = self::parseEvaluation($evalRes->text);
-            if (!$parsed['ok']) {
-                $tracer->trace('eval.error', $parsed['error']);
+            $outcome = $this->runRound($llm, $tracer, $round, $feedback);
+            $calls += 2;
+            if ($outcome === null) {
                 break;
             }
-            $attempts[] = ['text' => $draft, 'score' => $parsed['value']['score']];
-            $tracer->trace(
-                "evaluate r{$round}",
-                array_merge(['score' => $parsed['value']['score']], $parsed['value']['rubric']),
-            );
+            $attempts[] = ['text' => $outcome['draft'], 'score' => $outcome['score']];
 
-            if ($parsed['value']['score'] >= self::THRESHOLD) {
-                $tracer->trace('accept', ['score' => $parsed['value']['score']]);
-
-                return [
-                    'title' => '06 - Evaluator-Optimizer (Sec 3.4.1)',
-                    'summary' => "accepted \"{$draft}\" at round {$round} (score {$parsed['value']['score']})",
-                    'lines' => $tracer->lines,
-                    'calls' => $calls,
-                    'data' => [
-                        'final' => $draft,
-                        'attempts' => $attempts,
-                        'accepted' => true,
-                        'stoppedOnOscillation' => false,
-                    ],
-                ];
+            if ($outcome['score'] >= self::THRESHOLD) {
+                return self::accept($tracer, $calls, $attempts, $outcome);
             }
-
-            if (self::isOscillating(array_map(static fn (array $a): int => $a['score'], $attempts))) {
-                $stoppedOnOscillation = true;
-                $tracer->trace('oscillation', 'two consecutive drops -> stop');
-                break;
+            if (self::checkOscillation($tracer, $attempts)) {
+                return self::fallBackToBest($tracer, $calls, $attempts, true);
             }
-            $feedback = $parsed['value']['notes'];
+            $feedback = $outcome['notes'];
         }
 
-        $best = self::bestAttempt($attempts);
-        $tracer->trace('best-draft', ['score' => $best['score']]);
+        return self::fallBackToBest($tracer, $calls, $attempts, false);
+    }
+
+    /**
+     * One generate+evaluate round. Returns null on a parse failure (the
+     * caller stops iterating and falls back to the best draft seen).
+     *
+     * @return array{draft:string,score:int,notes:string,round:int}|null
+     */
+    private function runRound(Llm $llm, Tracer $tracer, int $round, string $feedback): ?array
+    {
+        $draft = $this->generate($llm, $tracer, $round, $feedback);
+        $parsed = $this->evaluate($llm, $tracer, $round, $draft);
+        if (!$parsed['ok']) {
+            return null;
+        }
 
         return [
+            'draft' => $draft,
+            'score' => $parsed['value']['score'],
+            'notes' => $parsed['value']['notes'],
+            'round' => $round,
+        ];
+    }
+
+    /**
+     * @param list<array{text:string,score:int}> $attempts
+     * @param array{draft:string,score:int,notes:string,round:int} $outcome
+     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool}}
+     */
+    private static function accept(Tracer $tracer, int $calls, array $attempts, array $outcome): array
+    {
+        $tracer->trace('accept', ['score' => $outcome['score']]);
+        $data = ['final' => $outcome['draft'], 'attempts' => $attempts, 'accepted' => true, 'stoppedOnOscillation' => false];
+        $summary = "accepted \"{$outcome['draft']}\" at round {$outcome['round']} (score {$outcome['score']})";
+
+        return self::result($tracer, $calls, $summary, $data);
+    }
+
+    /**
+     * @param list<array{text:string,score:int}> $attempts
+     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool}}
+     */
+    private static function fallBackToBest(Tracer $tracer, int $calls, array $attempts, bool $stoppedOnOscillation): array
+    {
+        $best = self::bestAttempt($attempts);
+        $tracer->trace('best-draft', ['score' => $best['score']]);
+        $data = [
+            'final' => $best['text'],
+            'attempts' => $attempts,
+            'accepted' => false,
+            'stoppedOnOscillation' => $stoppedOnOscillation,
+        ];
+
+        return self::result($tracer, $calls, "returned best draft \"{$best['text']}\" (score {$best['score']})", $data);
+    }
+
+    /**
+     * Two consecutive score drops -> trace and signal "stop".
+     *
+     * @param list<array{text:string,score:int}> $attempts
+     */
+    private static function checkOscillation(Tracer $tracer, array $attempts): bool
+    {
+        if (!self::isOscillating(array_map(static fn (array $a): int => $a['score'], $attempts))) {
+            return false;
+        }
+        $tracer->trace('oscillation', 'two consecutive drops -> stop');
+
+        return true;
+    }
+
+    /** One generator call for round `$round`, traced. */
+    private function generate(Llm $llm, Tracer $tracer, int $round, string $feedback): string
+    {
+        $genUser = 'Product: sparkling water for programmers.'
+            . ($feedback !== '' ? " Improve on: {$feedback}" : '');
+        $draft = trim($llm->complete(new LlmRequest(
+            system: self::GEN_SYSTEM,
+            user: $genUser,
+            model: Models::default(),
+        ))->text);
+        $tracer->trace("optimize r{$round}", $draft);
+
+        return $draft;
+    }
+
+    /**
+     * One evaluator call for round `$round`, traced either way.
+     *
+     * @return array{ok:true,value:array{score:int,rubric:array{concise:bool,mentionsCoding:bool,humor:bool},notes:string}}|array{ok:false,error:string}
+     */
+    private function evaluate(Llm $llm, Tracer $tracer, int $round, string $draft): array
+    {
+        $evalRes = $llm->complete(new LlmRequest(
+            system: self::EVAL_SYSTEM,
+            user: "Tagline: {$draft}",
+            model: Models::small(),
+            jsonMode: true,
+        ));
+        $parsed = self::parseEvaluation($evalRes->text);
+        if (!$parsed['ok']) {
+            $tracer->trace('eval.error', $parsed['error']);
+
+            return $parsed;
+        }
+        $tracer->trace(
+            "evaluate r{$round}",
+            array_merge(['score' => $parsed['value']['score']], $parsed['value']['rubric']),
+        );
+
+        return $parsed;
+    }
+
+    /**
+     * @param array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool} $data
+     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool}}
+     */
+    private static function result(Tracer $tracer, int $calls, string $summary, array $data): array
+    {
+        return [
             'title' => '06 - Evaluator-Optimizer (Sec 3.4.1)',
-            'summary' => "returned best draft \"{$best['text']}\" (score {$best['score']})",
+            'summary' => $summary,
             'lines' => $tracer->lines,
             'calls' => $calls,
-            'data' => [
-                'final' => $best['text'],
-                'attempts' => $attempts,
-                'accepted' => false,
-                'stoppedOnOscillation' => $stoppedOnOscillation,
-            ],
+            'data' => $data,
         ];
     }
 }

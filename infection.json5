@@ -1,0 +1,47 @@
+// Mutation testing configuration.
+//
+// Why this exists: line coverage is a weak signal — it proves a line ran, not
+// that anything would notice if it were wrong. Infection mutates the source
+// (flips comparisons, drops statements, changes return values) and re-runs the
+// suite; a mutation that survives is a line your tests execute but do not
+// actually check. The MSI (Mutation Score Indicator) is therefore a much harder
+// number to game than a coverage percentage.
+//
+// The bar (see PYTHON-PHP-REPLICATION-PLAN.md Appendix E.4): MSI >= 85% on the
+// pure Domain/Application code. Infrastructure adapters are excluded — mutating
+// a Guzzle wrapper mostly proves that the HTTP client was mocked.
+//
+// Run:  php ~/.local/bin/infection.phar --threads=max
+// (installed as a PHAR on purpose: Infection's own dependencies conflict with
+// this project's, which is exactly the case the PHAR distribution exists for.)
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": [
+            "examples"
+        ],
+        "excludes": [
+            // Entry points and wiring: no logic worth mutating.
+            "*/bin",
+            // Vendored provider clients are thin HTTP shims over a third-party
+            // API; their behaviour is pinned by contract tests, not mutation.
+            "*/src/Infrastructure/Http",
+            // The nested Laravel app runs its own suite via `artisan test`.
+            "ch01-landscape/customer-support/app"
+        ]
+    },
+    "mutators": {
+        "@default": true,
+        // Mutating a thrown exception's message adds noise, not signal.
+        "Throw_": false
+    },
+    "minMsi": 85,
+    "minCoveredMsi": 90,
+    "testFramework": "phpunit",
+    "testFrameworkOptions": "--testsuite=unit",
+    "logs": {
+        "text": "build/infection/infection.log",
+        "summary": "build/infection/summary.log"
+    },
+    "tmpDir": "build/infection/tmp"
+}

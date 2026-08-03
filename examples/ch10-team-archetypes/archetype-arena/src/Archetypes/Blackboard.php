@@ -34,15 +34,7 @@ final class Blackboard
     public static function run(Llm $llm, array $tickets, MetricsCollector $metrics): ArchetypeResult
     {
         $metrics->start();
-
-        $bidders = [];
-        foreach (Tickets::CATEGORIES as $cat) {
-            $bidders[] = ['cat' => $cat, 'agent' => Agent::make("{$cat}-specialist", self::bidPrompt($cat), $llm)];
-        }
-        $resolverFor = [];
-        foreach (Tickets::CATEGORIES as $cat) {
-            $resolverFor[$cat] = Agent::make("{$cat}-resolver", self::resolvePrompt($cat), $llm);
-        }
+        $team = self::buildTeam($llm);
 
         /** @var array<string, Ticket> $board */
         $board = [];
@@ -54,55 +46,98 @@ final class Blackboard
 
         while (count($board) > 0 && $round < self::MAX_ROUNDS) {
             $round++;
-            $open = implode(' | ', array_map(
-                static fn (Ticket $t): string => "{$t->id}: {$t->text}",
-                array_values($board),
-            ));
-
-            // Every specialist bids (pure coordination).
-            $bids = [];
-            foreach ($bidders as $b) {
-                $bid = $b['agent']->ask("Open tickets: {$open}", self::validateBid(...));
-                $metrics->record($bid->usage, 'coord', $bid->calls);
-                if (array_key_exists($bid->value['ticketId'], $board)) {
-                    $bids[] = ['cat' => $b['cat'], 'ticketId' => $bid->value['ticketId'], 'confidence' => $bid->value['confidence']];
-                }
+            $claimed = self::runRound($team, $board, $metrics, $round);
+            if ($claimed !== null) {
+                $resolutions[] = $claimed;
             }
-
-            // Speaker-selection rule: highest confidence claims — but only if confident.
-            $best = null;
-            foreach ($bids as $b) {
-                if ($best === null || $b['confidence'] > $best['confidence']) {
-                    $best = $b;
-                }
-            }
-
-            if ($best === null || $best['confidence'] <= 0) {
-                Trace::step('blackboard.round', ['round' => $round, 'claimed' => null, 'board' => count($board)]);
-                continue; // no progress this round — the "hard to terminate" failure mode
-            }
-
-            $ticket = $board[$best['ticketId']];
-            $resolver = $resolverFor[$best['cat']];
-            $r = $resolver->ask(
-                "Ticket {$ticket->id}: {$ticket->text}",
-                static fn (mixed $d): TicketResolution => TicketResolution::fromArray($d),
-            );
-            $metrics->record($r->usage, 'resolve', $r->calls);
-            unset($board[$ticket->id]);
-            $resolutions[] = Resolution::fromTicketResolution($r->value, $resolver->role);
-            $metrics->resolveTicket($ticket->id);
-            Trace::step('blackboard.round', [
-                'round' => $round,
-                'claimedBy' => $best['cat'],
-                'ticket' => $ticket->id,
-                'confidence' => $best['confidence'],
-            ]);
         }
 
         $metrics->finish();
 
         return new ArchetypeResult('blackboard', $resolutions, array_keys($board), $metrics->snapshot());
+    }
+
+    /** @return array{bidders:list<array{cat:string,agent:Agent}>,resolverFor:array<string,Agent>} */
+    private static function buildTeam(Llm $llm): array
+    {
+        $bidders = [];
+        foreach (Tickets::CATEGORIES as $cat) {
+            $bidders[] = ['cat' => $cat, 'agent' => Agent::make("{$cat}-specialist", self::bidPrompt($cat), $llm)];
+        }
+        $resolverFor = [];
+        foreach (Tickets::CATEGORIES as $cat) {
+            $resolverFor[$cat] = Agent::make("{$cat}-resolver", self::resolvePrompt($cat), $llm);
+        }
+
+        return ['bidders' => $bidders, 'resolverFor' => $resolverFor];
+    }
+
+    /**
+     * One bidding + claim round. Mutates `$board` (removes the claimed
+     * ticket, if any) and returns its Resolution, or null if nothing was
+     * confidently claimed this round -- the "hard to terminate" failure mode,
+     * traced either way.
+     *
+     * @param array{bidders:list<array{cat:string,agent:Agent}>,resolverFor:array<string,Agent>} $team
+     * @param array<string,Ticket> $board
+     */
+    private static function runRound(array $team, array &$board, MetricsCollector $metrics, int $round): ?Resolution
+    {
+        $open = implode(' | ', array_map(
+            static fn (Ticket $t): string => "{$t->id}: {$t->text}",
+            array_values($board),
+        ));
+
+        $best = self::collectBestBid($team['bidders'], $board, $metrics, $open);
+        if ($best === null || $best['confidence'] <= 0) {
+            Trace::step('blackboard.round', ['round' => $round, 'claimed' => null, 'board' => count($board)]);
+
+            return null;
+        }
+
+        $ticket = $board[$best['ticketId']];
+        $resolver = $team['resolverFor'][$best['cat']];
+        $r = $resolver->ask(
+            "Ticket {$ticket->id}: {$ticket->text}",
+            static fn (mixed $d): TicketResolution => TicketResolution::fromArray($d),
+        );
+        $metrics->record($r->usage, 'resolve', $r->calls);
+        unset($board[$ticket->id]);
+        $metrics->resolveTicket($ticket->id);
+        Trace::step('blackboard.round', [
+            'round' => $round,
+            'claimedBy' => $best['cat'],
+            'ticket' => $ticket->id,
+            'confidence' => $best['confidence'],
+        ]);
+
+        return Resolution::fromTicketResolution($r->value, $resolver->role);
+    }
+
+    /**
+     * Every specialist bids (pure coordination); returns the highest-confidence
+     * bid for a still-open ticket, or null if none.
+     *
+     * @param list<array{cat:string,agent:Agent}> $bidders
+     * @param array<string,Ticket> $board
+     * @return array{cat:string,ticketId:string,confidence:float}|null
+     */
+    private static function collectBestBid(array $bidders, array $board, MetricsCollector $metrics, string $open): ?array
+    {
+        $best = null;
+        foreach ($bidders as $b) {
+            $bid = $b['agent']->ask("Open tickets: {$open}", self::validateBid(...));
+            $metrics->record($bid->usage, 'coord', $bid->calls);
+            if (!array_key_exists($bid->value['ticketId'], $board)) {
+                continue;
+            }
+            $candidate = ['cat' => $b['cat'], 'ticketId' => $bid->value['ticketId'], 'confidence' => $bid->value['confidence']];
+            if ($best === null || $candidate['confidence'] > $best['confidence']) {
+                $best = $candidate;
+            }
+        }
+
+        return $best;
     }
 
     private static function bidPrompt(string $cat): string
@@ -128,10 +163,24 @@ final class Blackboard
         if (!is_array($data)) {
             throw new \InvalidArgumentException('(root): expected a JSON object');
         }
+
+        return ['ticketId' => self::requireTicketId($data), 'confidence' => self::requireConfidence($data)];
+    }
+
+    /** @param array<array-key,mixed> $data */
+    private static function requireTicketId(array $data): string
+    {
         $ticketId = $data['ticketId'] ?? null;
         if (!is_string($ticketId) || $ticketId === '') {
             throw new \InvalidArgumentException('ticketId: expected a non-empty string');
         }
+
+        return $ticketId;
+    }
+
+    /** @param array<array-key,mixed> $data */
+    private static function requireConfidence(array $data): float
+    {
         $confidence = $data['confidence'] ?? null;
         // Live models occasionally stringify numbers ("0.8") — coerce numeric strings.
         if (is_string($confidence) && is_numeric(trim($confidence))) {
@@ -141,7 +190,7 @@ final class Blackboard
             throw new \InvalidArgumentException('confidence: expected a number');
         }
 
-        return ['ticketId' => $ticketId, 'confidence' => (float) $confidence];
+        return (float) $confidence;
     }
 
     /**
@@ -188,9 +237,9 @@ final class Blackboard
     {
         $bid = static fn (string $id): string => (string) json_encode(['ticketId' => $id, 'confidence' => 0]);
         $out = [];
-        $cats = Tickets::CATEGORIES;
+        $bidsPerRound = count(Tickets::CATEGORIES);
         for ($r = 0; $r < self::MAX_ROUNDS; $r++) {
-            foreach ($cats as $i => $cat) {
+            for ($i = 0; $i < $bidsPerRound; $i++) {
                 $out[] = $bid($ticketIds[$i % count($ticketIds)]);
             }
         }

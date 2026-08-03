@@ -1,0 +1,36 @@
+# Experience Buffer (PHP)
+
+> A minimal prioritised Experience Buffer: a SumTree for O(log N) priority-weighted sampling, hand-validated records, and JSON persistence so reflections survive a process restart. No LLM call, no network call, no dependency.
+
+Chapter 6 (§6.7) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 standard library only; nothing beyond the Composer autoloader. Run with `php examples/ch06-memory-patterns/experience-buffer/bin/main.php`.
+
+## Docs
+- [README.md](README.md): the four memory primitives, module layout, acceptance criteria (Table 6-4), simplifications vs the TypeScript version, production notes
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture
+- [.env.example](.env.example): none used — the file exists only for repo-wide layout consistency
+
+## Source
+- [src/ExperienceBuffer.php](src/ExperienceBuffer.php): prioritised replay + top-k eviction + JSON persistence
+- [src/SumTree.php](src/SumTree.php): O(log N) priority-weighted sampling, including the §6.7 empty-buffer guard
+- [src/Experience.php](src/Experience.php) + [src/Outcome.php](src/Outcome.php): the typed 8-field record
+- [src/ExperienceValidator.php](src/ExperienceValidator.php): the boundary — untrusted array to typed record, or a typed exception (the PHP stand-in for the TypeScript original's Zod schema)
+- [src/Randomizer.php](src/Randomizer.php) + [src/NativeRandomizer.php](src/NativeRandomizer.php): the injected sampling draw (the TypeScript calls Math.random() inline)
+- [src/ExperienceBufferException.php](src/ExperienceBufferException.php), [src/InvalidExperienceException.php](src/InvalidExperienceException.php), [src/CorruptBufferFileException.php](src/CorruptBufferFileException.php): the per-example exception marker and its two concrete failures
+- [bin/main.php](bin/main.php): CLI demo — 10 experiences in, 1000-trial sampling out (seeded, deterministic)
+
+## Tests
+- [tests/Unit/](tests/Unit/): SumTree, Experience and the validator — pure, no I/O
+- [tests/Integration/](tests/Integration/): the buffer itself — the full case-for-case port of the TypeScript `buffer.test.ts`, plus the on-disk format and corruption/sampling edges. Integration rather than Unit because every `add()` really does rewrite a file.
+- [tests/E2E/](tests/E2E/): `bin/main.php` as a process; asserts two runs print byte-identical output
+
+Run: `php examples/ch06-memory-patterns/experience-buffer/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch06` (53 tests, keyless, offline). There is no `@group live` test — nothing here can run live.
+
+## Environment
+None. This example makes no LLM or API call and reads no environment variable — keyless by construction, not by fallback.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch06-memory-patterns/experience-buffer/llms.txt` (Bun + Zod). Same SumTree, same acceptance criteria, and the same on-disk JSON format — an array of `capacity` slots with `null` holes, two-space indent, `reflection` omitted when absent — so a `buffer.json` written by the TypeScript, Python or PHP version is readable by the other two.
+
+## Note
+Chapter 7's `validation-reasoning-loop` vendors a copy of this example's `src/`, each file identical apart from the `namespace` line that PSR-4 forces to differ. If you edit a file here, re-copy it there (and vice versa); `rector.php` skips ch07's `ExperienceBuffer.php` so an automated modernisation cannot silently break that equality. The README shows the one-line diff command that verifies it.

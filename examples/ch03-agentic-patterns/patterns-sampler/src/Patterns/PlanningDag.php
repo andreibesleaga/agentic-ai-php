@@ -24,7 +24,7 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * independent work concurrently when you can, but don't cling to a stale
  * plan) survives the sequential substitution; only wall-clock cost differs.
  */
-final class PlanningDag
+final class PlanningDag implements Pattern
 {
     private const PLANNER_SYSTEM = 'You are a trip planner. Emit a DAG of steps as JSON '
         . '{"steps":[{"id","deps","kind"}]}. kinds: flights, hotel, weather, itinerary-outdoor, itinerary-museum. '
@@ -98,19 +98,63 @@ final class PlanningDag
         if (!is_array($value) || !isset($value['steps']) || !is_array($value['steps'])) {
             return ['ok' => false, 'error' => 'expected {steps: [...]}'];
         }
+
         $steps = [];
         foreach ($value['steps'] as $s) {
-            if (
-                !is_array($s) || !isset($s['id'], $s['deps'], $s['kind'])
-                || !is_string($s['id']) || !is_array($s['deps']) || !is_string($s['kind'])
-                || !in_array($s['kind'], self::VALID_KINDS, true)
-            ) {
+            $step = self::parseStepEntry($s);
+            if ($step === null) {
                 return ['ok' => false, 'error' => 'steps[]: expected {id:string, deps:string[], kind:enum}'];
             }
-            $steps[] = ['id' => $s['id'], 'deps' => array_values($s['deps']), 'kind' => $s['kind']];
+            $steps[] = $step;
         }
 
         return ['ok' => true, 'value' => $steps];
+    }
+
+    /** @return array{id:string,deps:list<string>,kind:string}|null */
+    private static function parseStepEntry(mixed $s): ?array
+    {
+        if (!self::hasStepShape($s)) {
+            return null;
+        }
+
+        $deps = self::parseDeps($s['deps']);
+        if ($deps === null) {
+            return null;
+        }
+
+        return ['id' => $s['id'], 'deps' => $deps, 'kind' => $s['kind']];
+    }
+
+    /**
+     * The zod-analogue shape check (id/kind present and typed, kind a valid
+     * enum member) -- everything except the recursive deps check, which
+     * `parseDeps()` owns.
+     *
+     * @phpstan-assert-if-true array{id:string,deps:array<array-key,mixed>,kind:string} $s
+     */
+    private static function hasStepShape(mixed $s): bool
+    {
+        return is_array($s) && isset($s['id'], $s['deps'], $s['kind'])
+            && is_string($s['id']) && is_array($s['deps']) && is_string($s['kind'])
+            && in_array($s['kind'], self::VALID_KINDS, true);
+    }
+
+    /**
+     * @param array<array-key,mixed> $deps
+     * @return list<string>|null
+     */
+    private static function parseDeps(array $deps): ?array
+    {
+        $result = [];
+        foreach ($deps as $dep) {
+            if (!is_string($dep)) {
+                return null;
+            }
+            $result[] = $dep;
+        }
+
+        return $result;
     }
 
     /** @return list<array{id:string,deps:list<string>,kind:string}> */
@@ -130,59 +174,87 @@ final class PlanningDag
     {
         $tracer = new Tracer($this->silent);
         $steps = self::plan($llm, 'Plan a 1-page Lisbon trip brief.');
-        $tracer->trace('plan', implode(', ', array_map(
-            static fn (array $s): string => "{$s['id']}({$s['kind']})",
-            $steps,
-        )));
+        self::tracePlan($tracer, $steps);
 
         /** @var array<string,string> $done */
         $done = [];
         $order = [];
         $replans = 0;
         $llmCalls = 1;
-
         while (count($done) < count($steps)) {
             $ready = self::readySet($steps, $done);
             if ($ready === []) {
                 break; // dependency deadlock guard
             }
             $tracer->trace('schedule', ['ready' => array_map(static fn (array $s): string => $s['id'], $ready)]);
-
-            // Sequential fan-out (PHP simplification -- see class docblock).
-            $results = [];
-            foreach ($ready as $s) {
-                $results[] = [$s, self::act($s['kind'])];
-            }
-
-            $replanned = false;
-            foreach ($results as [$s, $obs]) {
-                $done[$s['id']] = $obs;
-                $order[] = $s['id'];
-                $tracer->trace("run {$s['id']}", $obs);
-
-                if (self::shouldReplan($obs) && $replans === 0) {
-                    $replans++;
-                    $replanned = true;
-                    $tracer->trace('replan', 'storm detected -> revise itinerary');
-                    $steps = self::plan(
-                        $llm,
-                        "Observed: {$obs}. Revise the itinerary step to be indoor. Keep A,B,C as done.",
-                    );
-                    $llmCalls++;
-                    break; // recompute ready set against the revised plan
-                }
-            }
-            if ($replanned) {
-                continue;
+            $batch = $this->runReadyBatch($llm, $tracer, $ready, $replans);
+            $done = [...$done, ...$batch['done']];
+            $order = [...$order, ...$batch['order']];
+            $llmCalls += $batch['calls'];
+            if ($batch['steps'] !== null) {
+                $replans++;
+                $steps = $batch['steps'];
             }
         }
 
+        return self::result($tracer, $llmCalls, ['order' => $order, 'replans' => $replans, 'done' => $done]);
+    }
+
+    /** @param list<array{id:string,deps:list<string>,kind:string}> $steps */
+    private static function tracePlan(Tracer $tracer, array $steps): void
+    {
+        $tracer->trace('plan', implode(', ', array_map(
+            static fn (array $s): string => "{$s['id']}({$s['kind']})",
+            $steps,
+        )));
+    }
+
+    /**
+     * @param array{order:list<string>,replans:int,done:array<string,string>} $data
+     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{order:list<string>,replans:int,done:array<string,string>}}
+     */
+    private static function result(Tracer $tracer, int $calls, array $data): array
+    {
         return [
             'title' => '04 - Planning / plan-as-DAG (Sec 3.3.3)',
-            'summary' => 'completed ' . count($order) . " steps with {$replans} replan(s)",
+            'summary' => 'completed ' . count($data['order']) . " steps with {$data['replans']} replan(s)",
             'lines' => $tracer->lines,
-            'calls' => $llmCalls,
-            'data' => ['order' => $order, 'replans' => $replans, 'done' => $done],
+            'calls' => $calls,
+            'data' => $data,
         ];
+    }
+
+    /**
+     * Executes one ready batch sequentially (PHP simplification -- see class
+     * docblock). Stops early and requests a replan the moment a storm is
+     * observed, same as the original two-loop version: results for any
+     * not-yet-reached ready items in that batch are simply never produced,
+     * exactly as they were computed-but-discarded before.
+     *
+     * @param list<array{id:string,deps:list<string>,kind:string}> $ready
+     * @return array{done:array<string,string>,order:list<string>,steps:?list<array{id:string,deps:list<string>,kind:string}>,calls:int}
+     */
+    private function runReadyBatch(Llm $llm, Tracer $tracer, array $ready, int $replans): array
+    {
+        $done = [];
+        $order = [];
+        foreach ($ready as $s) {
+            $obs = self::act($s['kind']);
+            $done[$s['id']] = $obs;
+            $order[] = $s['id'];
+            $tracer->trace("run {$s['id']}", $obs);
+
+            if (self::shouldReplan($obs) && $replans === 0) {
+                $tracer->trace('replan', 'storm detected -> revise itinerary');
+                $steps = self::plan(
+                    $llm,
+                    "Observed: {$obs}. Revise the itinerary step to be indoor. Keep A,B,C as done.",
+                );
+
+                return ['done' => $done, 'order' => $order, 'steps' => $steps, 'calls' => 1];
+            }
+        }
+
+        return ['done' => $done, 'order' => $order, 'steps' => null, 'calls' => 0];
     }
 }

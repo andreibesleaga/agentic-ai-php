@@ -76,12 +76,23 @@ final class LlmTest extends TestCase
             self::assertInstanceOf(OpenRouterLlm::class, $llm);
             self::assertTrue($llm->isLive());
         } finally {
-            if ($previous === false) {
-                putenv('OPENROUTER_API_KEY');
-            } else {
-                putenv("OPENROUTER_API_KEY={$previous}");
-            }
+            self::restoreOpenRouterApiKey($previous);
         }
+    }
+
+    /**
+     * A `return` inside the `finally` above would swallow any assertion
+     * failure thrown by the try block, so the restore logic lives here
+     * instead, where an early return is safe.
+     */
+    private static function restoreOpenRouterApiKey(string|false $previous): void
+    {
+        if ($previous === false) {
+            putenv('OPENROUTER_API_KEY');
+
+            return;
+        }
+        putenv("OPENROUTER_API_KEY={$previous}");
     }
 
     public function testJsonDecodeRejectsInvalidJsonWithTypedError(): void

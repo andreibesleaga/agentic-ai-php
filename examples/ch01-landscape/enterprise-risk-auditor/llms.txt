@@ -1,0 +1,48 @@
+# Enterprise Vendor Risk Auditor (EVRA) (PHP)
+
+> An autonomous agent that investigates a vendor's security posture (fetch + search), checks it against a four-policy internal baseline, scores the risk, and halts at a Human-in-the-Loop approval gate before finalising — a hand-rolled state-machine pipeline with typed shared state and delta-only node returns.
+
+Chapter 1 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: **Guzzle** (Tavily search + Firecrawl scrape called directly over HTTP, no vendor SDKs) + **openai-php/client** (risk-summary call). No graph framework: `src/RiskGraph.php` reimplements the TypeScript `StateGraph`'s observable properties (ordered nodes, one reducer, an interrupt point, checkpoint/resume) in about sixty lines. Run with `php examples/ch01-landscape/enterprise-risk-auditor/bin/main.php`.
+
+## Docs
+- [README.md](README.md): what it demonstrates, class layout, run/test instructions, full simplifications-vs-TypeScript rationale, production notes
+- [docs/PRODUCT.md](docs/PRODUCT.md): product & design summary — requirements, architecture, implementation map
+- [.env.example](.env.example): `OPENAI_API_KEY`, `TAVILY_API_KEY`, `FIRECRAWL_API_KEY`, `OPENAI_MODEL` (independent offline defaults noted)
+
+## Source
+- [src/VendorRiskState.php](src/VendorRiskState.php): the shared state and the single reducer (`lib/types.ts` + the `StateGraph` channel map)
+- [src/Status.php](src/Status.php), [src/Role.php](src/Role.php), [src/Message.php](src/Message.php): the status union and the transcript entry
+- [src/Nodes.php](src/Nodes.php): one method per pipeline node, delta-only returns (`lib/agent/nodes.ts`)
+- [src/RiskGraph.php](src/RiskGraph.php): node order, halt-at-approval-gate, checkpoint, resume, terminals (`lib/agent/graph.ts`)
+- [src/Auditor.php](src/Auditor.php): fetch `<vendor>/security` then search for breaches (`lib/services/auditor.ts`)
+- [src/FirecrawlScraper.php](src/FirecrawlScraper.php) / [src/TavilySearcher.php](src/TavilySearcher.php): the live clients over Guzzle, each narrowing its JSON into a typed DTO
+- [src/FixtureScraper.php](src/FixtureScraper.php) / [src/FixtureSearcher.php](src/FixtureSearcher.php) / [src/HtmlToMarkdown.php](src/HtmlToMarkdown.php): the offline twins
+- [src/RiskLlm.php](src/RiskLlm.php), [src/OpenAiLlm.php](src/OpenAiLlm.php), [src/TemplateLlm.php](src/TemplateLlm.php): the LLM seam and its three behaviours
+- [src/ComplianceCheck.php](src/ComplianceCheck.php): the four-policy baseline check (`lib/services/compliance.ts`)
+- [src/AuditFactory.php](src/AuditFactory.php): the composition root — three independent key checks
+- [src/AuditCli.php](src/AuditCli.php) + [bin/main.php](bin/main.php): the two TS API routes (`/api/agent`, `/api/approve`) collapsed into one flow
+
+## Fixtures
+- [fixtures/search_results.json](fixtures/search_results.json): canned Tavily snippets, keyed by host
+- [fixtures/security_pages/](fixtures/security_pages/): checked-in `/security` HTML pages (`acme.com`, `northwind-secure.example`) — fictional vendors, on purpose
+
+## Tests
+- [tests/Unit/](tests/Unit/): pure logic — compliance, reducer, nodes, graph routing/HITL, template LLM, HTML renderer
+- [tests/Integration/](tests/Integration/): real adapters against a Guzzle `MockHandler` and `openai-php`'s `ClientFake`, plus the fixture path and key-driven selection
+- [tests/E2E/](tests/E2E/): the whole keyless audit in-process, and `bin/main.php` in a child process
+- [tests/E2E/LiveSmokeTest.php](tests/E2E/LiveSmokeTest.php): `@group live` — one real call per stage, each independently gated by its own key, asserting shape only
+
+Run offline (default, no keys): `php examples/ch01-landscape/enterprise-risk-auditor/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch01`
+Run live tests: `OPENAI_API_KEY=... TAVILY_API_KEY=... FIRECRAWL_API_KEY=... php vendor/bin/phpunit --group live`
+
+## Environment
+- `OPENAI_API_KEY` — analysis node (offline default: template summary, base 20 + 12/gap + 25 if breach coverage)
+- `TAVILY_API_KEY` — breach-news search (offline default: `fixtures/search_results.json`)
+- `FIRECRAWL_API_KEY` — vendor `/security` page fetch (offline default: local HTML fixtures rendered to markdown)
+- `OPENAI_MODEL` — optional model override (default `gpt-4o`)
+
+The three keys are independent — set only one and only that stage goes live; the example runs keyless by default, and a failing live call falls back to the same fixture rather than crashing.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch01-landscape/enterprise-risk-auditor/` (Next.js 15 + LangGraph.js). The PHP port drops the front end and the graph framework, keeping the same halt-and-resume state machine, the same prompts and model id, and the same fictional fixture vendors as the Python replica.

@@ -1,0 +1,106 @@
+<?xml version="1.0"?>
+<ruleset name="agentic-ai-php"
+         xmlns="http://pmd.sf.net/ruleset/1.0.0"
+         xsi:schemaLocation="http://pmd.sf.net/ruleset/1.0.0 http://pmd.sf.net/ruleset_xml_schema.xsd"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+
+    <description>
+        Complexity and clean-code limits for the book's PHP companion examples.
+
+        These are deliberately tighter than PHPMD's defaults. This is code people
+        read to learn from: a method a reader cannot follow in one pass has
+        failed at its job, whatever it does at runtime. Prefer guard clauses,
+        early returns, match() or a lookup array over if/elseif ladders, and a
+        small named private method over a fourth level of indentation.
+    </description>
+
+    <!-- Complexity: the core of the bar. -->
+    <rule ref="rulesets/codesize.xml/CyclomaticComplexity">
+        <properties>
+            <!-- PHPMD default is 10. 8 leaves headroom before the hard fail. -->
+            <property name="reportLevel" value="8"/>
+        </properties>
+    </rule>
+    <rule ref="rulesets/codesize.xml/NPathComplexity">
+        <properties>
+            <property name="minimum" value="200"/>
+        </properties>
+    </rule>
+    <rule ref="rulesets/codesize.xml/ExcessiveMethodLength">
+        <properties>
+            <property name="minimum" value="30"/>
+        </properties>
+    </rule>
+    <!-- 300, not 200. ExcessiveMethodLength (30) and ExcessiveClassLength are in
+         direct tension: satisfying the method cap means extracting private
+         helpers, and each extraction adds a signature + docblock, pushing the
+         class over a tight class cap. Method length is what a reader actually
+         feels, so it wins; the class cap is loosened rather than fragmenting a
+         single-lesson file across several files, which Appendix E warns against. -->
+    <rule ref="rulesets/codesize.xml/ExcessiveClassLength">
+        <properties>
+            <property name="minimum" value="300"/>
+        </properties>
+    </rule>
+    <rule ref="rulesets/codesize.xml/ExcessiveParameterList">
+        <properties>
+            <property name="minimum" value="5"/>
+        </properties>
+    </rule>
+    <rule ref="rulesets/codesize.xml/TooManyPublicMethods">
+        <properties>
+            <property name="maxmethods" value="12"/>
+        </properties>
+    </rule>
+    <rule ref="rulesets/codesize.xml/ExcessivePublicCount"/>
+    <rule ref="rulesets/codesize.xml/TooManyFields">
+        <properties>
+            <property name="maxfields" value="12"/>
+        </properties>
+    </rule>
+
+    <!-- Clean code. -->
+    <rule ref="rulesets/cleancode.xml/ElseExpression"/>
+
+    <!-- StaticAccess is DELIBERATELY NOT ENABLED.
+         Measured on this codebase it fires 105 times, essentially all of them on
+         named constructors and pure static factories - `Resolution::fromArray()`,
+         `Agent::make()`, `Trace::step()`, `Json::decode()`. Those are good OOP
+         design and are explicitly encouraged by the porting brief; a rule that
+         fires a hundred times on correct code teaches nothing and trains people
+         to ignore the report. Satisfying it would mean injecting collaborators
+         for stateless value objects - more ceremony, less clarity, the opposite
+         of what this repository is for.
+         The behaviour the rule actually exists to catch is banned explicitly
+         elsewhere and is reviewable by eye: no service locators, no framework
+         facades, no static MUTABLE state, no singletons. See Appendix E.2. -->
+
+    <!-- Design. -->
+
+    <rule ref="rulesets/design.xml/ExitExpression"/>
+    <rule ref="rulesets/design.xml/EvalExpression"/>
+    <rule ref="rulesets/design.xml/GotoStatement"/>
+    <rule ref="rulesets/design.xml/DepthOfInheritance">
+        <properties>
+            <property name="minimum" value="3"/>
+        </properties>
+    </rule>
+    <!-- 12, not 8. In PHP every small value object counts toward this number,
+         so a class that composes half a dozen typed VOs (exactly the style this
+         repo mandates over associative arrays) trips an 8 budget while being
+         perfectly readable. Composition roots legitimately name everything they
+         assemble. -->
+    <rule ref="rulesets/design.xml/CouplingBetweenObjects">
+        <properties>
+            <property name="maximum" value="12"/>
+        </properties>
+    </rule>
+
+    <!-- Unused code is always a bug or a leftover. -->
+    <rule ref="rulesets/unusedcode.xml"/>
+
+    <!-- Naming, minus the rules that fight readable domain code. -->
+    <rule ref="rulesets/naming.xml/ShortMethodName"/>
+    <rule ref="rulesets/naming.xml/ConstantNamingConventions"/>
+    <rule ref="rulesets/naming.xml/BooleanGetMethodName"/>
+</ruleset>

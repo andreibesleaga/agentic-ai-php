@@ -24,7 +24,7 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * and a token estimate -- making the "the router must be faster than it
  * saves" point concrete.
  */
-final class DynamicRouting
+final class DynamicRouting implements Pattern
 {
     private const CLASSIFIER_SYSTEM = 'You are a fast difficulty classifier. Reply ONLY JSON '
         . '{"difficulty":"trivial|standard|hard"}.';
@@ -90,58 +90,16 @@ final class DynamicRouting
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);
-        /** @var list<array{task:string,difficulty:string,model:string,latencyMs:float,tokens:int}> $rows */
         $rows = [];
         $calls = 0;
 
         foreach (self::TASKS as $task) {
-            // cheap classifier at the door
-            $cls = $llm->complete(new LlmRequest(
-                system: self::CLASSIFIER_SYSTEM,
-                user: $task,
-                model: Models::small(),
-                jsonMode: true,
-            ));
-            $calls++;
-            $parsed = self::parseDifficulty($cls->text);
-            if (!$parsed['ok']) {
-                throw new \RuntimeException("classifier: {$parsed['error']}");
-            }
-            $difficulty = $parsed['value']['difficulty'];
-            $model = self::routeFor($difficulty);
-            $tracer->trace('route', ['task' => substr($task, 0, 24), 'difficulty' => $difficulty, 'model' => $model]);
-
-            // run on the routed model, timing with the injected clock
-            $t0 = $this->clock->nowMs();
-            $ans = $llm->complete(new LlmRequest(system: self::SOLVER_SYSTEM, user: $task, model: $model));
-            $t1 = $this->clock->nowMs();
-            $calls++;
-            $tokens = $ans->promptTokens + $ans->completionTokens;
-            $latencyMs = $t1 - $t0;
-            $rows[] = [
-                'task' => $task,
-                'difficulty' => $difficulty,
-                'model' => $model,
-                'latencyMs' => $latencyMs,
-                'tokens' => $tokens,
-            ];
-            $tracer->trace('answer', [
-                'model' => $model,
-                'latencyMs' => $latencyMs,
-                'tokens' => $tokens,
-                'text' => substr($ans->text, 0, 40),
-            ]);
+            [$row, $taskCalls] = $this->runTask($llm, $tracer, $task);
+            $rows[] = $row;
+            $calls += $taskCalls;
         }
 
-        // print the batch report table
-        $tracer->trace('report', 'difficulty | model | latencyMs | tokens');
-        foreach ($rows as $r) {
-            $tracer->trace(
-                'row',
-                str_pad($r['difficulty'], 8) . " | {$r['model']} | {$r['latencyMs']} | {$r['tokens']}",
-            );
-        }
-
+        self::printReport($tracer, $rows);
         $modelTiers = count(array_unique(array_map(static fn (array $r): string => $r['model'], $rows)));
 
         return [
@@ -151,5 +109,88 @@ final class DynamicRouting
             'calls' => $calls,
             'data' => ['rows' => $rows],
         ];
+    }
+
+    /**
+     * Classify, route and solve one task; returns the report row and the LLM
+     * calls it used (classifier + solver = 2).
+     *
+     * @return array{0: array{task:string,difficulty:string,model:string,latencyMs:float,tokens:int}, 1: int}
+     */
+    private function runTask(Llm $llm, Tracer $tracer, string $task): array
+    {
+        $classification = self::classify($llm, $tracer, $task);
+        $row = $this->solve($llm, $tracer, $task, $classification);
+
+        return [$row, 2];
+    }
+
+    /**
+     * Cheap classifier at the door: picks the difficulty and routes it to a
+     * model tier, traced.
+     *
+     * @return array{difficulty:string,model:string}
+     */
+    private static function classify(Llm $llm, Tracer $tracer, string $task): array
+    {
+        $cls = $llm->complete(new LlmRequest(
+            system: self::CLASSIFIER_SYSTEM,
+            user: $task,
+            model: Models::small(),
+            jsonMode: true,
+        ));
+        $parsed = self::parseDifficulty($cls->text);
+        if (!$parsed['ok']) {
+            throw new \RuntimeException("classifier: {$parsed['error']}");
+        }
+        $difficulty = $parsed['value']['difficulty'];
+        $model = self::routeFor($difficulty);
+        $tracer->trace('route', ['task' => substr($task, 0, 24), 'difficulty' => $difficulty, 'model' => $model]);
+
+        return ['difficulty' => $difficulty, 'model' => $model];
+    }
+
+    /**
+     * Runs the routed model, timing with the injected clock, traced.
+     *
+     * @param array{difficulty:string,model:string} $classification
+     * @return array{task:string,difficulty:string,model:string,latencyMs:float,tokens:int}
+     */
+    private function solve(Llm $llm, Tracer $tracer, string $task, array $classification): array
+    {
+        $model = $classification['model'];
+        $t0 = $this->clock->nowMs();
+        $ans = $llm->complete(new LlmRequest(system: self::SOLVER_SYSTEM, user: $task, model: $model));
+        $t1 = $this->clock->nowMs();
+        $tokens = $ans->promptTokens + $ans->completionTokens;
+        $latencyMs = $t1 - $t0;
+        $tracer->trace('answer', [
+            'model' => $model,
+            'latencyMs' => $latencyMs,
+            'tokens' => $tokens,
+            'text' => substr($ans->text, 0, 40),
+        ]);
+
+        $row = [
+            'task' => $task,
+            'difficulty' => $classification['difficulty'],
+            'model' => $model,
+            'latencyMs' => $latencyMs,
+            'tokens' => $tokens,
+        ];
+
+        return [$row, 2];
+    }
+
+    /** @param list<array{task:string,difficulty:string,model:string,latencyMs:float,tokens:int}> $rows */
+    private static function printReport(Tracer $tracer, array $rows): void
+    {
+        $tracer->trace('report', 'difficulty | model | latencyMs | tokens');
+        foreach ($rows as $r) {
+            $tracer->trace(
+                'row',
+                str_pad($r['difficulty'], 8) . " | {$r['model']} | {$r['latencyMs']} | {$r['tokens']}",
+            );
+        }
     }
 }

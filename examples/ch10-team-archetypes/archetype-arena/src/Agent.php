@@ -29,50 +29,55 @@ final class Agent
     }
 
     /**
-     * @param callable(mixed): mixed $validate Decodes+validates the parsed JSON;
+     * @template T
+     * @param callable(mixed): T $validate Decodes+validates the parsed JSON;
      *   must throw `InvalidArgumentException` on failure and return the typed
      *   value on success.
+     * @return AskResult<T>
      */
     public function ask(string $user, callable $validate, ?string $model = null): AskResult
     {
         $first = $this->llm->complete(new LlmRequest($this->systemPrompt, $user, $model, true));
-        [$ok, $value, $error] = self::tryParse($first->text, $validate);
-        if ($ok) {
-            return new AskResult($value, $first->usage, 1);
+
+        try {
+            return new AskResult(self::parse($first->text, $validate), $first->usage, 1);
+        } catch (\InvalidArgumentException $e) {
+            $error = $e->getMessage();
         }
 
         // Retry once with the typed error fed back to the model.
         $retryUser = $user . "\n\nYour previous reply was rejected. " . $error . "\n"
             . 'Return ONLY a JSON object that satisfies the schema, no prose, no fences.';
         $second = $this->llm->complete(new LlmRequest($this->systemPrompt, $retryUser, $model, true));
-        [$ok2, $value2, $error2] = self::tryParse($second->text, $validate);
         $usage = $first->usage->plus($second->usage);
 
-        if ($ok2) {
-            return new AskResult($value2, $usage, 2);
+        try {
+            return new AskResult(self::parse($second->text, $validate), $usage, 2);
+        } catch (\InvalidArgumentException $e) {
+            throw new \RuntimeException(
+                sprintf('Agent "%s" produced unparseable output twice. Last error: %s', $this->role, $e->getMessage()),
+            );
         }
-
-        throw new \RuntimeException(
-            sprintf('Agent "%s" produced unparseable output twice. Last error: %s', $this->role, (string) $error2),
-        );
     }
 
     /**
-     * @param callable(mixed): mixed $validate
-     * @return array{0: bool, 1: mixed, 2: ?string}
+     * Decodes the model's text as JSON and hands it to the caller's
+     * validator. Throws `InvalidArgumentException` — on bad JSON directly, or
+     * propagated from `$validate` — so `ask()` can drive its single retry
+     * from one catch site instead of an ok/value/error tuple.
+     *
+     * @template T
+     * @param callable(mixed): T $validate
+     * @return T
      */
-    private static function tryParse(string $text, callable $validate): array
+    private static function parse(string $text, callable $validate): mixed
     {
         $decoded = json_decode(self::stripFences($text), true);
         if (json_last_error() !== JSON_ERROR_NONE) {
-            return [false, null, 'Response was not valid JSON. Received: ' . substr($text, 0, 160)];
+            throw new \InvalidArgumentException('Response was not valid JSON. Received: ' . substr($text, 0, 160));
         }
 
-        try {
-            return [true, $validate($decoded), null];
-        } catch (\InvalidArgumentException $e) {
-            return [false, null, $e->getMessage()];
-        }
+        return $validate($decoded);
     }
 
     /** Some models wrap JSON in ```json fences even when asked not to. */

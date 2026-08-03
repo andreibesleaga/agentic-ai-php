@@ -23,7 +23,7 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * handoff (billing->tech, rejected by the guard). A2A (Ch 11) is the
  * cross-org version of this same idea.
  */
-final class HandoffSwarm
+final class HandoffSwarm implements Pattern
 {
     public const AGENTS = ['sales', 'tech', 'billing'];
 
@@ -98,78 +98,119 @@ final class HandoffSwarm
         if (!is_array($value) || !isset($value['reply']) || !is_string($value['reply'])) {
             return ['ok' => false, 'error' => 'expected {reply:string, handoff:agent|null}'];
         }
-        $handoff = array_key_exists('handoff', $value) ? $value['handoff'] : null;
-        if ($handoff !== null && (!is_string($handoff) || !in_array($handoff, self::AGENTS, true))) {
+        $handoffCheck = self::readHandoff($value);
+        if (!$handoffCheck['ok']) {
             return ['ok' => false, 'error' => 'handoff: expected one of sales|tech|billing or null'];
         }
 
-        return ['ok' => true, 'value' => ['reply' => $value['reply'], 'handoff' => $handoff]];
+        return ['ok' => true, 'value' => ['reply' => $value['reply'], 'handoff' => $handoffCheck['value']]];
+    }
+
+    /**
+     * @param array<array-key,mixed> $value
+     * @return array{ok:true,value:?string}|array{ok:false}
+     */
+    private static function readHandoff(array $value): array
+    {
+        $handoff = array_key_exists('handoff', $value) ? $value['handoff'] : null;
+        if ($handoff === null) {
+            return ['ok' => true, 'value' => null];
+        }
+        if (is_string($handoff) && in_array($handoff, self::AGENTS, true)) {
+            return ['ok' => true, 'value' => $handoff];
+        }
+
+        return ['ok' => false];
     }
 
     /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{history:list<string>,transcript:list<array{turn:int,agent:string,reply:string}>,blockedAttempts:int,finalAgent:string}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);
-        $state = ['summary' => '(conversation start)', 'tier' => 'gold'];
-        $active = 'sales';
-        /** @var list<string> $history final agent per completed turn */
-        $history = [];
+        /** @var array{active:string,summary:string,tier:string,history:list<string>} $convo */
+        $convo = ['active' => 'sales', 'summary' => '(conversation start)', 'tier' => 'gold', 'history' => []];
         $blockedAttempts = 0;
         $calls = 0;
         $transcript = [];
 
         foreach (self::TURNS as $i => $message) {
             $turnNum = $i + 1;
-            $tracer->trace('turn', ['n' => $turnNum, 'agent' => $active, 'message' => $message]);
+            $tracer->trace('turn', ['n' => $turnNum, 'agent' => $convo['active'], 'message' => $message]);
+            $outcome = $this->processTurn($llm, $tracer, $convo, $message);
 
-            // First specialist to see the message this turn.
-            [$reply, $handoff, $usedCalls] = $this->ask($llm, $tracer, $active, $state, $message);
-            $calls += $usedCalls;
-            $state['summary'] = $reply;
-
-            if ($handoff !== null) {
-                if (self::wouldPingPong($history, $handoff)) {
-                    $blockedAttempts++;
-                    $tracer->trace('handoff.blocked', "ping-pong guard: {$handoff} visited too recently");
-                    // Guard wins: the current agent stays on the case.
-                } else {
-                    $tracer->trace('handoff', "{$active} -> {$handoff}");
-                    $active = $handoff;
-                    // The newly active agent immediately re-processes the same message.
-                    [$reply, , $usedCalls] = $this->ask($llm, $tracer, $active, $state, $message);
-                    $calls += $usedCalls;
-                    $state['summary'] = $reply;
-                }
-            }
-
-            $history[] = $active;
-            $transcript[] = ['turn' => $turnNum, 'agent' => $active, 'reply' => $reply];
+            $convo['active'] = $outcome['active'];
+            $convo['summary'] = $outcome['reply'];
+            $convo['history'][] = $outcome['active'];
+            $calls += $outcome['calls'];
+            $blockedAttempts += $outcome['blocked'] ? 1 : 0;
+            $transcript[] = ['turn' => $turnNum, 'agent' => $outcome['active'], 'reply' => $outcome['reply']];
         }
 
+        return self::result($tracer, $calls, [
+            'history' => $convo['history'],
+            'transcript' => $transcript,
+            'blockedAttempts' => $blockedAttempts,
+            'finalAgent' => $convo['active'],
+        ]);
+    }
+
+    /**
+     * @param array{history:list<string>,transcript:list<array{turn:int,agent:string,reply:string}>,blockedAttempts:int,finalAgent:string} $data
+     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{history:list<string>,transcript:list<array{turn:int,agent:string,reply:string}>,blockedAttempts:int,finalAgent:string}}
+     */
+    private static function result(Tracer $tracer, int $calls, array $data): array
+    {
         return [
             'title' => '08 - Handoff / Swarm (Sec 3.4.3)',
-            'summary' => 'chain ' . implode(' -> ', array_values(array_unique($history)))
-                . "; blocked {$blockedAttempts} ping-pong attempt(s)",
+            'summary' => 'chain ' . implode(' -> ', array_values(array_unique($data['history'])))
+                . "; blocked {$data['blockedAttempts']} ping-pong attempt(s)",
             'lines' => $tracer->lines,
             'calls' => $calls,
-            'data' => [
-                'history' => $history,
-                'transcript' => $transcript,
-                'blockedAttempts' => $blockedAttempts,
-                'finalAgent' => $active,
-            ],
+            'data' => $data,
         ];
+    }
+
+    /**
+     * One turn: ask the active agent, apply the ping-pong guard, and execute
+     * an approved handoff. `$convo['history']` is completed turns only (the
+     * current turn is not yet appended).
+     *
+     * @param array{active:string,summary:string,tier:string,history:list<string>} $convo
+     * @return array{active:string,reply:string,calls:int,blocked:bool}
+     */
+    private function processTurn(Llm $llm, Tracer $tracer, array $convo, string $message): array
+    {
+        $active = $convo['active'];
+        $context = ['summary' => $convo['summary'], 'tier' => $convo['tier'], 'message' => $message];
+        [$reply, $handoff, $calls] = $this->ask($llm, $tracer, $active, $context);
+
+        $blocked = $handoff !== null && self::wouldPingPong($convo['history'], $handoff);
+        if ($blocked) {
+            $tracer->trace('handoff.blocked', "ping-pong guard: {$handoff} visited too recently");
+
+            return ['active' => $active, 'reply' => $reply, 'calls' => $calls, 'blocked' => true];
+        }
+
+        if ($handoff !== null) {
+            $tracer->trace('handoff', "{$active} -> {$handoff}");
+            $active = $handoff;
+            // The newly active agent immediately re-processes the same message.
+            [$reply, , $usedCalls] = $this->ask($llm, $tracer, $active, $context);
+            $calls += $usedCalls;
+        }
+
+        return ['active' => $active, 'reply' => $reply, 'calls' => $calls, 'blocked' => false];
     }
 
     /**
      * One LLM turn for `$agent`: ask, parse, trace. Returns [reply, handoff, callsUsed].
      *
-     * @param array{summary:string,tier:string} $state
+     * @param array{summary:string,tier:string,message:string} $context
      * @return array{0:string,1:?string,2:int}
      */
-    private function ask(Llm $llm, Tracer $tracer, string $agent, array $state, string $message): array
+    private function ask(Llm $llm, Tracer $tracer, string $agent, array $context): array
     {
-        $user = "Customer tier: {$state['tier']}\nContext so far: {$state['summary']}\nMessage: {$message}";
+        $user = "Customer tier: {$context['tier']}\nContext so far: {$context['summary']}\nMessage: {$context['message']}";
         $res = $llm->complete(new LlmRequest(system: self::systemPromptFor($agent), user: $user, jsonMode: true));
         $parsed = self::parseReply($res->text);
         if (!$parsed['ok']) {

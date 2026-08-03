@@ -47,11 +47,12 @@ final class OpenRouterLlm implements Llm
 
         $response = $this->client->chat()->create($parameters);
         $text = $response->choices[0]->message->content ?? '';
+        $usage = $response->usage;
 
         return new LlmResponse(
             text: $text,
-            promptTokens: $response->usage->promptTokens,
-            completionTokens: $response->usage->completionTokens ?? 0,
+            promptTokens: $usage->promptTokens ?? 0,
+            completionTokens: $usage->completionTokens ?? 0,
         );
     }
 }

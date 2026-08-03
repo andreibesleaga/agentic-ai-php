@@ -1,0 +1,41 @@
+# Agent Console (PHP)
+
+> A stdlib-only environment-readiness CLI: checks the PHP version floor, Composer on PATH, the required extensions, config env vars (with sane defaults), optional secret presence (never echoed), and a short-timeout local-Ollama connectivity probe. Chapter 2's practitioner-environment check — always exits 0, a diagnostic rather than a gate.
+
+Chapter 2 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 standard library only, no dependency beyond the Composer autoloader. The TypeScript original's whole pnpm+Turborepo workspace (Dev Container, Docker Compose Ollama, Continue config, bootstrap scripts) collapses to this one CLI; the repo-root `composer.json` scripts already give PHP readers the workspace/task-graph story those files provided. Run with `php examples/ch02-environment/agent-console/bin/main.php`.
+
+## Docs
+- [README.md](README.md): what each check reports, run instructions, full simplifications-vs-TypeScript rationale, production notes
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture
+- [.env.example](.env.example): all vars optional — `OLLAMA_HOST`, `DEFAULT_CHAT_MODEL`, `DEFAULT_AUTOCOMPLETE_MODEL`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`
+
+## Source
+- [src/ToolchainChecks.php](src/ToolchainChecks.php): the machine questions — php-version (floor 8.3), composer on PATH, required extensions
+- [src/EnvironmentChecker.php](src/EnvironmentChecker.php): the configuration questions — env-var table, connectivity — plus report assembly
+- [src/EnvironmentReport.php](src/EnvironmentReport.php), [src/CheckResult.php](src/CheckResult.php), [src/Status.php](src/Status.php), [src/LocalModels.php](src/LocalModels.php), [src/Runtime.php](src/Runtime.php): the value objects
+- [src/ReportRenderer.php](src/ReportRenderer.php): the aligned text output
+- [src/BinaryLocator.php](src/BinaryLocator.php) + [src/PathBinaryLocator.php](src/PathBinaryLocator.php): the `which`-style seam and its real implementation
+- [src/ConnectivityProbe.php](src/ConnectivityProbe.php) + [src/OllamaProbe.php](src/OllamaProbe.php): the network seam and its real implementation (GET /api/tags, 0.5 s timeout)
+- [bin/main.php](bin/main.php): CLI entry point — the ONLY file that reads the real machine
+
+## Tests
+- [tests/Unit/](tests/Unit/): the checks and the renderer, every input injected — no real environment, no socket
+- [tests/Integration/](tests/Integration/): the real PATH locator (against a temp dir it builds) and the real probe (loopback only)
+- [tests/E2E/](tests/E2E/): `bin/main.php` run as a process with keys unset, plus the probe against a throwaway `php -S` server on an ephemeral port, polled for readiness
+
+Run: `php examples/ch02-environment/agent-console/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch02` (36 tests, keyless, offline)
+
+## Environment
+All variables are optional and only change what the report displays (`OK`/`MISSING`/`UNREACHABLE`), never what runs:
+- `OLLAMA_HOST` — default `http://127.0.0.1:11434`, also the probe target
+- `DEFAULT_CHAT_MODEL` / `DEFAULT_AUTOCOMPLETE_MODEL` — reported, never called (defaults `qwen2.5-coder:7b` / `qwen2.5-coder:1.5b`)
+- `OPENAI_API_KEY` / `OPENROUTER_API_KEY` — presence reported only, value never echoed and never used by this example
+
+There is no `@group live` test: nothing in this example can be run live.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch02-environment/llms.txt` (pnpm+Turborepo workspace with Dev Container, Ollama Docker Compose service, Continue config, and bootstrap scripts — this PHP port ports only the `apps/agent-console` smoke app plus the prerequisite checks from `scripts/check-prereqs.sh`, since the rest is language-neutral tooling already documented in the TypeScript repo). The local-model defaults and port are kept verbatim so a daemon started from the TypeScript workspace is found by this console.
+
+## Note
+A reader building a real Ollama integration in PHP should use `ArdaGnsrn/ollama-php` (see `awesome-ai-php`); this example stays dependency-free on purpose, because it only asks whether a daemon answers one unauthenticated endpoint.

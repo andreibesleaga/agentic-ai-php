@@ -14,11 +14,11 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 4) . '/vendor/autoload.php';
 
+use AgenticAi\Ch10\ArchetypeArena\ArchetypeResult;
 use AgenticAi\Ch10\ArchetypeArena\Archetypes\Blackboard;
 use AgenticAi\Ch10\ArchetypeArena\Archetypes\Consensus;
 use AgenticAi\Ch10\ArchetypeArena\Archetypes\Hierarchical;
 use AgenticAi\Ch10\ArchetypeArena\Archetypes\RoundRobin;
-use AgenticAi\Ch10\ArchetypeArena\ArchetypeResult;
 use AgenticAi\Ch10\ArchetypeArena\Compare;
 use AgenticAi\Ch10\ArchetypeArena\LlmFactory;
 use AgenticAi\Ch10\ArchetypeArena\MetricsCollector;
@@ -32,7 +32,10 @@ if (is_readable($envDir . '/.env') && class_exists(\Dotenv\Dotenv::class)) {
     \Dotenv\Dotenv::createImmutable($envDir)->safeLoad();
 }
 
-/** @param list<array{key:string,name:string,script:callable():list<string>,run:callable}> $specs */
+/**
+ * @param list<array{key:string,name:string,script:callable():list<string>,run:callable}> $specs
+ * @return array{key:string,name:string,script:callable():list<string>,run:callable}|null
+ */
 function archetypeArenaFindSpec(array $specs, string $mode): ?array
 {
     foreach ($specs as $spec) {

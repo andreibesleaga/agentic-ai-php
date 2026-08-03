@@ -1,6 +1,6 @@
 {
     "name": "andreibesleaga/agentic-ai-php",
-    "description": "Experimental PHP companion code for \"Agentic AI Architectures: Multi-Agent System Patterns with TypeScript\" (Andrei Besleaga, Wiley, 2026) — a chapter-by-chapter PHP port of the TypeScript examples repo.",
+    "description": "Experimental PHP companion code for \"Agentic AI Architectures: Multi-Agent System Patterns with TypeScript\" (Andrei Besleaga, Wiley, 2026) \u2014 a chapter-by-chapter PHP port of the TypeScript examples repo.",
     "type": "project",
     "license": "MIT",
     "authors": [
@@ -12,7 +12,8 @@
     "require": {
         "php": ">=8.3",
         "andreibesleaga/a2a-php": "^0.9@beta",
-        "firebase/php-jwt": "^7.0",
+        "anthropic-ai/sdk": "^0.40.0",
+        "firebase/php-jwt": "^6.10",
         "guzzlehttp/guzzle": "^7.9",
         "mcp/sdk": "0.7.0",
         "neuron-core/neuron-ai": "^3.15",
@@ -23,9 +24,11 @@
         "vlucas/phpdotenv": "^5.6"
     },
     "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "phpmd/phpmd": "^2.15",
+        "phpstan/phpstan": "^2.1",
         "phpunit/phpunit": "^11.0",
-        "phpstan/phpstan": "^1.11",
-        "friendsofphp/php-cs-fixer": "^3.64"
+        "rector/rector": "^2.0"
     },
     "autoload": {
         "psr-4": {
@@ -51,7 +54,11 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "AgenticAi\\Tests\\": "examples/"
+            "AgenticAi\\Tests\\": "examples/",
+            "AgenticAi\\Tests\\Ch01\\EcoPharmaRedesigner\\": "examples/ch01-landscape/eco-pharma-redesigner/tests/",
+            "AgenticAi\\Tests\\Ch04\\ResearchLoop\\": "examples/ch04-agentic-shift/research-loop/tests/",
+            "AgenticAi\\Tests\\Ch05\\MemoryData\\": "examples/ch05-agentic-data/memory-data/tests/",
+            "AgenticAi\\Tests\\Ch14\\ObservableAgent\\": "examples/ch14-observability-testing-economics/observable-agent/tests/"
         }
     },
     "config": {
@@ -64,5 +71,31 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts": {
+        "test": "phpunit",
+        "test:unit": "phpunit --testsuite unit",
+        "test:live": "phpunit --group live",
+        "test:cov": "XDEBUG_MODE=coverage phpunit --coverage-text --coverage-html build/coverage",
+        "lint": "php-cs-fixer fix --dry-run --diff",
+        "lint:fix": "php-cs-fixer fix",
+        "stan": "phpstan analyse --no-progress",
+        "md": "./scripts/phpmd.sh",
+        "rector": "rector process --dry-run",
+        "mutate": "php ~/.local/bin/infection.phar --threads=max --no-interaction",
+        "smoke": "./scripts/smoke.sh",
+        "check": [
+            "@lint",
+            "@stan",
+            "@md",
+            "@rector",
+            "@test"
+        ]
+    },
+    "scripts-descriptions": {
+        "test": "Run the full offline test suite (keyless; the `live` group is excluded).",
+        "check": "Everything CI runs: code style, PHPStan level 9, PHPMD complexity, Rector drift, tests.",
+        "mutate": "Mutation testing (Infection PHAR). The real quality bar: MSI >= 85% on Domain/Application.",
+        "smoke": "Run every example's CLI entry point with all API keys unset; each must exit 0."
+    }
 }

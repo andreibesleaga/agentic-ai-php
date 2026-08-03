@@ -12,3 +12,9 @@ composer.phar
 coverage/
 *.log
 .DS_Store
+
+# PHPMD result cache — reports stale findings after a refactor; never commit it.
+.phpmd.result-cache.php
+
+# Build artifacts from coverage / mutation runs.
+build/

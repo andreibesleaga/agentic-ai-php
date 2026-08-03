@@ -1,0 +1,50 @@
+# research-loop (PHP)
+
+> An autonomous ReAct research agent in plain PHP — Think → Act → Observe, with one typed tool, an iteration ceiling, and file-based checkpointing. No orchestration framework, no SDK: the loop is ~120 lines and the Anthropic client is ~70.
+
+Chapter 4 (§4.8) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + Guzzle + a vendored `AnthropicClient`. Run with `php examples/ch04-agentic-shift/research-loop/bin/main.php`.
+
+## Docs
+- [README.md](README.md): what it demonstrates, module layout, run/test instructions, simplifications vs the TypeScript version
+- [docs/PRODUCT.md](docs/PRODUCT.md): product & design summary — requirements, architecture, implementation map
+- [.env.example](.env.example): every environment variable, with the offline default called out
+
+## Source
+- [src/Loop.php](src/Loop.php): the ReAct loop — `Loop::run()`
+- [src/WebSearchTool.php](src/WebSearchTool.php): the tool definition, its ACI boundary and the stub search
+- [src/WebSearchInput.php](src/WebSearchInput.php): validated tool arguments (the zod `min(3)` contract as a type)
+- [src/Checkpoint.php](src/Checkpoint.php): one thread's durable state
+- [src/CheckpointStore.php](src/CheckpointStore.php): JSON checkpoint load/save
+- [src/LoopConfig.php](src/LoopConfig.php): model, iteration ceiling, token budget — the TypeScript values verbatim
+- [src/Trace.php](src/Trace.php): the trace seam — `ConsoleTrace` (PSR-20 clock) | `RecordedTrace`
+- [bin/main.php](bin/main.php): CLI entry point and the only place that reads the environment
+
+## Vendored Anthropic client
+- [src/Anthropic/MessagesClient.php](src/Anthropic/MessagesClient.php): the LLM seam — one method, `create()`
+- [src/Anthropic/AnthropicClient.php](src/Anthropic/AnthropicClient.php): ~70-line `POST /v1/messages` client over an injected Guzzle client
+- [src/Anthropic/ContentBlocks.php](src/Anthropic/ContentBlocks.php): the one place `mixed` becomes a typed shape
+- [src/Anthropic/OfflineClient.php](src/Anthropic/OfflineClient.php): deterministic key-less trace
+- [src/Anthropic/ScriptedClient.php](src/Anthropic/ScriptedClient.php): the ordered-queue test fake
+- [src/Anthropic/SafeClient.php](src/Anthropic/SafeClient.php): real call, deterministic fallback if it throws
+- [src/Anthropic/ClientFactory.php](src/Anthropic/ClientFactory.php): picks between them on `ANTHROPIC_API_KEY`
+
+## Tests
+- [tests/Unit/](tests/Unit/): pure domain — tool/ACI, checkpoint round-trip, block narrowing, the four loop behaviours
+- [tests/Integration/](tests/Integration/): the vendored client against a Guzzle `MockHandler`; the three-arm seam
+- [tests/E2E/CliSmokeTest.php](tests/E2E/CliSmokeTest.php): `php bin/main.php` at the process boundary, keys unset
+- [tests/E2E/LiveSmokeTest.php](tests/E2E/LiveSmokeTest.php): `@group live` — one real Anthropic run, excluded by default
+
+Run offline (default, no key): `php examples/ch04-agentic-shift/research-loop/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch04`
+Run live tests: `RUN_LIVE_TESTS=1 ANTHROPIC_API_KEY=... php vendor/bin/phpunit --group live`
+
+## Environment
+- `ANTHROPIC_API_KEY` — flips the loop live (offline default: the deterministic client)
+- `MODEL` / `ANTHROPIC_MODEL` — overrides the model id (default `claude-sonnet-4-6`)
+- `THREAD_ID` — resume a previous session by reusing its id
+- `CHECKPOINT_DIR` — where checkpoint JSON files are written
+
+Every example in this repo runs keyless with a deterministic offline fallback; a live call that fails degrades to the same deterministic output rather than crashing.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch04-agentic-shift/research-loop/` (Node + tsx + `@anthropic-ai/sdk`; same control flow, same tool schema, same message shapes, same `MAX_ITER = 6` ceiling — the PHP port swaps the SDK for a vendored micro-client and adds the offline seam the TypeScript version lacks).

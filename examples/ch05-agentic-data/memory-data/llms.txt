@@ -1,0 +1,45 @@
+# Memory Data — The Agentic Data Stack (PHP)
+
+> Three foundational agentic data-stack patterns wired into one end-to-end pipeline: structured ingestion, a dual-validator boundary (a declarative schema at the LLM edge, a hand-written checker on the telemetry firehose, proven to agree), and a hybrid memory vault scored by cosine similarity + recency decay + importance weight (alpha=0.70 / beta=0.20 / gamma=0.10). No Docker, no database, no vector store.
+
+Chapter 5 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + `openai-php/client` (structured output + embeddings), already a repo-root dependency; no new dependency, and no validation library. Offline mode uses canned briefs and a deterministic seeded pseudo-embedding, so output is byte-identical on every run. Run with `php examples/ch05-agentic-data/memory-data/bin/main.php`.
+
+## Docs
+- [README.md](README.md): the three patterns, the hybrid-score formula, module layout, run/test instructions, simplifications vs the TypeScript version, production notes
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture / implementation map
+- [.env.example](.env.example): `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_EMBEDDING_MODEL`, `RUN_LIVE_TESTS`
+
+## Source
+- [bin/main.php](bin/main.php): demo runner — Phase 1 research/validate/store, Phase 2 hybrid retrieval
+- [src/Clock.php](src/Clock.php): the injectable clock (`SystemClock` in production, `FixedClock` in every test)
+- [src/Memory/HybridMemoryVault.php](src/Memory/HybridMemoryVault.php): the pure core — alpha/beta/gamma scoring, 100 % covered
+- [src/Memory/CosineSimilarity.php](src/Memory/CosineSimilarity.php): the semantic-relevance term
+- [src/Validation/ResearchBriefSchema.php](src/Validation/ResearchBriefSchema.php): the contract as data — compiles to JSON Schema *and* drives the checks
+- [src/Validation/ResearchBriefValidator.php](src/Validation/ResearchBriefValidator.php): lane A, the LLM edge
+- [src/Validation/FastTelemetryValidator.php](src/Validation/FastTelemetryValidator.php): lane B, the telemetry firehose (hand-written, no allocation on the happy path)
+- [src/Validation/SchemaTelemetryValidator.php](src/Validation/SchemaTelemetryValidator.php): the independent second lane the parity test checks lane B against
+- [src/Llm/Llm.php](src/Llm/Llm.php): the LLM seam — offline / live / live-but-failed, all three arms
+- [src/Llm/PseudoEmbedding.php](src/Llm/PseudoEmbedding.php): the deterministic seeded stand-in for `text-embedding-3-small`
+- [src/Agent/ResearchAgent.php](src/Agent/ResearchAgent.php): ingest -> generate -> embed -> telemetry
+
+## Tests
+- [tests/Unit/](tests/Unit/): the pure logic — cosine similarity, the vault and its published constants, both validation lanes, the lane-parity proof, the pseudo-embedding
+- [tests/Integration/](tests/Integration/): the LLM seam's three arms against a scripted provider, and the whole pipeline under a frozen clock
+- [tests/E2E/SmokeTest.php](tests/E2E/SmokeTest.php): `@group live` — one real generation, one real embedding; excluded by default
+
+Run offline (default, no key): `php examples/ch05-agentic-data/memory-data/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch05`
+Run live tests: `RUN_LIVE_TESTS=1 OPENAI_API_KEY=sk-... php vendor/bin/phpunit --testsuite ch05 --group live`
+
+## Environment
+- `OPENAI_API_KEY` — unset means canned briefs + seeded pseudo-embedding (the default); a rejected key falls back to the same deterministic output
+- `OPENAI_MODEL` — chat model for structured output (default `gpt-4o-mini`)
+- `OPENAI_EMBEDDING_MODEL` — embedding model (default `text-embedding-3-small`, 1536-dim)
+- `RUN_LIVE_TESTS` — set to `1` together with a key to run the `live` group
+
+Every example in this repo runs keyless with a deterministic offline fallback; live mode needs the key above.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch05-agentic-data/memory-data` (Node + tsx + Vercel AI SDK + Zod + Valibot). The PHP port swaps `generateObject` for an explicit JSON-schema request plus a hand-written validator, keeps the dual-validator lesson with two independently written lanes, and adds the offline fallback the TypeScript original lacks.
+
+Sibling port: Python replica at `agentic-ai-python/examples/ch05-agentic-data/memory-data`. The offline pseudo-embedding uses the same feature-hashing algorithm in both repos, so the two produce identical vectors for identical text.

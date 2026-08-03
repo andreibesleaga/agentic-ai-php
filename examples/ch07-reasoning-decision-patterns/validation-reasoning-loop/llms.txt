@@ -1,0 +1,48 @@
+# Validation Reasoning Loop (PHP)
+
+> A reasoning loop running the propose -> validate -> score -> execute -> reflect flow (§7.8): three gates gate every plan before any tool fires, rejections force another attempt up to a cap, and failures land in the vendored Chapter 6 Experience Buffer with a verbalised reflection.
+
+Chapter 7 (§7.11) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + `guzzlehttp/guzzle` (already a repo-root dependency; no new dependency), plus a vendored copy of the Chapter 6 buffer instead of a workspace link. Run with `php examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/bin/main.php`.
+
+## Docs
+- [README.md](README.md): primitive table, module layout, the vendoring invariant, acceptance criteria (Table 7-4), simplifications vs the TypeScript version, production notes
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture
+- [.env.example](.env.example): `OPENROUTER_API_KEY` + `OPENROUTER_MODEL` + `RUN_LIVE_TESTS` (offline default called out)
+
+## Source
+- [src/ReasoningLoop.php](src/ReasoningLoop.php): the §7.8 flow — propose, admit, execute, bounded by maxIterations
+- [src/PlanGate.php](src/PlanGate.php): the three gates in order — schema, symbolic constraints, meta-cognitive score
+- [src/PlanParser.php](src/PlanParser.php): gate 1, the schema gate (`parse()` throws / `tryParse()` reports — Zod's pair, hand-written)
+- [src/PlanValidator.php](src/PlanValidator.php): gate 2, Soft Symbolic Control (§7.6.2) — missing-evidence / redundant-tool-call / mutual-exclusion-violated
+- [src/PlanScorer.php](src/PlanScorer.php): gate 3, required-tool coverage against a 0.66 threshold
+- [src/StepExecutor.php](src/StepExecutor.php): per-step execution with error capture, and the iteration-ceiling path
+- [src/ReflectionWriter.php](src/ReflectionWriter.php): turns a failure into an Experience in the vendored Ch 6 buffer
+- [src/Llm.php](src/Llm.php), [src/OfflineLlm.php](src/OfflineLlm.php), [src/OpenRouterLlm.php](src/OpenRouterLlm.php), [src/LlmFactory.php](src/LlmFactory.php): the three-arm LLM seam (no key / real call / call failed — the last two both degrade to the same offline path)
+- [src/ScriptedProposer.php](src/ScriptedProposer.php) + [src/LlmProposer.php](src/LlmProposer.php): System-1 hypothesis generation, scripted or model-backed
+- [src/MockTools.php](src/MockTools.php): the demo toolset — search / validate-evidence / draft / execute / boom
+- **Vendored from Chapter 6** (identical apart from the namespace line): `ExperienceBuffer.php`, `Experience.php`, `ExperienceValidator.php`, `SumTree.php`, `Outcome.php`, `Randomizer.php`, `NativeRandomizer.php`, and the three exception files
+- [bin/main.php](bin/main.php): CLI demo
+
+## Tests
+- [tests/Unit/](tests/Unit/): the schema gate, the constraint validator and scorer (ported case-for-case from `loop.test.ts`), and the LLM seam's offline-fallback invariant
+- [tests/Integration/](tests/Integration/): the loop itself (the rest of the `loop.test.ts` port) and `VendoredBufferTest`, which fails CI if a vendored copy drifts from its Chapter 6 original
+- [tests/E2E/](tests/E2E/): `bin/main.php` as a process, plus `LiveSmokeTest` (`@group live`, excluded by default)
+
+Run offline (default, no key): `php examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch07` (48 tests, keyless, offline)
+Run live tests: `RUN_LIVE_TESTS=1 OPENROUTER_API_KEY=... php vendor/bin/phpunit --testsuite ch07 --group live`
+
+## Environment
+- `OPENROUTER_API_KEY` — unset means the deterministic scripted proposer runs (converging in exactly 3 iterations); set switches the proposer to a real OpenRouter call
+- `OPENROUTER_MODEL` — overrides the model (default `anthropic/claude-haiku-4.5`, same as the TypeScript original)
+- `RUN_LIVE_TESTS` — must be `1`, together with a key, for the live smoke test to run
+
+Every example in this repo runs keyless with a deterministic offline fallback. Any failure of the live call — missing key, non-2xx, timeout, unparseable JSON — falls back to the identical scripted proposer; the loop never crashes on a provider and never leaks a provider error into its trace.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/llms.txt` (Bun + Zod, with `buffer.ts` vendored from Chapter 6; this PHP port vendors the same way).
+
+## Note
+Scripted plan 1 is rejected as `schema-invalid`, NOT as `missing-evidence` — `evidence` has a minimum length of one, so the schema gate refuses the plan before the constraint validator sees it. The TypeScript source once carried a comment claiming otherwise; it was a bug and has been corrected upstream. The validator's `missing-evidence` branch is reachable only from a hand-built plan that bypasses the schema gate, which is exactly how the test suite reaches it.
+
+If you edit any vendored file here, re-copy it to (or from) the ch06 `experience-buffer` example — only the `namespace` line may differ, and `tests/Integration/VendoredBufferTest.php` enforces that on every run.

@@ -19,7 +19,7 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * delegation going down and reports coming up: the debuggability argument for
  * going vertical first.
  */
-final class SupervisorTeam
+final class SupervisorTeam implements Pattern
 {
     private const RESEARCHER_SYSTEM = 'You are a researcher. Gather key facts about the topic. '
         . 'Reply ONLY JSON {"facts":string[]} with 3 facts.';
@@ -70,17 +70,29 @@ final class SupervisorTeam
         if (!$decoded['ok']) {
             return $decoded;
         }
-        $value = $decoded['value'];
-        if (!is_array($value) || !isset($value[$key]) || !is_array($value[$key]) || $value[$key] === []) {
+        $list = self::extractStringList($decoded['value'], $key);
+        if ($list === null) {
             return ['ok' => false, 'error' => "expected {{$key}: non-empty string[]}"];
         }
+
+        return ['ok' => true, 'value' => $list];
+    }
+
+    /** @return list<string>|null */
+    private static function extractStringList(mixed $value, string $key): ?array
+    {
+        if (!is_array($value) || !isset($value[$key]) || !is_array($value[$key]) || $value[$key] === []) {
+            return null;
+        }
+        $result = [];
         foreach ($value[$key] as $item) {
             if (!is_string($item)) {
-                return ['ok' => false, 'error' => "{$key}[]: expected string"];
+                return null;
             }
+            $result[] = $item;
         }
 
-        return ['ok' => true, 'value' => array_values($value[$key])];
+        return $result;
     }
 
     /**
@@ -102,59 +114,57 @@ final class SupervisorTeam
     {
         $tracer = new Tracer($this->silent);
         $topic = 'the Model Context Protocol (MCP)';
-        $rolesCalled = [];
-
         $tracer->trace('supervisor', "decompose: research -> write -> edit \"{$topic}\"");
 
-        // 1. delegate down to the researcher
-        $tracer->trace('delegate ->', 'researcher');
-        $rRes = $llm->complete(new LlmRequest(
+        $facts = $this->delegate($llm, $tracer, 'researcher', new LlmRequest(
             system: self::RESEARCHER_SYSTEM,
             user: "Topic: {$topic}",
             jsonMode: true,
         ));
-        $rolesCalled[] = 'researcher';
-        $facts = self::parseFacts($rRes->text);
-        if (!$facts['ok']) {
-            throw new \RuntimeException("researcher: {$facts['error']}");
-        }
-        $tracer->trace('report ^', ['from' => 'researcher', 'facts' => count($facts['value'])]);
-
-        // 2. delegate down to the writer
-        $tracer->trace('delegate ->', 'writer');
-        $wRes = $llm->complete(new LlmRequest(
+        $draft = $this->delegate($llm, $tracer, 'writer', new LlmRequest(
             system: self::WRITER_SYSTEM,
-            user: 'Facts:' . "\n- " . implode("\n- ", $facts['value']),
+            user: self::listPrompt('Facts:', $facts),
             jsonMode: true,
         ));
-        $rolesCalled[] = 'writer';
-        $draft = self::parseBullets($wRes->text);
-        if (!$draft['ok']) {
-            throw new \RuntimeException("writer: {$draft['error']}");
-        }
-        $tracer->trace('report ^', ['from' => 'writer', 'bullets' => count($draft['value'])]);
-
-        // 3. delegate down to the editor
-        $tracer->trace('delegate ->', 'editor');
-        $eRes = $llm->complete(new LlmRequest(
+        $bullets = $this->delegate($llm, $tracer, 'editor', new LlmRequest(
             system: self::EDITOR_SYSTEM,
-            user: 'Bullets:' . "\n- " . implode("\n- ", $draft['value']),
+            user: self::listPrompt('Bullets:', $draft),
             jsonMode: true,
         ));
-        $rolesCalled[] = 'editor';
-        $edited = self::parseBullets($eRes->text);
-        if (!$edited['ok']) {
-            throw new \RuntimeException("editor: {$edited['error']}");
-        }
-        $tracer->trace('report ^', ['from' => 'editor', 'bullets' => count($edited['value'])]);
 
-        // supervisor stitches and QA-checks the contract
-        $bullets = $edited['value'];
+        // delegate() throws on failure, so reaching here means all 3 ran.
+        self::traceBullets($tracer, $bullets);
+
+        return self::result($tracer, ['researcher', 'writer', 'editor'], $bullets);
+    }
+
+    /** @param list<string> $items */
+    private static function listPrompt(string $label, array $items): string
+    {
+        return $label . "\n- " . implode("\n- ", $items);
+    }
+
+    /**
+     * Supervisor's final QA pass on the assembled contract, traced bullet by
+     * bullet.
+     *
+     * @param list<string> $bullets
+     */
+    private static function traceBullets(Tracer $tracer, array $bullets): void
+    {
         $tracer->trace('supervisor', self::validateBullets($bullets) ? 'assembled 3 bullets OK' : 'contract failed');
         foreach ($bullets as $b) {
             $tracer->trace('bullet', $b);
         }
+    }
 
+    /**
+     * @param list<string> $rolesCalled
+     * @param list<string> $bullets
+     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{bullets:list<string>,rolesCalled:list<string>}}
+     */
+    private static function result(Tracer $tracer, array $rolesCalled, array $bullets): array
+    {
         return [
             'title' => '05 - Supervisor team (Sec 3.3.4)',
             'summary' => count($bullets) . '-bullet explainer via ' . implode(' -> ', $rolesCalled),
@@ -162,5 +172,27 @@ final class SupervisorTeam
             'calls' => count($rolesCalled),
             'data' => ['bullets' => $bullets, 'rolesCalled' => $rolesCalled],
         ];
+    }
+
+    /**
+     * One delegation hop: send, trace, and parse-or-throw. The researcher
+     * reports "facts"; the writer and editor both report "bullets" (the
+     * writer drafts them, the editor tightens them) -- same shape, same
+     * validator, different role name in the trace.
+     *
+     * @return list<string>
+     */
+    private function delegate(Llm $llm, Tracer $tracer, string $role, LlmRequest $request): array
+    {
+        $tracer->trace('delegate ->', $role);
+        $res = $llm->complete($request);
+        $key = $role === 'researcher' ? 'facts' : 'bullets';
+        $parsed = self::parseStringList($res->text, $key);
+        if (!$parsed['ok']) {
+            throw new \RuntimeException("{$role}: {$parsed['error']}");
+        }
+        $tracer->trace('report ^', ['from' => $role, $key => count($parsed['value'])]);
+
+        return $parsed['value'];
     }
 }
