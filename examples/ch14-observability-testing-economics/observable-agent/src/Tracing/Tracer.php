@@ -11,13 +11,18 @@ use AgenticAi\Ch14\ObservableAgent\Clock;
  *
  * **Why hand-rolled.** The TypeScript original wires `@opentelemetry/sdk-*`
  * plus Traceloop, which auto-instruments the provider SDKs on construction.
- * PHP has no comparable OTel story: `open-telemetry/opentelemetry-php` exists
- * but wants a PECL extension and a contrib package per instrumentation, which
- * is a large amount of setup to explain for three spans. So this file — about
- * sixty lines — does what the chapter actually needs, and the *shape* is the
- * real OTel one, so swapping in the real SDK later is a mechanical change.
- * For production observability from PHP, see the README: Langfuse and
- * LangSmith are both reachable over plain REST.
+ * PHP's equivalent, `open-telemetry/sdk`, is real and — contrary to a common
+ * claim — needs **no PECL extension** for what this chapter does: manual spans
+ * plus `ConsoleSpanExporter` are pure PHP, and the package ships an
+ * `InMemoryExporter` that is exactly this class's silent mode. The extension is
+ * only required for *auto*-instrumentation, which is the part with no PHP
+ * equivalent to Traceloop anyway. What this repo lacks is the dependency: the
+ * root `composer.json` does not require `open-telemetry/sdk`, and an example
+ * may not add one. So this file — about sixty lines — does what the chapter
+ * needs, and the *shape* is the real OTel one (`setAttribute` / `addEvent` /
+ * `setStatus` / `end`, children exported before parents), so the swap is
+ * mechanical once the dependency lands. For production observability from PHP,
+ * see the README: Langfuse and LangSmith are both reachable over plain REST.
  *
  * Spans print when they *end*, so children appear before their parents,
  * exactly as OTel's `ConsoleSpanExporter` behaves with a simple (unbatched)

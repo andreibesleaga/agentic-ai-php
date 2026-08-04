@@ -28,8 +28,10 @@ use Anthropic\Messages\Message;
  */
 final readonly class AnthropicClient implements MessagesClient
 {
-    public function __construct(private Sdk $sdk)
-    {
+    public function __construct(
+        private Sdk $sdk,
+        private SdkRequestMapper $mapper = new SdkRequestMapper(),
+    ) {
     }
 
     public function isLive(): bool
@@ -44,9 +46,9 @@ final readonly class AnthropicClient implements MessagesClient
         // omitted entirely rather than sent empty, which is what null does.
         $message = $this->sdk->messages->create(
             maxTokens: $request->maxTokens,
-            messages: $request->messages,
+            messages: array_map($this->mapper->toMessageParam(...), $request->messages),
             model: $request->model,
-            tools: $request->tools === [] ? null : $request->tools,
+            tools: $request->tools === [] ? null : array_map($this->mapper->toTool(...), $request->tools),
         );
 
         return $this->toResponse($message);

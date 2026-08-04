@@ -13,9 +13,8 @@ use AgenticAi\Ch14\ObservableAgent\Verification\VerifierClientFactory;
 /**
  * Builds the two client stacks. **They share nothing but an API key.**
  *
- *   loop     -> openai-php/client -> OpenRouter's OpenAI-shaped surface
- *   verifier -> vendored AnthropicClient over Guzzle/PSR-18
- *            -> OpenRouter's Anthropic-shaped surface
+ *   loop     -> openai-php/client  -> OpenRouter's OpenAI-shaped surface
+ *   verifier -> anthropic-ai/sdk   -> OpenRouter's Anthropic-shaped surface
  *
  * Both fall back to their deterministic offline counterpart when the key is
  * missing — which is why the whole example, and the whole suite, is green with

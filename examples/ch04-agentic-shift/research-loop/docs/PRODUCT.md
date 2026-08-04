@@ -10,7 +10,7 @@ A minimal autonomous ReAct loop — Think → Act → Observe — built on the A
 file-based checkpointing. It demonstrates the **agentic shift** itself: a fixed classical pipeline
 replaced by a model-driven loop that decides when to call tools, when to stop, and how to recover
 after a crash. About 200 lines of PHP across `Loop.php` (~120), `WebSearchTool.php`,
-`Checkpoint*.php`, plus a ~70-line vendored `AnthropicClient`.
+`Checkpoint*.php`, plus a thin `Anthropic/` adapter over the official `anthropic-ai/sdk`.
 
 ## 2. PRD — Product Requirements
 
@@ -44,8 +44,8 @@ after a crash. About 200 lines of PHP across `Loop.php` (~120), `WebSearchTool.p
 **Non-functional**
 
 - `declare(strict_types=1)` everywhere; PHPStan level 9; PHPMD complexity limits; PSR-12.
-- No network at test time — the vendored client is exercised through a Guzzle `MockHandler`; live
-  tests are `@group live` and excluded by default.
+- No network at test time — the SDK is constructed with an injected PSR-18 transport backed by a
+  Guzzle `MockHandler` (and `maxRetries: 0`); live tests are `@group live` and excluded by default.
 - Determinism: PSR-20 `ClockInterface` injected into the trace; simulated tool latency is a
   constructor argument that tests set to zero, so the suite never sleeps; temp directories are named
   from the test's identity, never from `uniqid()`/`rand()`.
@@ -83,8 +83,8 @@ after a crash. About 200 lines of PHP across `Loop.php` (~120), `WebSearchTool.p
 ## 5. Architecture
 
 Context, runtime and component diagrams are shared with the TypeScript original — the architecture is
-unchanged by the port; only the stack labels differ (PHP 8.3 + Guzzle + vendored client in place of
-Node + `@anthropic-ai/sdk`). See
+unchanged by the port; only the stack labels differ (PHP 8.3 + `anthropic-ai/sdk` in place of
+Node + `@anthropic-ai/sdk` — both official clients for the same API). See
 `agentic-ai-architectures/examples/ch04-agentic-shift/research-loop/docs/` for
 `context.png`, `runtime.png` and `components.png`.
 
@@ -124,8 +124,8 @@ multi-agent teams (Ch 8/9), verifier agents (Ch 14), validation gates (Ch 7), go
 Chapter 7's `validation-reasoning-loop` is the immediate next step, wrapping each turn with a
 System-2 validator and a reflection-augmented buffer write.
 
-For the PHP port specifically, the second artifact of record is the **vendored client pattern**: an
-interface at the I/O seam, a tiny real implementation over an injected HTTP client, a deterministic
+For the PHP port specifically, the second artifact of record is the **client seam pattern**: an
+interface at the I/O boundary, a thin real adapter over an injected SDK client, a deterministic
 offline twin, a fallback decorator, and a scripted fake for tests. Chapters 5, 13, 14 and 17 reuse
 that shape verbatim with a different provider.
 

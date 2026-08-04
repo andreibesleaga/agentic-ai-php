@@ -68,11 +68,12 @@ enforce it:
 | | Loop | Verifier |
 | --- | --- | --- |
 | Interface | `Loop\AgentClient` | `Verification\VerifierClient` — **unrelated type** |
-| Client | `openai-php/client` | vendored `AnthropicClient` (~70 LOC) |
-| HTTP stack | the SDK's own transport | Guzzle / PSR-18 |
+| SDK | `openai-php/client` | `anthropic-ai/sdk` (official) |
+| HTTP stack | the SDK's own transport | PSR-18, discovered independently |
 | Wire protocol | OpenAI chat completions | Anthropic Messages |
 | Base URL | `https://openrouter.ai/api/v1` | `https://openrouter.ai/api` (the SDK shape appends `/v1/messages`) |
 | Default model | `google/gemini-2.5-flash` | `openai/gpt-4o-mini` |
+| Output cap | 1024 tokens | 200 tokens (a verdict is short) |
 
 There is no object either role could accidentally share — not in production
 (`ClientFactory` returns unrelated types) and not in the tests (the two
@@ -81,21 +82,33 @@ directly. OpenRouter accepts the Anthropic Messages shape and dispatches to
 whatever `model` names, including non-Claude models, which is how
 `openai/gpt-4o-mini` is reachable through an Anthropic-shaped request.
 
-Why vendor rather than install: there is no official Anthropic PHP SDK.
-Community clients exist and are listed in
-[`awesome-ai-php`](https://github.com/andreibesleaga/awesome-ai-php); this repo
-vendors ~70 lines instead, for zero-dependency clarity — the same choice ch07
-makes with its buffer.
+Both SDKs are the **official** ones: `anthropic-ai/sdk` is Anthropic's own PHP
+SDK, and it is already a root dependency of this repo. It is adopted here
+*behind* `Verification\VerifierClient` rather than in place of it — the port is
+the offline-fallback seam (§7.1), not an HTTP mock, so the verdict parser never
+sees an SDK type and the three arms (no key → stub, key → real call, key that
+fails → the same stub) stay where they are. Ch04 vendors a micro-client instead,
+deliberately, because there the wire protocol *is* the lesson; here it is
+plumbing, so the maintained library wins.
 
 ## Observability in PHP
 
-PHP has no OpenTelemetry story comparable to Python's or Node's.
-`open-telemetry/opentelemetry-php` exists and is real, but it wants a PECL
-extension plus a contrib package per instrumentation — a large amount of setup
-to explain for three spans. So this example hand-rolls `src/Tracing/Tracer.php`
-and `Span.php`: about sixty lines, the same call shape as the real API
-(`setAttribute` / `addEvent` / `setStatus` / `end`), so moving to the SDK later
-is mechanical.
+`open-telemetry/sdk` is real, maintained, and — contrary to a claim this README
+used to repeat — needs **no PECL extension** for what this chapter does. Manual
+spans and `ConsoleSpanExporter` are pure PHP, and the package ships an
+`InMemoryExporter` that is exactly the silent mode this example's tests rely on.
+The extension is only required for *auto*-instrumentation, which is the piece
+with no PHP equivalent to the TypeScript original's Traceloop anyway.
+
+What is missing is the dependency, not the capability: `open-telemetry/sdk` is
+not in this repo's root `composer.json`, and an example may not add one. So
+`src/Tracing/Tracer.php` and `Span.php` stay hand-rolled — about sixty lines,
+with the same call shape as the real API (`setAttribute` / `addEvent` /
+`setStatus` / `end`) and the same export ordering (children before parents).
+Adding `open-telemetry/sdk: ^1.15` at the root would make the swap mechanical:
+`Tracer` becomes a thin wrapper over a `TracerProvider` with a
+`SimpleSpanProcessor`, and `silent: true` becomes `InMemoryExporter`. No call
+site in `Planner`, `Verifier` or `Agent` would move.
 
 **For real observability from PHP, go over REST.** Both
 [Langfuse](https://langfuse.com) and [LangSmith](https://smith.langchain.com)
@@ -168,14 +181,14 @@ src/
 └── Verification/
     ├── Verifier.php                 # total verdict parsing
     ├── VerifierClient.php           # the verifier's seam — unrelated to the loop's
-    ├── AnthropicClient.php          # the vendored micro-client
-    ├── AnthropicVerifierClient.php  # + the offline-fallback arm
-    ├── OfflineVerifierClient.php / VerifierClientFactory.php
+    ├── AnthropicVerifierClient.php  # anthropic-ai/sdk + the offline-fallback arm
+    ├── VerifierClientFactory.php    # aims the SDK at OpenRouter; picks the lane
+    ├── OfflineVerifierClient.php
     └── VerifierVerdict.php
 bin/main.php                         # the CLI
 tests/
 ├── Unit/                            # guardrails, budget, breaker, verifier, agent, tracing, tracer
-├── Integration/                     # vendored client vs a Guzzle mock handler; the seam; the offline lane
+├── Integration/                     # the SDK vs a Guzzle mock handler; the seam; the offline lane
 ├── Support/                         # scripted doubles and wiring (not test cases)
 └── E2E/                             # bin/main.php in a child process; #[Group('live')] smoke test
 ```
@@ -183,8 +196,9 @@ tests/
 ## Prerequisites
 
 - **PHP 8.3+** with the repo-root Composer dependencies installed. This example
-  adds **no new dependency**: `openai-php/client` and `guzzlehttp/guzzle` are
-  already at the root, and the Anthropic client and the tracer are vendored.
+  adds **no new dependency**: `openai-php/client`, `anthropic-ai/sdk` and
+  `guzzlehttp/guzzle` are already at the root, and the tracer is hand-rolled
+  (see *Observability in PHP*).
 - An **OpenRouter** API key — https://openrouter.ai/keys — only to run live.
 
 ## Run offline
@@ -242,7 +256,7 @@ verifier rejected, `99` unexpected error.
 php vendor/bin/phpunit --testsuite ch14
 ```
 
-86 tests, fully offline and deterministic. No test waits for real time to
+88 tests, fully offline and deterministic. No test waits for real time to
 pass: the wall-clock guardrail is driven by advancing a `FixedClock`, so the
 suite runs in under a second and cannot flake on a slow machine.
 
@@ -267,10 +281,14 @@ with a coverage driver.
 ## Simplifications vs the TypeScript version
 
 - **No OpenTelemetry, no Traceloop — a hand-rolled ~60-line tracer.** See
-  *Observability in PHP* above. The span names, the attribute keys, the event
+  *Observability in PHP* above: this is a *dependency* gap, not a capability
+  gap — `open-telemetry/sdk` would do this without a PECL extension, but it is
+  not a root dependency here. The span names, the attribute keys, the event
   name and the status semantics are all unchanged, so the trace *means* the
   same thing; only the exporter is missing. There is consequently no
-  `OTEL_EXPORTER_OTLP_ENDPOINT` env var.
+  `OTEL_EXPORTER_OTLP_ENDPOINT` env var. (The Python port makes the same call
+  from the other side: it imports `opentelemetry-sdk` if present and falls back
+  to no-op spans if not.)
 - **The tracer records as well as prints.** This is an addition, not a
   simplification: it is what lets §14.9.1's acceptance criterion (a) — "every
   step emits a span" — be an assertion instead of a claim. The TypeScript
@@ -287,10 +305,13 @@ with a coverage driver.
   split exists so the cap arithmetic can be tested at its boundaries (which is
   what kills the interesting mutants) and so the loop body stays readable in
   one pass.
-- **A vendored Anthropic client instead of `@anthropic-ai/sdk`.** No official
-  PHP SDK exists; ~70 lines of PSR-18 covers the one endpoint this example
-  needs. The *split* it exists to preserve is described above and is if
-  anything stronger here than in the original.
+- **`anthropic-ai/sdk` instead of `@anthropic-ai/sdk`** — the official SDK on
+  both sides, so this is a translation rather than a simplification. It sits
+  behind `Verification\VerifierClient` (the §7.1 seam), which the TypeScript
+  original does not have because it has no offline lane to fall back to. The
+  one thing the port must not lose is the *split* described above, and it is if
+  anything stronger here than in the original, because PHP's type system can
+  enforce it.
 - **`Result` carries a `RunProgress` value object.** The TypeScript's five flat
   fields become four constructor arguments to respect this repo's parameter
   limit; `toArray()` reproduces the original JSON exactly — same keys, same
@@ -322,7 +343,8 @@ version, but all of it is the next question:
   well-behaved runs, not one badly-behaved one.
 - **Spans should go to a collector.** `Tracer::finish()` is the single choke
   point; point it at Langfuse or LangSmith over REST (above), or swap the whole
-  class for `opentelemetry-php` and keep the call sites.
+  class for `open-telemetry/sdk` and keep the call sites — see *Observability in
+  PHP*; the only thing standing in the way here is the root dependency.
 - **Sample, then aggregate.** Tracing every run is right at three spans a run
   and wrong at three million. Head-based sampling on the root span, with a
   forced keep on any run whose `Result.ok` is false, is the usual shape.

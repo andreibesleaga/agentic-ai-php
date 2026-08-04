@@ -1,0 +1,12 @@
+# This nested app carries its own analysis config: the root phpstan.neon
+# excludes `examples/ch01-landscape/customer-support/app/*` because analysing
+# Eloquent and the container from outside needs a booted framework.
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 9
+    paths:
+        - app
+        - database/seeders
+    treatPhpDocTypesAsCertain: false

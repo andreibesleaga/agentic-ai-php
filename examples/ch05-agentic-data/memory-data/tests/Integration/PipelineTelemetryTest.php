@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace AgenticAi\Tests\Ch05\MemoryData\Integration;
 
-use AgenticAi\Ch05\MemoryData\Agent\ResearchResult;
 use AgenticAi\Ch05\MemoryData\Agent\ResearchAgent;
+use AgenticAi\Ch05\MemoryData\Agent\ResearchResult;
 use AgenticAi\Ch05\MemoryData\FixedClock;
 use AgenticAi\Ch05\MemoryData\Validation\EventType;
 use AgenticAi\Tests\Ch05\MemoryData\Support\Pipeline;

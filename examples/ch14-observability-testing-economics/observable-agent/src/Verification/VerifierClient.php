@@ -22,7 +22,10 @@ interface VerifierClient
      *
      * Returning a plain string rather than a content-block structure is
      * deliberate: block extraction is a wire-format concern and belongs in
-     * {@see AnthropicClient}, not in the verdict parser.
+     * {@see AnthropicVerifierClient}, not in the verdict parser. It is also
+     * what keeps this port independent of the SDK behind it — the seam is the
+     * §7.1 invariant, and it would stop being one if the provider's own
+     * response type appeared in this signature.
      */
     public function judge(string $model, string $prompt): string;
 }

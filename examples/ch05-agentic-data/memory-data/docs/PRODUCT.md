@@ -61,7 +61,7 @@ network call.
 - `src/Memory/HybridMemoryVault` — `store()`, `retrieve()`, `size()`,
   `purge()`; the scoring expression in one private method.
 - `src/Llm/Llm` + `OfflineLlm` / `OpenAiLlm` / `LlmFactory` — the three-arm
-  seam. `OpenAiApi` / `SdkOpenAiApi` quarantine the SDK types to one class.
+  seam. `OpenAiLlm` is the only class that names `openai-php/client` types.
 - `src/Agent/ResearchAgent::research()` — the pipeline, four steps, three
   telemetry events.
 - `bin/main.php` — Phase 1 research/validate/store, Phase 2 hybrid retrieval;
@@ -120,7 +120,7 @@ network call.
 bin/main.php
   │
   ├─ LlmFactory ──► OfflineLlm            (no key: canned brief + PseudoEmbedding)
-  │                 OpenAiLlm ─► OpenAiApi ─► SdkOpenAiApi ─► openai-php/client
+  │                 OpenAiLlm ─────────────────────────────► openai-php/client
   │                     └─ on any failure ─► OfflineLlm        (third arm)
   │
   └─ ResearchAgent
@@ -129,7 +129,7 @@ bin/main.php
        │                       └─► ResearchBriefSchema ─► request     §5.3 lane A
        │                           ResearchBriefValidator ─► reply
        ├─ Llm::embed ──────────────► list<float>                      §5.4 input
-       └─ TelemetryEmitter ───────► TelemetryIngestor
+       └─ ResearchAgent::emit ────► TelemetryIngestor
                                       └─ FastTelemetryValidator       §5.3 lane B
                                          (parity-checked against SchemaTelemetryValidator)
 
@@ -152,7 +152,7 @@ enters the system, and `Llm` is the only way the network does.
 | DLQ routing (§5.3) | `src/Validation/TelemetryIngestor.php` — `deadLetters()` |
 | `AgentMemoryVault.retrieveRelevantContext` (§5.4) | `src/Memory/HybridMemoryVault.php` — one pass, then sort, then slice |
 | alpha/beta/gamma hyperparameters (§5.4) | `HybridMemoryVault::ALPHA` / `BETA` / `GAMMA` / `DECAY_LAMBDA`, asserted in `tests/Unit/HybridScoringTest.php` |
-| Embeddings (§5.4 input) | `src/Llm/SdkOpenAiApi::embed()` live; `src/Llm/PseudoEmbedding.php` offline |
+| Embeddings (§5.4 input) | `src/Llm/OpenAiLlm::embed()` live; `src/Llm/PseudoEmbedding.php` offline |
 | The offline/live switch (repo invariant) | `src/Llm/LlmFactory.php` |
 | Determinism (repo invariant) | `src/Clock.php`, `FixedClock`, UUIDv5 event ids, sequence-derived metrics |
 

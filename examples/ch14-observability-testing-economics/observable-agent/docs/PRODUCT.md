@@ -22,8 +22,8 @@ error could escape, there would be a fifth failure mode nobody declared.
 
 Runs on PHP 8.3 against OpenRouter: the loop through `openai-php/client`
 (`withBaseUri('https://openrouter.ai/api/v1')`, the same configuration ch03 and
-ch10 use), the verifier through a vendored ~70-line Anthropic Messages client
-over Guzzle/PSR-18 against `https://openrouter.ai/api`. Offline by default —
+ch10 use), the verifier through the official `anthropic-ai/sdk` aimed at
+`https://openrouter.ai/api` — OpenRouter's Anthropic-shaped surface. Offline by default —
 with no `OPENROUTER_API_KEY`, both stacks hand back deterministic stubs and the
 whole thing runs with zero network calls.
 
@@ -73,8 +73,9 @@ whole thing runs with zero network calls.
   attributes and the per-call `max_tokens` of 1024.
 - `src/Verification/Verifier::verify()` — PASS / `REJECT: <reason>` / anything
   else / empty all map to a `VerifierVerdict`; it never raises.
-- `src/Verification/AnthropicClient` — the vendored Messages-API micro-client;
-  `AnthropicVerifierClient` adds the offline-fallback arm.
+- `src/Verification/AnthropicVerifierClient` — the official `anthropic-ai/sdk`
+  behind the `VerifierClient` port, plus the offline-fallback arm;
+  `VerifierClientFactory` aims the SDK at OpenRouter and picks the lane.
 - `src/Loop/OpenRouterAgentClient` / `OfflineAgentClient` — the loop's live and
   keyless lanes behind one narrow interface.
 - `src/ClientFactory` / `src/AgentFactory` — the composition root: two stacks
@@ -93,8 +94,9 @@ whole thing runs with zero network calls.
 - **Deterministic:** no wall clock and no randomness in logic or assertions.
   `Clock` is a constructor dependency defaulting to a *monotonic* millisecond
   clock; the wall-clock guardrail test drives a `FixedClock` that jumps.
-- **No new dependency.** `openai-php/client` and `guzzlehttp/guzzle` are
-  already root dependencies; the Anthropic client and the tracer are vendored.
+- **No new dependency.** `openai-php/client`, `anthropic-ai/sdk` and
+  `guzzlehttp/guzzle` are already root dependencies; the tracer is hand-rolled
+  because `open-telemetry/sdk` is *not* a root dependency (see §7).
 - Privacy default (§14.2.3): only metadata on spans — model id, token counts,
   goal *length* — never message bodies, and no code path that could.
 
@@ -155,9 +157,9 @@ bin/main.php
   └─ AgentFactory
        └─ ClientFactory ──┬─ agentClient()    ─► OpenRouterAgentClient ─► openai-php/client
        │                  │                        └─ on failure ─► OfflineAgentClient
-       │                  └─ verifierClient() ─► AnthropicVerifierClient ─► AnthropicClient
-       │                                             │  (Guzzle / PSR-18)
-       │                                             └─ on failure ─► OfflineVerifierClient
+       │                  └─ verifierClient() ─► AnthropicVerifierClient ─► anthropic-ai/sdk
+       │                     (VerifierClientFactory)   │  (PSR-18, discovered)
+       │                                               └─ on failure ─► OfflineVerifierClient
        └─ Agent
             ├─ Guardrails(Clock)   tokens -> wall clock -> breaker threshold   §14.4
             ├─ Planner             one `agent.plan` span per iteration         §14.3
@@ -190,13 +192,16 @@ type system rather than by discipline.
 
 The full, honest list is the README's *Simplifications vs the TypeScript
 version* section. In brief: OpenTelemetry and Traceloop are replaced by a
-~60-line console tracer, because PHP has no comparable OTel story — but the
+~60-line console tracer, because `open-telemetry/sdk` is not a root dependency
+of this repo — *not* because PHP lacks an OTel story: the SDK is real and needs
+no PECL extension for manual spans plus a console exporter. The hand-rolled
 tracer also *records*, which makes acceptance criterion (a) testable for the
 first time; the loop is synchronous rather than `async`; the clock is injected
 and monotonic; `Guardrails` and `Planner` are extracted so the cap arithmetic
-can be tested at its boundaries; the Anthropic SDK becomes a vendored ~70-line
-PSR-18 client (no official PHP SDK exists), which if anything strengthens the
-§14.6.2 split by making the two stacks share no type at all; `Result` groups
+can be tested at its boundaries; `@anthropic-ai/sdk` becomes the official
+`anthropic-ai/sdk` for PHP, adopted *behind* the `VerifierClient` port so the
+offline-fallback seam survives, which if anything strengthens the §14.6.2 split
+by making the two stacks share no type at all; `Result` groups
 two of its five fields into a `RunProgress` value object while `toArray()`
 reproduces the original JSON byte for byte; and — new here — both client stacks
 gain the offline fallback the TypeScript version does not have, since that
@@ -222,7 +227,9 @@ tests themselves are worth something.
   and breaker), §14.6 (Verifier), §14.9 (this hands-on).
 - Code: `src/`, `bin/main.php`, `tests/`.
 - External: `openai-php/client` (against the OpenRouter gateway),
-  `guzzlehttp/guzzle` (PSR-18 transport for the vendored Anthropic client).
+  `anthropic-ai/sdk` (official, aimed at OpenRouter's Anthropic-shaped surface),
+  `guzzlehttp/guzzle` (the PSR-18 transport both discover, and the mock socket
+  the integration tests inject).
 - Observability from PHP: Langfuse and LangSmith over REST, Helicone as a
   gateway — see the README; all listed in `awesome-ai-php`.
 - Original: `agentic-ai-architectures/examples/ch14-observability-testing-economics/observable-agent`

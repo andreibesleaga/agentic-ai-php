@@ -30,6 +30,9 @@ final class DynamicRouting implements Pattern
         . '{"difficulty":"trivial|standard|hard"}.';
     private const SOLVER_SYSTEM = 'Answer the task as directly as possible.';
 
+    /** Every task costs exactly two LLM calls: the classifier, then the routed solver. */
+    private const CALLS_PER_TASK = 2;
+
     private const TASKS = [
         '2+2?',
         'Summarise this paragraph: quality in agentic systems lives in the workflow around the model, '
@@ -94,9 +97,8 @@ final class DynamicRouting implements Pattern
         $calls = 0;
 
         foreach (self::TASKS as $task) {
-            [$row, $taskCalls] = $this->runTask($llm, $tracer, $task);
-            $rows[] = $row;
-            $calls += $taskCalls;
+            $rows[] = $this->solve($llm, $tracer, $task, self::classify($llm, $tracer, $task));
+            $calls += self::CALLS_PER_TASK;
         }
 
         self::printReport($tracer, $rows);
@@ -109,20 +111,6 @@ final class DynamicRouting implements Pattern
             'calls' => $calls,
             'data' => ['rows' => $rows],
         ];
-    }
-
-    /**
-     * Classify, route and solve one task; returns the report row and the LLM
-     * calls it used (classifier + solver = 2).
-     *
-     * @return array{0: array{task:string,difficulty:string,model:string,latencyMs:float,tokens:int}, 1: int}
-     */
-    private function runTask(Llm $llm, Tracer $tracer, string $task): array
-    {
-        $classification = self::classify($llm, $tracer, $task);
-        $row = $this->solve($llm, $tracer, $task, $classification);
-
-        return [$row, 2];
     }
 
     /**
@@ -163,7 +151,7 @@ final class DynamicRouting implements Pattern
         $ans = $llm->complete(new LlmRequest(system: self::SOLVER_SYSTEM, user: $task, model: $model));
         $t1 = $this->clock->nowMs();
         $tokens = $ans->promptTokens + $ans->completionTokens;
-        $latencyMs = $t1 - $t0;
+        $latencyMs = round($t1 - $t0, 2); // stable under FixedClock (= the clock step)
         $tracer->trace('answer', [
             'model' => $model,
             'latencyMs' => $latencyMs,
@@ -171,15 +159,13 @@ final class DynamicRouting implements Pattern
             'text' => substr($ans->text, 0, 40),
         ]);
 
-        $row = [
+        return [
             'task' => $task,
             'difficulty' => $classification['difficulty'],
             'model' => $model,
             'latencyMs' => $latencyMs,
             'tokens' => $tokens,
         ];
-
-        return [$row, 2];
     }
 
     /** @param list<array{task:string,difficulty:string,model:string,latencyMs:float,tokens:int}> $rows */

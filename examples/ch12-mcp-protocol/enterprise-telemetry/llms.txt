@@ -1,0 +1,39 @@
+# Enterprise Telemetry MCP server + client (PHP)
+
+> A minimal Model Context Protocol server exposing one tool, `fetch_customer_telemetry`, plus the client that spawns it over stdio. The tool's PHP method signature generates its JSON Schema, its publication in `tools/list` and the validation of every incoming call.
+
+Chapter 12 (§12.9) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official PHP MCP SDK `mcp/sdk` 0.7.0 (pinned; a Symfony / PHP Foundation / MCP-maintainer collaboration), plus `openai-php/client` for the optional live summary. Run with `php examples/ch12-mcp-protocol/enterprise-telemetry/bin/main.php`.
+
+## Docs
+- [README.md](README.md): the tool contract, the `mcp/sdk` API surface used, module layout, acceptance criteria (Table 12-4), simplifications vs the TypeScript version, production notes
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture / risks
+- [../THEORY.md](../THEORY.md): the chapter idea, the pattern, and the TypeScript / Python / PHP comparison
+- [.env.example](.env.example): three optional variables; none required
+
+## Source
+- [src/TelemetryCapabilities.php](src/TelemetryCapabilities.php): the `#[McpTool]` method — `#[Schema(minLength: 5)] string $customerId`, `bool $includeBilling = false`, two `TextContent` parts, `ToolCallException` for the in-band `isError` path
+- [src/TelemetryServerFactory.php](src/TelemetryServerFactory.php): `Server::builder()` — identity, instructions, PSR-11 container holding the pre-built capability, attribute discovery over `src/`
+- [src/server.php](src/server.php): the stdio bootstrap a host launches; readiness line to STDERR
+- [src/TelemetryDemo.php](src/TelemetryDemo.php) + [src/client.php](src/client.php): the official SDK `Client`, a stdio transport spawning `PHP_BINARY src/server.php` with an explicit environment allowlist, `listTools()` + `callTool()`
+- [src/TelemetryBackend.php](src/TelemetryBackend.php), [src/TelemetryFacts.php](src/TelemetryFacts.php), [src/Billing.php](src/Billing.php): the mock backend and the record — camelCase field names and two-space JSON, byte-identical to the TypeScript and Python servers
+- [src/Clock.php](src/Clock.php) + [src/EnvClock.php](src/EnvClock.php): the one clock reading, pinnable with `TELEMETRY_FAKE_NOW`
+- [src/TelemetrySummarizer.php](src/TelemetrySummarizer.php), [src/TemplateSummarizer.php](src/TemplateSummarizer.php), [src/OpenRouterSummarizer.php](src/OpenRouterSummarizer.php), [src/SummarizerFactory.php](src/SummarizerFactory.php): the three-armed LLM seam — no key, key + success, key + failure, with the last two collapsing to the first's output
+- [src/Diagnostics.php](src/Diagnostics.php): "STDERR, never STDOUT", as an injectable stream
+- [bin/main.php](bin/main.php): repo-standard entry point; delegates to `src/client.php`
+
+## Tests
+- [tests/Unit/](tests/Unit/): the record and its JSON dump, the mock backend, the clock seam, the template sentence, the tool body (including the `ToolCallException` branch) — no protocol
+- [tests/Integration/](tests/Integration/): full JSON-RPC round trips against a real `Server` in-process via `tests/Support/FrameRecorder.php` — schema shape, happy path, `includeBilling` toggle, the `-32602` rejection, the `isError` path, the handshake; plus the live LLM arm through `openai-php`'s `ClientFake`
+- [tests/E2E/](tests/E2E/): the official SDK client `proc_open`-ing a real `src/server.php`, and `bin/main.php` as a process
+
+Run: `php examples/ch12-mcp-protocol/enterprise-telemetry/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch12` (38 tests, keyless, offline). Live: `OPENROUTER_API_KEY=… php vendor/bin/phpunit --group live --testsuite ch12`.
+
+## Environment
+All optional. `OPENROUTER_API_KEY` turns the summary into a model-written sentence; `OPENROUTER_MODEL` overrides `anthropic/claude-haiku-4.5`; `TELEMETRY_FAKE_NOW` pins `lastSeenAt`. The demo client forwards only these three to the server process, so no other key in your shell can reach it.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch12-mcp-protocol/enterprise-telemetry` (Bun + `@modelcontextprotocol/sdk` + Zod). Same tool name, same parameters, same two content parts, same fixed record (`Enterprise`, 142 seats, 9800 USD MRR) and the same JSON bytes.
+
+## Note
+One behavioural difference, and it is the SDK's choice rather than the port's: `mcp/sdk` validates arguments against the published schema *before* dispatch and answers a violation with a JSON-RPC error (`-32602`), where `@modelcontextprotocol/sdk` and Python's FastMCP fold that case into `isError: true`. The in-band `isError` path is still exercised, reached the same way the TypeScript reaches it — a collaborator throws inside the handler. Read the README's *Simplifications* section before porting a host against this server.

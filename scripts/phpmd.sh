@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
 #
-# Run PHPMD one path at a time.
+# Run PHPMD one path at a time, with a throwaway metrics cache.
 #
-# WHY ONE PATH AT A TIME: PHPMD 2.15 corrupts its own results when given several
-# paths in a single invocation — it attributes metrics from one file's method to a
-# same-named method in another file. Measured here: a two-directory scan reported
-# `Blackboard::run()` as "73 lines, cyclomatic complexity 13" when that method is
-# 25 lines, and no 73-line `run()` exists anywhere in the scanned tree. Scanning
-# the same directory alone reports it correctly (and instead flags the genuinely
-# long `runRound()`). It is NOT the result cache — the bug reproduces with no
-# cache file present. A static-analysis report you cannot trust is worse than none.
+# WHY A THROWAWAY CACHE: PDepend (which PHPMD uses to compute metrics) keeps an
+# analyzer cache under $HOME/.pdepend, and a stale entry there makes this gate
+# report metrics for code that no longer exists. Measured on this repo: the same
+# example, byte-identical, reported **16 violations with the developer's real
+# HOME and 0 with an empty one** — including a claim that a 27-line method was
+# 79 lines. A gate that reports yesterday's code is worse than no gate, so every
+# run below gets a fresh cache directory and PDepend has nothing stale to serve.
+# (Cost: the cache is what PDepend's speed comes from, so runs are slower. For a
+# correctness gate that is the right trade.)
+#
+# WHY ONE PATH AT A TIME: multi-path invocations were separately observed
+# attributing one file's metrics to a same-named method in another file. That
+# observation was made *before* the cache problem above was understood, so it may
+# well have been the same root cause; scanning one path per invocation is kept
+# anyway because it costs nothing and makes each report attributable.
 #
 # Usage: ./scripts/phpmd.sh [path ...]     (defaults to every example directory)
 # Exit:  0 = every path clean, 1 = violations found, 2 = could not run at all.
@@ -33,6 +40,12 @@ fi
 
 rm -f .phpmd.result-cache.php
 
+# A per-run HOME, so PDepend writes its analyzer cache into a scratch directory
+# and can never read one written by an earlier run. Removed on exit, including
+# on Ctrl-C. PHPMD needs nothing else from HOME.
+CACHE_HOME="$(mktemp -d)"
+trap 'rm -rf "$CACHE_HOME"' EXIT INT TERM
+
 paths=("$@")
 if [ "${#paths[@]}" -eq 0 ]; then
   mapfile -t paths < <(find examples -mindepth 2 -maxdepth 2 -type d | sort)
@@ -41,7 +54,7 @@ fi
 fail=0
 for p in "${paths[@]}"; do
   [ -d "$p" ] || continue
-  out=$("$PHP" vendor/bin/phpmd "$p" text phpmd.xml 2>&1)
+  out=$(HOME="$CACHE_HOME" "$PHP" vendor/bin/phpmd "$p" text phpmd.xml 2>&1)
   status=$?
   count=$(printf '%s\n' "$out" | grep -c 'examples/')
 

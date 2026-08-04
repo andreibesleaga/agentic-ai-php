@@ -14,8 +14,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Live smoke test: one real run against OpenRouter, exercising both stacks —
- * the loop through `openai-php/client` and the verifier through the vendored
- * Anthropic client.
+ * the loop through `openai-php/client` and the verifier through the official
+ * `anthropic-ai/sdk`.
  *
  * Asserts only shape, never content. Skipped cleanly unless both
  * RUN_LIVE_TESTS=1 and OPENROUTER_API_KEY are set, and never run by the

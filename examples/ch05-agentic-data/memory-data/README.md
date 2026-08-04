@@ -67,7 +67,7 @@ src/
 │   ├── Rule.php / RuleType.php / Bounds.php / RuleChecker.php   # the ~40-line schema kernel
 │   ├── ResearchBriefSchema.php                    # the contract as data -> JSON Schema + checks
 │   ├── ResearchBriefValidator.php                 # lane A: the LLM edge
-│   ├── ResearchBriefHydrator.php / Values.php     # checked payload -> typed value object
+│   ├── Values.php                                 # checked payload -> typed value object
 │   ├── ResearchBrief.php / BriefClassification.php / Category.php
 │   ├── TelemetryValidator.php                     # the lane B interface
 │   ├── FastTelemetryValidator.php                 # lane B: hand-written, hot path
@@ -80,11 +80,11 @@ src/
 │   └── MemoryEntry.php / MemoryStamp.php / RetrievedMemory.php
 ├── Llm/
 │   ├── Llm.php / OfflineLlm.php / OpenAiLlm.php / LlmFactory.php   # the three-arm seam
-│   ├── OpenAiApi.php / SdkOpenAiApi.php / ChatReply.php            # the provider seam
+│   ├── GeneratedBrief.php                         # what the seam returns: brief + tokens + live flag
 │   └── PseudoEmbedding.php                        # deterministic seeded stand-in embedding
 └── Agent/
     ├── ResearchAgent.php                          # ingest -> generate -> embed -> telemetry
-    ├── TelemetryEmitter.php / OfflineBriefs.php
+    ├── OfflineBriefs.php                          # the canned briefs the offline lane hands back
     └── ResearchResult.php
 bin/main.php                                       # the CLI demo
 tests/
@@ -164,11 +164,12 @@ RUN_LIVE_TESTS=1 OPENAI_API_KEY=sk-... \
 **Coverage.** `src/Memory/` is the pure core of this example and is held to
 100 % line and branch coverage — every method, every guard, both arms of the
 zero-norm branch and of the dimension-mismatch throw. Everything above it is
-covered too, with two deliberate exceptions: `SdkOpenAiApi` (a ~30-line adapter
-whose only job is to name `openai-php/client` types) and the `\LogicException`
-guards in `Values` / the hydrators, which are unreachable-by-construction
-invariant checks rather than error paths. Chasing those would produce tests
-that assert a mock was called. Note that this machine's PHP build ships neither
+covered too — `OpenAiLlm` included, because `openai-php/client` ships its own
+`ClientFake`, so the live lane is exercised without a socket. The one deliberate
+exception is the `\LogicException` guards in `Values`, which are
+unreachable-by-construction invariant checks rather than error paths. Chasing
+those would produce tests that assert a mock was called. Note that this
+machine's PHP build ships neither
 Xdebug nor PCOV, so the numbers above are not machine-verified here — run
 `composer test:cov` on a box with a coverage driver.
 
@@ -183,9 +184,9 @@ Xdebug nor PCOV, so the numbers above are not machine-verified here — run
   parity test proves the two lanes agree.
 - **`generateObject` is written out.** The Vercel AI SDK helper does two things
   at once — compile the schema into the request, and validate the reply. PHP
-  has no equivalent, so `SdkOpenAiApi` does the first and `ResearchBriefValidator`
-  does the second. The reader sees both halves, which is arguably an
-  improvement for a book.
+  has no equivalent, so `OpenAiLlm` does the first (the schema goes out as
+  `response_format.json_schema`) and `ResearchBriefValidator` does the second.
+  The reader sees both halves, which is arguably an improvement for a book.
 - **Offline is a first-class lane.** The TypeScript original simply fails
   without a key. This port ships canned briefs and a deterministic
   pseudo-embedding, so the demo and the entire suite run keyless. A key that

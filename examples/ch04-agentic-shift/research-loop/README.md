@@ -4,8 +4,8 @@ Chapter 4 §4.8 — The Agentic Shift. PHP replica of
 [`ch04-agentic-shift/research-loop`](https://github.com/andreibesleaga/agentic-ai-architectures/tree/main/examples/ch04-agentic-shift/research-loop)
 in the [TypeScript original](https://github.com/andreibesleaga/agentic-ai-architectures).
 
-Stack: **PHP 8.3** + **Guzzle** + a **vendored ~70-line `AnthropicClient`**. No new Composer
-dependencies; no orchestration framework.
+Stack: **PHP 8.3** + the **official `anthropic-ai/sdk`**, behind a four-implementation client seam.
+No orchestration framework — the loop is written out by hand, because the loop is the lesson.
 
 ## What it demonstrates
 
@@ -41,7 +41,7 @@ src/
 ├── CheckpointStore.php  # JSON load/save — port of checkpoint.ts
 ├── Trace.php            # the trace seam: ConsoleTrace (PSR-20 clock) | RecordedTrace
 ├── DotEnv.php           # minimal .env reader (the TS `dotenv/config`)
-└── Anthropic/           # the vendored micro-client — see below
+└── Anthropic/           # the client seam over the official SDK — see below
 bin/main.php             # CLI entry point; the only place that reads the environment
 tests/
 ├── Unit/                # pure logic: tool/ACI, checkpoint, block narrowing, loop behaviour
@@ -49,29 +49,46 @@ tests/
 └── E2E/                 # `php bin/main.php` at the process boundary + the live smoke test
 ```
 
-## The vendored `AnthropicClient`
+## The `MessagesClient` seam
 
-`src/Anthropic/` is a self-contained ~70-line client for `POST /v1/messages` — the exact slice this
-example needs and nothing more. Four implementations sit behind one `MessagesClient` interface:
+Anthropic publishes an **official PHP SDK** — [`anthropic-ai/sdk`](https://packagist.org/packages/anthropic-ai/sdk)
+— and this example uses it. The TypeScript original uses `@anthropic-ai/sdk` and the Python port uses
+`anthropic`, so all three ports now talk to their provider the way a real integration would.
+
+The SDK is not called directly from the loop. It sits behind one small `MessagesClient` interface
+with four implementations:
 
 | Implementation | Used when |
 | -------------- | --------- |
-| `AnthropicClient` | a key is set — real HTTPS through an **injected** Guzzle client |
+| `AnthropicClient` | a key is set — a thin adapter over the official SDK, which is **constructor-injected** |
 | `OfflineClient` | no key — a deterministic Thought → Act → Observe → Answer trace |
 | `SafeClient` | a key is set, wrapping the real client: any throw degrades to `OfflineClient` |
 | `ScriptedClient` | tests — an ordered queue of canned turns, the twin of the TS `mockClient([...])` |
 
-`ContentBlocks` is the single place a `mixed` from the wire (or from a checkpoint file) becomes a
-typed shape. PHPStan runs at level 9, so that narrowing is not optional — it is the boundary
-validation lesson, expressed as a type.
+That interface is the **offline-fallback seam**, not a mock of HTTP. It is why the whole suite runs
+keyless without opening a socket, and why the loop, the checkpoint and the trace never see an SDK
+type — swapping providers, or dropping to raw HTTP, touches exactly one file.
 
-**Why vendor at all?** Anthropic does publish an official PHP SDK (`anthropic-ai/sdk`), and
-maintained community Gemini clients exist (`google-gemini-php/client`, `gemini-api-php/client` —
-both listed in [`awesome-ai-php`](https://github.com/andreibesleaga/awesome-ai-php)); there is no
-*official Google* PHP SDK. This repo vendors anyway, deliberately: 70 readable lines show the whole
-request/response contract a reader would otherwise have to take on faith, the example gains no new
-dependency, and it mirrors Chapter 7's vendored buffer. Reach for the official SDK in production —
-vendor when the wire protocol *is* the lesson.
+Because the SDK is injected, integration tests hand it a PSR-18 transport
+(`RequestOptions::with(transporter: …, maxRetries: 0)`) backed by a Guzzle `MockHandler`.
+One trap worth knowing: **a mocked response must carry `content-type: application/json`**, or the
+SDK's decoder returns a `Generator` and `create()` fails in a way that looks nothing like the real
+cause.
+
+`ContentBlocks` survives the move to the SDK, but its job narrowed. The SDK hands back content
+already hydrated into `TextBlock` / `ToolUseBlock`, so no narrowing is needed on the *wire* path.
+What still needs it is the **checkpoint file**: a resumed thread is JSON off disk, which is `mixed`
+until proven otherwise. PHPStan runs at level 9, so that narrowing is not optional — it remains the
+boundary-validation lesson, just applied where the boundary actually is.
+
+**Why not the SDK's `toolRunner()`?** The SDK ships a helper that runs the whole tool-use loop for
+you. Using it here would delete the one thing this chapter exists to teach. The loop is the lesson,
+so it is driven with `messages->create()` by hand. That is the general rule this repo follows:
+prefer a maintained library — unless the library hides the mechanism the chapter is about.
+
+*(On Gemini, used by other chapters: there is no official Google PHP SDK. Maintained community
+clients exist — `google-gemini-php/client`, `gemini-api-php/client` — and are listed in
+[`awesome-ai-php`](https://github.com/andreibesleaga/awesome-ai-php).)*
 
 ## Run offline
 
@@ -129,8 +146,10 @@ tree.
 
 ## Simplifications vs the TypeScript version
 
-- **No SDK.** The TypeScript original uses `@anthropic-ai/sdk`. This port vendors a ~70-line client
-  (see above). Same endpoint, same headers, same model id, same `max_tokens`, same tool schema.
+- **Same SDK family, hand-driven loop.** The TypeScript original uses `@anthropic-ai/sdk`; this port
+  uses the official PHP equivalent, `anthropic-ai/sdk`. Same endpoint, same model id, same
+  `max_tokens`, same tool schema. The one deliberate divergence: neither port delegates the tool-use
+  loop to the SDK's runner, because writing that loop out is the chapter's subject.
 - **Validation.** Zod becomes a value object: `new WebSearchInput($query)` throws
   `InvalidToolInputException` below three characters, so an invalid input is unrepresentable rather
   than merely rejected. Unknown keys are ignored, matching zod's default `strip`.
@@ -161,10 +180,12 @@ one-pass readability that is this example's point:
   thread will clobber each other. Production wants an atomic write (temp file + `rename`) at minimum,
   and realistically a row per thread in Postgres or DynamoDB with optimistic locking on `iter`, plus
   a retention policy — transcripts grow without bound.
-- **Transport.** The vendored client has no retry, no backoff, and no rate-limit handling. A real
-  deployment retries `429`/`5xx` with jittered exponential backoff, honours the `retry-after`
-  header, and sets a per-request budget. That is roughly 40 more lines and three more branches —
-  which is exactly why the official SDK exists.
+- **Transport.** Retry, backoff and `retry-after` handling come from the official SDK, which is one
+  of the better arguments for using it rather than hand-rolling HTTP. Note that the integration
+  tests deliberately construct it with `maxRetries: 0` so a mocked failure fails once, immediately,
+  instead of being retried into a slow test. What the SDK does *not* decide for you is the
+  per-request time budget and what a exhausted-retries failure should degrade to — here that is
+  `SafeClient`'s job, and in production it is a deliberate design choice, not a default.
 - **Budget.** `MAX_ITER` bounds *turns*, not tokens. A production loop also tracks cumulative token
   spend and stops on cost, not just on iterations (Chapter 14 builds that).
 - **Observability.** `Trace` writes to stdout. Swap in an implementation that emits OpenTelemetry

@@ -6,11 +6,28 @@ on:
   pull_request:
     branches: [main]
 
-# Offline-only CI: no secrets are used or required. Every example's default
-# test run must be keyless per this repo's conventions (see README.md).
+# Offline-only CI: no secrets are used, required, or available here.
+#
+# Every example's default test run must be keyless (see README.md). To make that
+# a real gate rather than an assumption, the API-key variables are explicitly
+# emptied for the test and smoke steps — a job that "passes" only because the
+# runner happens to have no keys proves nothing, and would silently start
+# failing the day someone adds one.
+env:
+  ANTHROPIC_API_KEY: ''
+  OPENAI_API_KEY: ''
+  OPENROUTER_API_KEY: ''
+  GOOGLE_API_KEY: ''
+  GEMINI_API_KEY: ''
+  GOOGLE_GENERATIVE_AI_API_KEY: ''
+  TAVILY_API_KEY: ''
+  FIRECRAWL_API_KEY: ''
+  TELEGRAM_BOT_TOKEN: ''
+  INSPECTOR_INGESTION_KEY: ''
+
 jobs:
-  build:
-    name: PHP ${{ matrix.php }}
+  test:
+    name: Tests — PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -24,26 +41,107 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: curl, gd, pdo_sqlite, mbstring
-          coverage: none
+          extensions: curl, gd, pdo_sqlite, mbstring, sqlite3
+          # pcov, not xdebug: it is the fast coverage driver, and coverage here
+          # is a gate (100% on Domain/Application), not a nice-to-have. Without
+          # a driver installed, `--coverage-*` silently reports nothing, which
+          # would turn the coverage gate into decoration.
+          coverage: pcov
           tools: composer:v2
 
       - name: Validate composer.json
         run: composer validate --strict
 
-      # Guarded: the scaffold has no composer.lock yet (implementation
-      # phase adds one). Once a lockfile exists this becomes `composer ci`.
-      - name: Install dependencies (best-effort during scaffold phase)
-        run: composer install --no-interaction --no-progress --prefer-dist || echo "::warning::composer install failed or has nothing to install yet (scaffold phase)"
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ matrix.php }}-
 
-      - name: Lint changed PHP files (php -l)
+      # `--no-interaction` matters: open-telemetry/sdk pulls tbachert/spi, which
+      # is a Composer plugin. Without the allow-plugins entry in composer.json it
+      # would prompt, and a non-interactive install turns that prompt into a
+      # hard failure.
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Syntax check every file
+        run: find examples -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+
+      - name: PHPUnit (keyless — the offline invariant)
+        run: vendor/bin/phpunit --testdox
+
+      - name: Smoke — every CLI entry point exits 0 with no keys
+        run: ./scripts/smoke.sh
+
+  static-analysis:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, gd, pdo_sqlite, mbstring, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: PHPStan (level 9)
+        run: vendor/bin/phpstan analyse --no-progress
+
+      # One path per invocation. PHPMD 2.15 misattributes metrics across files
+      # in multi-path scans (it once reported a 25-line method as 73 lines) —
+      # scripts/phpmd.sh enforces the one-at-a-time discipline and fails loudly
+      # if PHPMD cannot run at all.
+      - name: PHPMD (complexity limits)
+        run: ./scripts/phpmd.sh
+
+      - name: php-cs-fixer (PSR-12 + PHP 8.3 migration)
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+        env:
+          PHP_CS_FIXER_IGNORE_ENV: '1'
+
+      # Rector is a DRIFT DETECTOR here, not an auto-fixer: if it can suggest a
+      # modernisation, the code has drifted from the idioms this repo teaches,
+      # and a human reviews the diff rather than applying it blindly.
+      - name: Rector (drift detection)
+        run: vendor/bin/rector process --dry-run
+
+      - name: Composer audit
+        run: composer audit --no-interaction
+
+  laravel-app:
+    name: Nested Laravel app (ch01 customer-support)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, pdo_sqlite, mbstring, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      # ch01 customer-support is the one example with its own composer.json and
+      # vendor/ — it is a real Laravel app using the official laravel/ai SDK, so
+      # it is excluded from the root PSR-4 map and the root phpunit.xml and is
+      # tested through artisan instead.
+      - name: Install and test
+        working-directory: examples/ch01-landscape/customer-support
         run: |
-          find examples -name '*.php' -print0 | xargs -0 -n1 -I{} php -l {}
-
-      - name: PHPStan (best-effort during scaffold phase)
-        run: vendor/bin/phpstan analyse --no-progress || echo "::warning::phpstan not runnable yet (scaffold phase)"
-
-      # Guarded: no tests exist yet in the scaffold, so a green run is
-      # expected to report "no tests" rather than fail the build.
-      - name: PHPUnit (best-effort during scaffold phase)
-        run: vendor/bin/phpunit --testdox || echo "::warning::phpunit not runnable yet (scaffold phase)"
+          if [ ! -f composer.json ]; then
+            echo "::error::ch01 customer-support has no composer.json — the nested Laravel app is missing."
+            exit 1
+          fi
+          composer install --no-interaction --no-progress --prefer-dist
+          php artisan test

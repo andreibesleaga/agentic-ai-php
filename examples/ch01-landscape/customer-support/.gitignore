@@ -1,0 +1,29 @@
+# The nested Laravel app owns its own ignores — it has its own composer.json,
+# its own vendor/ and its own .env, none of which the root .gitignore covers
+# with the right paths.
+
+/vendor
+/.env
+/.env.backup
+/bootstrap/cache/*.php
+/storage/*.key
+/storage/app/*
+!/storage/app/.gitignore
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/testing/*
+/storage/framework/views/*
+/storage/logs/*
+!/storage/**/.gitignore
+/database/*.sqlite
+/database/*.sqlite-journal
+
+.phpunit.cache
+.phpunit.result.cache
+*.log
+.DS_Store
+Thumbs.db
+_ide_helper.php
+/.idea
+/.vscode
+/auth.json

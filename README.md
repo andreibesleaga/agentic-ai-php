@@ -74,12 +74,18 @@ ch08, ch13, ch15, ch16, ch17), then full verification.
   place.
 - **`declare(strict_types=1);` everywhere.** Every PHP file in every example
   opens with it.
-- **Vendored micro-clients.** No official PHP SDKs exist for Anthropic or
-  Gemini, so `AnthropicClient.php` and `GeminiClient.php` (plain HTTPS via
-  Guzzle/curl, ~60–70 LOC each) are vendored — copied — into each example
-  that needs one, the same self-containment philosophy the TypeScript repo
-  uses for Ch 7's vendored `buffer.ts`. `OpenRouterClient.php` is vendored the
-  same way where OpenRouter is used directly instead of via `openai-php/client`.
+- **Official provider SDKs, behind a seam.** Anthropic publishes an official
+  PHP SDK (`anthropic-ai/sdk`) and it is what these examples use, matching the
+  TypeScript repo's `@anthropic-ai/sdk` and the Python repo's `anthropic`.
+  There is no *official Google* PHP SDK; the maintained community client
+  `google-gemini-php/client` is used instead, and the alternatives are listed
+  in [`awesome-ai-php`](https://github.com/andreibesleaga/awesome-ai-php).
+  OpenRouter is OpenAI-wire-compatible, so it is reached through
+  `openai-php/client` with a custom base URI — the same approach the Python
+  port takes. In every case the SDK sits behind a small per-example client
+  *interface*: that interface is the offline-fallback seam described above,
+  not a mock of HTTP, which is why the whole suite runs keyless without ever
+  opening a socket.
 - **Mandated PHP AI libraries**: Ch 11
   uses the author's own [`andreibesleaga/a2a-php`](https://packagist.org/packages/andreibesleaga/a2a-php)
   A2A SDK; Ch 8 uses [NeuronAI](https://www.neuron-ai.dev/)

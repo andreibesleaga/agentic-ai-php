@@ -1,8 +1,8 @@
 # research-loop (PHP)
 
-> An autonomous ReAct research agent in plain PHP — Think → Act → Observe, with one typed tool, an iteration ceiling, and file-based checkpointing. No orchestration framework, no SDK: the loop is ~120 lines and the Anthropic client is ~70.
+> An autonomous ReAct research agent in plain PHP — Think → Act → Observe, with one typed tool, an iteration ceiling, and file-based checkpointing. No orchestration framework, and the tool-use loop is hand-written (~120 lines) rather than delegated to the SDK's `toolRunner()` — the loop is the lesson.
 
-Chapter 4 (§4.8) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + Guzzle + a vendored `AnthropicClient`. Run with `php examples/ch04-agentic-shift/research-loop/bin/main.php`.
+Chapter 4 (§4.8) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official `anthropic-ai/sdk` behind a `MessagesClient` seam. Run with `php examples/ch04-agentic-shift/research-loop/bin/main.php`.
 
 ## Docs
 - [README.md](README.md): what it demonstrates, module layout, run/test instructions, simplifications vs the TypeScript version
@@ -30,7 +30,7 @@ Chapter 4 (§4.8) companion example for *Agentic AI Architectures: Multi-Agent S
 
 ## Tests
 - [tests/Unit/](tests/Unit/): pure domain — tool/ACI, checkpoint round-trip, block narrowing, the four loop behaviours
-- [tests/Integration/](tests/Integration/): the vendored client against a Guzzle `MockHandler`; the three-arm seam
+- [tests/Integration/](tests/Integration/): the SDK against an injected PSR-18 transport (Guzzle `MockHandler`); the three-arm seam
 - [tests/E2E/CliSmokeTest.php](tests/E2E/CliSmokeTest.php): `php bin/main.php` at the process boundary, keys unset
 - [tests/E2E/LiveSmokeTest.php](tests/E2E/LiveSmokeTest.php): `@group live` — one real Anthropic run, excluded by default
 
@@ -47,4 +47,4 @@ Run live tests: `RUN_LIVE_TESTS=1 ANTHROPIC_API_KEY=... php vendor/bin/phpunit -
 Every example in this repo runs keyless with a deterministic offline fallback; a live call that fails degrades to the same deterministic output rather than crashing.
 
 ## Original
-TypeScript original: `agentic-ai-architectures/examples/ch04-agentic-shift/research-loop/` (Node + tsx + `@anthropic-ai/sdk`; same control flow, same tool schema, same message shapes, same `MAX_ITER = 6` ceiling — the PHP port swaps the SDK for a vendored micro-client and adds the offline seam the TypeScript version lacks).
+TypeScript original: `agentic-ai-architectures/examples/ch04-agentic-shift/research-loop/` (Node + tsx + `@anthropic-ai/sdk`; same control flow, same tool schema, same message shapes, same `MAX_ITER = 6` ceiling — the PHP port uses the official PHP SDK `anthropic-ai/sdk` and adds the offline seam the TypeScript version lacks).
