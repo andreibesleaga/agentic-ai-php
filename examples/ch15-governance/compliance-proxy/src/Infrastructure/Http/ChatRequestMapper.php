@@ -7,7 +7,9 @@ namespace AgenticAi\Ch15\ComplianceProxy\Infrastructure\Http;
 use AgenticAi\Ch15\ComplianceProxy\Domain\ChatCompletionRequest;
 use AgenticAi\Ch15\ComplianceProxy\Domain\ChatMessage;
 use AgenticAi\Ch15\ComplianceProxy\Domain\ChatTool;
+use AgenticAi\Ch15\ComplianceProxy\Domain\Exception\MalformedDataException;
 use AgenticAi\Ch15\ComplianceProxy\Infrastructure\ArrayReader;
+use AgenticAi\Ch15\ComplianceProxy\Infrastructure\Json;
 
 /**
  * Decodes the chat-completion body into the typed shape the guards inspect.
@@ -17,10 +19,19 @@ use AgenticAi\Ch15\ComplianceProxy\Infrastructure\ArrayReader;
  * even have `model` and `messages` is a `400` — the TypeScript original instead
  * casts and lets the policy engine report a violation, which produces a
  * confusing `403` for what is really a malformed request.
+ *
+ * Both decode steps live here rather than in the controller so that "bytes on
+ * the wire become a typed request" is one boundary with one failure mode.
  */
 final class ChatRequestMapper
 {
-    /** @throws \AgenticAi\Ch15\ComplianceProxy\Domain\Exception\MalformedDataException */
+    /** @throws MalformedDataException when the text is not a chat-completion request */
+    public static function fromJson(string $raw): ChatCompletionRequest
+    {
+        return self::fromArray(Json::decodeObject($raw));
+    }
+
+    /** @throws MalformedDataException */
     public static function fromArray(ArrayReader $reader): ChatCompletionRequest
     {
         return new ChatCompletionRequest(

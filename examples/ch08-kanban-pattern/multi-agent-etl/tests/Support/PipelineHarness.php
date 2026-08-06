@@ -8,6 +8,7 @@ use AgenticAi\Ch08\MultiAgentEtl\EtlPipeline;
 use AgenticAi\Ch08\MultiAgentEtl\EtlTeam;
 use AgenticAi\Ch08\MultiAgentEtl\Hitl\AutoApprover;
 use AgenticAi\Ch08\MultiAgentEtl\Llm\ProviderFactory;
+use AgenticAi\Ch08\MultiAgentEtl\Tasks\EtlTasks;
 use AgenticAi\Ch08\MultiAgentEtl\Workflow\BoardState;
 use AgenticAi\Ch08\MultiAgentEtl\Workflow\EtlWorkflow;
 use AgenticAi\Ch08\MultiAgentEtl\Workflow\EtlWorkflowFactory;
@@ -46,6 +47,6 @@ final class PipelineHarness
     /** A workflow on a fresh board, for tests that drive run/resume themselves. */
     public function workflow(): EtlWorkflow
     {
-        return $this->workflows->create(BoardState::initial(EtlPipeline::freshBoard()));
+        return $this->workflows->create(BoardState::initial(EtlTasks::board()));
     }
 }

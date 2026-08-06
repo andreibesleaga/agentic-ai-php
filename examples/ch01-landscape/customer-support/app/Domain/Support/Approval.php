@@ -29,7 +29,8 @@ final readonly class Approval
         public ApprovalState $state,
         public DateTimeImmutable $requestedAt,
         public ?DateTimeImmutable $decidedAt = null,
-    ) {}
+    ) {
+    }
 
     public static function pending(
         CustomerId $customerId,

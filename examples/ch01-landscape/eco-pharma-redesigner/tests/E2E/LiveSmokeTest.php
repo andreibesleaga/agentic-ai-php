@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace AgenticAi\Tests\Ch01\EcoPharmaRedesigner\E2E;
 
-use AgenticAi\Ch01\EcoPharmaRedesigner\Gemini\GeminiClient;
+use AgenticAi\Ch01\EcoPharmaRedesigner\Gemini\GeminiModel;
 use AgenticAi\Ch01\EcoPharmaRedesigner\Pipeline;
 use AgenticAi\Tests\Ch01\EcoPharmaRedesigner\Fixtures;
-use GuzzleHttp\Client;
+use Gemini\Factory;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -29,7 +29,7 @@ final class LiveSmokeTest extends TestCase
         }
 
         $fixtures = new Fixtures();
-        $pipeline = new Pipeline(new GeminiClient(new Client(), $key));
+        $pipeline = new Pipeline(new GeminiModel((new Factory())->withApiKey($key)->make()));
 
         $context = $pipeline->runVisionAgent((string) file_get_contents($fixtures->image()), 'Amoxicillin 500mg.');
         $proposals = $pipeline->runEsgAgent($context);

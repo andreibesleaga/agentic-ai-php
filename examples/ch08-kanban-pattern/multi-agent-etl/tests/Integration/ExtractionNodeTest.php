@@ -6,8 +6,8 @@ namespace AgenticAi\Tests\Ch08\MultiAgentEtl\Integration;
 
 use AgenticAi\Ch08\MultiAgentEtl\Board\TaskId;
 use AgenticAi\Ch08\MultiAgentEtl\Board\TaskStatus;
-use AgenticAi\Ch08\MultiAgentEtl\EtlPipeline;
 use AgenticAi\Ch08\MultiAgentEtl\Llm\FixtureProvider;
+use AgenticAi\Ch08\MultiAgentEtl\Tasks\EtlTasks;
 use AgenticAi\Ch08\MultiAgentEtl\Workflow\BoardState;
 use AgenticAi\Ch08\MultiAgentEtl\Workflow\Events\InvoiceExtracted;
 use AgenticAi\Tests\Ch08\MultiAgentEtl\Support\PipelineHarness;
@@ -36,7 +36,7 @@ final class ExtractionNodeTest extends TestCase
     protected function setUp(): void
     {
         $this->harness = new PipelineHarness();
-        $this->state = BoardState::initial(EtlPipeline::freshBoard());
+        $this->state = BoardState::initial(EtlTasks::board());
     }
 
     private function runInvoiceNode(): InvoiceExtracted

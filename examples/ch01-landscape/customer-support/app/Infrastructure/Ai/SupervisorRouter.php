@@ -6,8 +6,8 @@ namespace App\Infrastructure\Ai;
 
 use App\Ai\Agents\Supervisor;
 use App\Domain\Support\KeywordRouter;
-use App\Domain\Support\RoutingDecision;
 use App\Domain\Support\Router;
+use App\Domain\Support\RoutingDecision;
 use App\Domain\Support\SupportDomain;
 use App\Domain\Support\Ticket;
 use Throwable;
@@ -35,7 +35,8 @@ final readonly class SupervisorRouter implements Router
         private Supervisor $supervisor,
         private KeywordRouter $fallback,
         private ?string $model = null,
-    ) {}
+    ) {
+    }
 
     public function route(Ticket $ticket): RoutingDecision
     {

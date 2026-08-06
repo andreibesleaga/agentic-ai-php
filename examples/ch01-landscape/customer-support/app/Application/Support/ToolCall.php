@@ -20,7 +20,8 @@ final readonly class ToolCall
         public string $name,
         public array $arguments,
         public string $result,
-    ) {}
+    ) {
+    }
 
     public function signature(): string
     {

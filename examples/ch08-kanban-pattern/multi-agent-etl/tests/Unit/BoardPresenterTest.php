@@ -9,9 +9,11 @@ use AgenticAi\Ch08\MultiAgentEtl\Board\BoardPresenter;
 use AgenticAi\Ch08\MultiAgentEtl\Board\TaskCard;
 use AgenticAi\Ch08\MultiAgentEtl\Board\TaskId;
 use AgenticAi\Ch08\MultiAgentEtl\Board\TaskStatus;
-use PHPUnit\Framework\TestCase;
 
 use function explode;
+
+use PHPUnit\Framework\TestCase;
+
 use function substr_count;
 use function trim;
 
@@ -29,14 +31,14 @@ final class BoardPresenterTest extends TestCase
 
     public function testTheHeaderNamesTheTeamAndTheWorkflowStatus(): void
     {
-        $lines = explode("\n", $this->render(Board::of(new TaskCard(TaskId::TASK1, 'PDF Invoice Extraction'))));
+        $lines = explode("\n", $this->render(Board::fromCards(new TaskCard(TaskId::TASK1, 'PDF Invoice Extraction'))));
 
         self::assertSame(self::TEAM . ' [RUNNING]', $lines[0]);
     }
 
     public function testItDrawsAllFiveColumnsInBoardOrder(): void
     {
-        $header = explode("\n", $this->render(Board::of(new TaskCard(TaskId::TASK1, 'x'))))[2];
+        $header = explode("\n", $this->render(Board::fromCards(new TaskCard(TaskId::TASK1, 'x'))))[2];
 
         foreach (TaskStatus::cases() as $status) {
             self::assertStringContainsString($status->value, $header);
@@ -47,7 +49,7 @@ final class BoardPresenterTest extends TestCase
 
     public function testACardIsDrawnInTheColumnItsStatusNames(): void
     {
-        $board = Board::of(new TaskCard(TaskId::TASK4, 'Compliance Review'))
+        $board = Board::fromCards(new TaskCard(TaskId::TASK4, 'Compliance Review'))
             ->withStatus(TaskId::TASK4, TaskStatus::AWAITING_VALIDATION);
 
         $row = explode("\n", $this->render($board))[4];
@@ -60,7 +62,7 @@ final class BoardPresenterTest extends TestCase
 
     public function testALongTitleIsTruncatedToTheColumnWidth(): void
     {
-        $board = Board::of(new TaskCard(TaskId::TASK1, 'Compliance Review and ERP Load Preparation'));
+        $board = Board::fromCards(new TaskCard(TaskId::TASK1, 'Compliance Review and ERP Load Preparation'));
 
         self::assertStringContainsString('Compliance Revie...', $this->render($board));
     }

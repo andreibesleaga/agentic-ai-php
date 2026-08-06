@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace AgenticAi\Tests\Ch04\ResearchLoop\E2E;
 
 use AgenticAi\Ch04\ResearchLoop\Anthropic\AnthropicClient;
+use AgenticAi\Ch04\ResearchLoop\Anthropic\ClientFactory;
 use AgenticAi\Ch04\ResearchLoop\CheckpointStore;
 use AgenticAi\Ch04\ResearchLoop\Loop;
 use AgenticAi\Ch04\ResearchLoop\LoopConfig;
 use AgenticAi\Ch04\ResearchLoop\RecordedTrace;
 use AgenticAi\Ch04\ResearchLoop\WebSearchTool;
 use AgenticAi\Tests\Ch04\ResearchLoop\TempDir;
-use GuzzleHttp\Client;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -41,7 +41,10 @@ final class LiveSmokeTest extends TestCase
 
         try {
             $loop = new Loop(
-                new AnthropicClient(new Client(), $key),
+                // Built exactly the way production builds it, so this test
+                // exercises the real factory rather than a parallel wiring that
+                // could drift away from it.
+                new AnthropicClient((new ClientFactory())->sdk($key)),
                 new CheckpointStore($dir),
                 new WebSearchTool(),
                 new RecordedTrace(),

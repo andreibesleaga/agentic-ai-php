@@ -14,6 +14,12 @@ declare(strict_types=1);
  * Offline by default: with no OPENROUTER_API_KEY both the loop and the
  * verifier get deterministic stubs, so this runs with no key, no network and
  * no cost. Spans still print — the trace is the point of the chapter.
+ *
+ * Tracing is the real `open-telemetry/sdk`, exported through this example's
+ * own console exporter. Setting OTEL_EXPORTER_OTLP_ENDPOINT prints a note
+ * rather than shipping spans: OTLP lives in a separate package
+ * (`open-telemetry/exporter-otlp`) which this repo does not require, and an
+ * example may not add a root dependency. See the README.
  */
 
 require __DIR__ . '/../../../../vendor/autoload.php';
@@ -49,7 +55,11 @@ if ($goal === '') {
 $config = new Config();
 $live = $config->apiKey() !== null;
 
-echo "[trace] spans print as they end, innermost first (as OTel's console exporter does).\n";
+echo "[trace] open-telemetry/sdk + a simple span processor: spans print as they end, innermost first.\n";
+if ((string) getenv('OTEL_EXPORTER_OTLP_ENDPOINT') !== '') {
+    echo "[trace] OTEL_EXPORTER_OTLP_ENDPOINT is set, but open-telemetry/exporter-otlp is not\n"
+        . "        installed here, so spans stay on the console. See the README.\n";
+}
 echo '[mode]  ' . ($live ? 'LIVE via OpenRouter' : 'offline deterministic stubs') . "\n";
 echo '[loop]  ' . ($live ? $config->primaryModel() : 'offline stub')
     . ' | [verifier] ' . ($live ? $config->verifierModel() : 'offline stub')
@@ -66,6 +76,10 @@ try {
     fwrite(STDERR, 'Unexpected error: ' . $error->getMessage() . "\n");
     exit(99);
 }
+
+// Flush and close the pipeline. A no-op for the console exporter; the
+// difference between a trace and a lost trace once it points at a collector.
+$tracer->shutdown();
 
 $json = json_encode($result->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 echo "\n--- result ---\n" . ($json === false ? '{}' : $json) . "\n";

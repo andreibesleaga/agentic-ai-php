@@ -9,8 +9,8 @@ use function count;
 use function implode;
 use function max;
 use function mb_str_pad;
-use function mb_substr;
 use function mb_strlen;
+use function mb_substr;
 use function str_repeat;
 
 /**
@@ -39,15 +39,7 @@ final readonly class BoardPresenter
         }
 
         $rule = $this->rule();
-        $lines = [
-            $teamName . ' [' . $board->workflowStatus->value . ']',
-            $rule,
-            $this->row(array_map(
-                static fn (TaskStatus $status): string => $status->value,
-                TaskStatus::cases()
-            )),
-            $rule,
-        ];
+        $lines = $this->header($teamName, $board, $rule);
 
         for ($index = 0; $index < $height; $index++) {
             $lines[] = $this->row(array_map(
@@ -60,12 +52,27 @@ final readonly class BoardPresenter
         return implode("\n", $lines);
     }
 
+    /**
+     * The four fixed lines above the cards: title, rule, column names, rule.
+     *
+     * @return list<string>
+     */
+    private function header(string $teamName, Board $board, string $rule): array
+    {
+        return [
+            $teamName . ' [' . $board->workflowStatus->value . ']',
+            $rule,
+            $this->row(array_map(
+                static fn (TaskStatus $status): string => $status->value,
+                TaskStatus::cases()
+            )),
+            $rule,
+        ];
+    }
+
     private function rule(): string
     {
-        $segments = array_map(
-            static fn (TaskStatus $status): string => str_repeat('-', self::CARD_WIDTH + 2),
-            TaskStatus::cases()
-        );
+        $segments = array_fill(0, count(TaskStatus::cases()), str_repeat('-', self::CARD_WIDTH + 2));
 
         return '+' . implode('+', $segments) . '+';
     }

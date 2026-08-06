@@ -9,10 +9,12 @@ use AgenticAi\Ch08\MultiAgentEtl\Board\TaskStatus;
 use AgenticAi\Ch08\MultiAgentEtl\Board\WorkflowStatus;
 use AgenticAi\Ch08\MultiAgentEtl\PipelineResult;
 use AgenticAi\Tests\Ch08\MultiAgentEtl\Support\PipelineHarness;
-use PHPUnit\Framework\TestCase;
 
 use function array_sum;
 use function json_decode;
+
+use PHPUnit\Framework\TestCase;
+
 use function round;
 
 require_once __DIR__ . '/../Support/PipelineHarness.php';

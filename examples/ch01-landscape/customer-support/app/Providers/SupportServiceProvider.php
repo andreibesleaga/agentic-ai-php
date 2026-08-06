@@ -15,6 +15,7 @@ use App\Domain\Support\Phraser;
 use App\Domain\Support\Router;
 use App\Infrastructure\Ai\AgentPhraser;
 use App\Infrastructure\Ai\NullPhraser;
+use App\Infrastructure\Ai\RuntimeMode;
 use App\Infrastructure\Ai\SupervisorRouter;
 use App\Infrastructure\Eloquent\EloquentApprovalRepository;
 use App\Infrastructure\Eloquent\EloquentOrderRepository;
@@ -43,12 +44,12 @@ final class SupportServiceProvider extends ServiceProvider
         $this->app->singleton(OrderRepository::class, EloquentOrderRepository::class);
         $this->app->singleton(ApprovalRepository::class, EloquentApprovalRepository::class);
 
-        $this->app->singleton(Router::class, fn (Container $app): Router => $this->hasProviderKey()
-            ? $app->make(SupervisorRouter::class, ['model' => $this->model()])
+        $this->app->singleton(Router::class, fn (Container $app): Router => $this->mode($app)->isLive()
+            ? $app->make(SupervisorRouter::class, ['model' => $this->mode($app)->model()])
             : $app->make(KeywordRouter::class));
 
-        $this->app->singleton(Phraser::class, fn (Container $app): Phraser => $this->hasProviderKey()
-            ? $app->make(AgentPhraser::class, ['model' => $this->model()])
+        $this->app->singleton(Phraser::class, fn (Container $app): Phraser => $this->mode($app)->isLive()
+            ? $app->make(AgentPhraser::class, ['model' => $this->mode($app)->model()])
             : $app->make(NullPhraser::class));
 
         $this->app->singleton(HandleSupportMessage::class, fn (Container $app): HandleSupportMessage => new HandleSupportMessage(
@@ -63,29 +64,12 @@ final class SupportServiceProvider extends ServiceProvider
     }
 
     /**
-     * Is a key configured for the provider laravel/ai would use?
-     *
-     * `config()` rather than `env()`: `php artisan config:cache` blanks `env()`
-     * outside the config files, and a cached config that silently forced every
-     * install offline would be a genuinely nasty bug to find.
+     * Resolved lazily, inside the binding closures, so the decision is made
+     * when something is first needed rather than at registration time — a test
+     * may still rebind the config in between.
      */
-    public function hasProviderKey(): bool
+    private function mode(Container $app): RuntimeMode
     {
-        $default = config('ai.default');
-
-        if (! is_string($default)) {
-            return false;
-        }
-
-        $key = config('ai.providers.'.$default.'.key');
-
-        return is_string($key) && trim($key) !== '';
-    }
-
-    private function model(): ?string
-    {
-        $model = config('support.model');
-
-        return is_string($model) && $model !== '' ? $model : null;
+        return $app->make(RuntimeMode::class);
     }
 }

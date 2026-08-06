@@ -6,6 +6,7 @@ namespace AgenticAi\Tests\Ch14\ObservableAgent\Unit;
 
 use AgenticAi\Ch14\ObservableAgent\Config;
 use AgenticAi\Ch14\ObservableAgent\FixedClock;
+use AgenticAi\Ch14\ObservableAgent\Tracing\ConsoleSpanExporter;
 use AgenticAi\Ch14\ObservableAgent\Tracing\Tracer;
 use AgenticAi\Ch14\ObservableAgent\Verification\Verifier;
 use AgenticAi\Ch14\ObservableAgent\Verification\VerifierVerdict;
@@ -115,22 +116,23 @@ final class VerifierTest extends TestCase
     #[Test]
     public function it_emits_a_verifier_span_with_genai_attributes(): void
     {
-        $tracer = new Tracer(new FixedClock(), silent: true);
+        $tracer = new Tracer(new FixedClock(), new ConsoleSpanExporter(silent: true));
         (new Verifier(new ScriptedVerifierClient('REJECT: nope'), $tracer))->verify('g', 'c');
 
         $span = $tracer->span('verifier.check');
         self::assertNotNull($span);
-        self::assertSame('openrouter', $span->attributes()['gen_ai.system']);
-        self::assertSame('chat', $span->attributes()['gen_ai.operation.name']);
-        self::assertSame(Config::DEFAULT_VERIFIER_MODEL, $span->attributes()['gen_ai.request.model']);
-        self::assertSame('reject', $span->attributes()['verifier.verdict']);
-        self::assertSame('nope', $span->attributes()['verifier.reason']);
+        $attributes = $span->getAttributes();
+        self::assertSame('openrouter', $attributes->get('gen_ai.system'));
+        self::assertSame('chat', $attributes->get('gen_ai.operation.name'));
+        self::assertSame(Config::DEFAULT_VERIFIER_MODEL, $attributes->get('gen_ai.request.model'));
+        self::assertSame('reject', $attributes->get('verifier.verdict'));
+        self::assertSame('nope', $attributes->get('verifier.reason'));
     }
 
     #[Test]
     public function the_span_is_closed_even_when_the_client_throws(): void
     {
-        $tracer = new Tracer(new FixedClock(), silent: true);
+        $tracer = new Tracer(new FixedClock(), new ConsoleSpanExporter(silent: true));
         $client = new ScriptedVerifierClient(failure: new \RuntimeException('gateway down'));
 
         try {
@@ -150,6 +152,6 @@ final class VerifierTest extends TestCase
 
     private function verifier(ScriptedVerifierClient $client): Verifier
     {
-        return new Verifier($client, new Tracer(new FixedClock(), silent: true));
+        return new Verifier($client, new Tracer(new FixedClock(), new ConsoleSpanExporter(silent: true)));
     }
 }

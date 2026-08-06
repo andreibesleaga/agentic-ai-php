@@ -1,0 +1,58 @@
+# archetype-arena (PHP)
+
+> The four canonical multi-agent team topologies — hierarchical, consensus, round-robin, blackboard — implemented as plain control flow over one shared agent primitive, run against one shared four-ticket workload, and compared in a metrics table (wall ms, LLM calls, coordination calls, tokens, tickets resolved). Zero framework in all three ports: the topologies *are* the coordination logic, so a framework would hide what is being compared.
+
+Chapter 10 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + `openai-php/client` pointed at OpenRouter's OpenAI-compatible API — already a repo-root dependency, so this example adds none. Offline by default: a scripted `MockLlm` plus a `FixedClock` make every archetype and every test deterministic with no key. Run with `php examples/ch10-team-archetypes/archetype-arena/bin/main.php`.
+
+## Docs
+- [README.md](README.md): the archetype table, the metrics-column glossary, how to read the results against §10.4, run/test instructions, *What is deliberately absent*, simplifications vs the TypeScript version, cross-chapter ties
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture / implementation map
+- [../THEORY.md](../THEORY.md): the chapter idea, how it applies here, and the TypeScript / Python / PHP comparison
+- [.env.example](.env.example): `OPENROUTER_API_KEY`, the three model tiers, `RUN_LIVE_TESTS` — every one optional
+- `docs/context.png`, `docs/components.png`, `docs/runtime.png`, `docs/screenshot.png`
+
+## Source
+- [src/Archetypes/Hierarchical.php](src/Archetypes/Hierarchical.php): boss-worker — supervisor classifies, delegates to a specialist, then does a QA pass (2 coordination calls per ticket)
+- [src/Archetypes/Consensus.php](src/Archetypes/Consensus.php): three generalists propose independently, majority vote on category, moderator breaks a three-way tie
+- [src/Archetypes/RoundRobin.php](src/Archetypes/RoundRobin.php): deterministic, LLM-free rotation across a flat worker pool — zero coordination calls
+- [src/Archetypes/Blackboard.php](src/Archetypes/Blackboard.php): specialists bid confidence each round, highest bidder claims, hard `maxRounds` stop
+- [src/Agent.php](src/Agent.php) + [src/AskResult.php](src/AskResult.php): the one primitive all four are built from — one call, parse, and a typed-error retry-once on a bad parse; reports its own call count and usage
+- [src/Tickets.php](src/Tickets.php), [src/Ticket.php](src/Ticket.php), [src/TicketResolution.php](src/TicketResolution.php), [src/Resolution.php](src/Resolution.php): the shared workload — T1 trivial/account, T2 hard/technical, T3 clear-cut/billing, T4 contested/retention, chosen so no archetype dominates
+- [src/Compare.php](src/Compare.php): runs all four with a fresh collector each and renders the §10.5-style table
+- [src/Metrics.php](src/Metrics.php) + [src/MetricsCollector.php](src/MetricsCollector.php): every call tagged coordination vs resolution, which is what turns the chapter's prose trade-offs into numbers
+- [src/Llm.php](src/Llm.php), [src/LlmRequest.php](src/LlmRequest.php), [src/LlmResponse.php](src/LlmResponse.php), [src/Usage.php](src/Usage.php): the one-call seam and its value objects
+- [src/MockLlm.php](src/MockLlm.php): the deterministic ordered script queue
+- [src/OpenRouterLlm.php](src/OpenRouterLlm.php): live calls via `openai-php/client` against OpenRouter
+- [src/LlmFactory.php](src/LlmFactory.php): the offline/live switch
+- [src/Models.php](src/Models.php): the three model tiers and their defaults
+- [src/Clock.php](src/Clock.php) / [src/SystemClock.php](src/SystemClock.php) / [src/FixedClock.php](src/FixedClock.php): the injected clock
+- [src/Trace.php](src/Trace.php), [src/ArchetypeResult.php](src/ArchetypeResult.php): the trace printer and the shared result shape
+- [bin/main.php](bin/main.php): CLI entry — `compare` (default), or one archetype by name
+
+## Tests
+- [tests/ArchetypesTest.php](tests/ArchetypesTest.php): the load-bearing invariants — strict-plurality vote tally, a three-way split calling the moderator, round-robin rotating T1–T4 across three workers, the blackboard terminating on an empty board *and* hard-stopping at `MAX_ROUNDS` with tickets reported unclaimed, hierarchical routing each ticket to the right specialist
+- [tests/MetricsTest.php](tests/MetricsTest.php): the collector's accounting arithmetic under a `FixedClock`, idempotent ticket resolution, and the clock's own edges
+- [tests/CompareTest.php](tests/CompareTest.php): all four archetypes resolve every ticket, the table renders four data rows, and consensus records at least three times hierarchical's resolution calls — §10.4's "3x cost" claim as an assertion
+- [tests/LlmTest.php](tests/LlmTest.php): the seam — `MockLlm` ordering, `LlmFactory` selection, the JSON boundary
+- [tests/E2E/SmokeTest.php](tests/E2E/SmokeTest.php): `#[Group('live')]` — hierarchical over T1 against a real model, excluded by default
+
+Run offline (default, no key): `php examples/ch10-team-archetypes/archetype-arena/bin/main.php`
+Run one archetype: `php examples/ch10-team-archetypes/archetype-arena/bin/main.php hierarchical` (also `consensus`, `roundrobin`, `blackboard`, `compare`)
+Run tests: `php vendor/bin/phpunit --testsuite ch10` (21 tests, keyless, offline)
+Run live tests: `RUN_LIVE_TESTS=1 OPENROUTER_API_KEY=sk-or-... php vendor/bin/phpunit --testsuite ch10 --group live`
+
+## Environment
+All optional; unset is the supported default.
+- `OPENROUTER_API_KEY` — set it and `LlmFactory` returns `OpenRouterLlm`; every archetype's `run()` is unchanged and `bin/main.php` prints `LIVE (OpenRouter)` instead of `offline (MockLlm)`
+- `OPENROUTER_MODEL` — default `google/gemini-2.5-flash`
+- `OPENROUTER_MODEL_SMALL` — default `google/gemini-2.5-flash-lite`
+- `OPENROUTER_MODEL_FRONTIER` — default `google/gemini-2.5-pro`
+- `RUN_LIVE_TESTS` — must be `1`, together with a key, for the live group to run
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch10-team-archetypes/archetype-arena` (Bun + `openai` + `zod`). Same four archetypes, same ticket fixture, same metrics table. Two documented deviations: structured output is validated by hand-written functions instead of zod (same typed-error-fed-back retry), and fan-out runs **sequentially** — the TypeScript uses `Promise.all` in round-robin, PHP has no cheap in-process concurrency, and the `wall ms` column reports that honestly rather than hiding it.
+
+Sibling port: Python replica at `agentic-ai-python/examples/ch10-team-archetypes/archetype-arena` (`openai` + `pydantic`), which fans out *both* consensus and round-robin with `asyncio.gather` — more concurrent than either the TypeScript or this port.
+
+## Note
+Read the metrics table across a row, not down a column. Hierarchical's coordination calls are the visible cost of its single arbitration point; consensus's extra calls are three proposals per ticket bought for accuracy on the contested ticket; round-robin's zero coordination calls are the cheapest dispatch possible at the price of no specialisation; blackboard's calls scale with rounds × specialists — the bidding chatter — in exchange for emergent task claiming. `MockLlm`'s scripted replies exercise that coordination logic deterministically; they are not a claim about how well a real model would triage these tickets.

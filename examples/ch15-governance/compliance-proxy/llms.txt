@@ -1,0 +1,63 @@
+# compliance-proxy (PHP)
+
+> A governance sidecar for LLM traffic: it speaks the OpenAI chat-completions protocol, so an agent changes one base URL, and every request then passes JWT identity, a per-agent rate budget, a circuit breaker, a semantic firewall and a YAML policy engine before reaching the provider — with an append-only, SHA-256 hash-chained audit record written for every decision, allowed or blocked.
+
+Chapter 15 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + Slim 4 / `slim/psr7`, `firebase/php-jwt`, `symfony/yaml`, an injected PSR-18 client. Run with `php examples/ch15-governance/compliance-proxy/bin/main.php`.
+
+## Docs
+- [README.md](README.md): what it demonstrates, module layout, run/test instructions, simplifications vs the TypeScript version, production notes
+- [docs/PRODUCT.md](docs/PRODUCT.md): product & design summary — requirements, architecture, implementation map, risks
+- [../THEORY.md](../THEORY.md): the chapter's idea, the proxy pattern, and a TypeScript / Python / PHP comparison table
+- [.env.example](.env.example): every environment variable, with its default called out
+- [policies.yml](policies.yml): the governance rules — byte-identical to the TypeScript original's
+
+## Domain (pure: no framework, no I/O, no clock, no $_ENV)
+- [src/Domain/PolicyEngine.php](src/Domain/PolicyEngine.php), [SemanticFirewall.php](src/Domain/SemanticFirewall.php), [CircuitBreaker.php](src/Domain/CircuitBreaker.php), [AuditLogger.php](src/Domain/AuditLogger.php): the four ports the pipeline is built from
+- [src/Domain/Clock.php](src/Domain/Clock.php): the injectable monotonic clock — why nothing here waits for real time
+- [src/Domain/AuditRecord.php](src/Domain/AuditRecord.php): the on-disk record; key order and omitted optionals are a cross-language contract
+- [src/Domain/HashChain.php](src/Domain/HashChain.php): `requestHash` / `previousHash` / `entryHash`
+- [src/Domain/Policy/](src/Domain/Policy/): the parsed `policies.yml` as value objects — roles, PII, content safety, EU AI Act, encryption, rate limit
+
+## Application
+- [src/Application/RequestPipeline.php](src/Application/RequestPipeline.php): the guard chain — breaker → firewall → policy → forward, then an audit record on every branch
+- [src/Application/PipelineDependencies.php](src/Application/PipelineDependencies.php): the audit sink and the content-safety master switch
+
+## Infrastructure
+- [src/Infrastructure/SlidingWindowBreaker.php](src/Infrastructure/SlidingWindowBreaker.php): hand-written, injected clock, no half-open state — it recovers as failures age out
+- [src/Infrastructure/HeuristicFirewall.php](src/Infrastructure/HeuristicFirewall.php) + [InjectionPatterns.php](src/Infrastructure/InjectionPatterns.php) + [DefaultSecurityPatterns.php](src/Infrastructure/DefaultSecurityPatterns.php): OWASP LLM01 heuristics
+- [src/Infrastructure/PiiDetector.php](src/Infrastructure/PiiDetector.php) + [CompiledPattern.php](src/Infrastructure/CompiledPattern.php): policy-file regexes, compiled from JavaScript source to ASCII-semantics PCRE
+- [src/Infrastructure/FileAuditLogger.php](src/Infrastructure/FileAuditLogger.php): JSONL, mode 0600, chain resumed after a restart
+- [src/Infrastructure/Policy/YamlPolicyEngine.php](src/Infrastructure/Policy/YamlPolicyEngine.php): model allowlist, token ceiling, tool allowlist, PII block
+- [src/Infrastructure/Policy/PolicyFileLoader.php](src/Infrastructure/Policy/PolicyFileLoader.php): the only file I/O in the policy subsystem
+- [src/Infrastructure/EncryptionPolicyValidator.php](src/Infrastructure/EncryptionPolicyValidator.php): the startup posture check and its attestations
+- [src/Infrastructure/Http/](src/Infrastructure/Http/): the Slim app, `JwtAuthenticator` (HS256 pinned), `SlidingWindowRateLimiter` (keyed on the verified `sub`), `ProxyHandler` (the only socket), `UpstreamBodyReader` ("JSON or nothing")
+- [src/Infrastructure/ArrayReader.php](src/Infrastructure/ArrayReader.php): the narrowing seam every decode boundary goes through
+- [src/Infrastructure/ProxyBuilder.php](src/Infrastructure/ProxyBuilder.php): the composition root — one breaker shared by the pipeline and the proxy handler
+
+## Entry points
+- [bin/main.php](bin/main.php): keyless offline demo of the guard chain; `--serve` prints the listener command
+- [public/index.php](public/index.php): the HTTP entry point
+- [scripts/generate-token.php](scripts/generate-token.php): mint an agent JWT for local testing
+
+## Tests
+- [tests/Unit/](tests/Unit/): the domain, the pipeline, the breaker, the rate limiter, the firewall, the PII detector, the policy engine and loader, the audit logger, config, and the decode boundaries
+- [tests/Integration/](tests/Integration/): the real Slim app driven with in-process PSR-7 (`ServerTest`, `ServerForwardingTest`, `ServerBlockingTest`) and `ProxyHandlerTest` against a PSR-18 stub
+- [tests/Support/](tests/Support/): the four port fakes, the upstream stub, the JWT fixtures, the harness
+- [tests/Fixtures/policies.yml](tests/Fixtures/policies.yml): byte-identical to the TypeScript fixture
+
+Run offline (default, no key): `php examples/ch15-governance/compliance-proxy/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch15` — 287 tests, no sockets, no sleeps, no keys
+
+## Environment
+- `UPSTREAM_API_KEY` — required; forwarded to the provider, never seen by agents
+- `JWT_SECRET` — required; verifies agent tokens (HS256)
+- `UPSTREAM_URL` — provider base URL (default `https://api.openai.com`); `/v1/chat/completions` is appended if absent
+- `POLICY_FILE` / `AUDIT_LOG_FILE` — the two files the proxy owns
+- `AGENT_TLS_TERMINATED` / `AUDIT_LOG_ENCRYPTED_AT_REST` — the two operator attestations the encryption policy asks for
+- `TLS_KEY_FILE` / `TLS_CERT_FILE` — must be set together; a configured pair satisfies the ingress-TLS control
+- `CIRCUIT_BREAKER_THRESHOLD` / `CIRCUIT_BREAKER_WINDOW_MS` / `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS` — the two sliding windows
+
+An empty value means unset. This example makes no LLM call of its own — it relays one — so it has no offline/live model seam and no live test tier.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch15-governance/compliance-proxy/` (Node + Fastify 5 + `@fastify/jwt`/`rate-limit`/`helmet`). Same guard order, same policy file, same audit record shape and hash chain, same status vocabulary. The PHP port injects both clocks, keys the rate budget on the verified JWT subject rather than the client IP, treats `AGENT_TLS_TERMINATED=false` as false, answers `400` for a malformed body, and terminates TLS at a reverse proxy instead of listening on HTTPS itself.

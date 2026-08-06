@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Support;
 
 use App\Domain\Support\Approval;
+use App\Domain\Support\ApprovalAlreadyDecided;
 use App\Domain\Support\ApprovalNotFound;
 use App\Domain\Support\ApprovalRepository;
 use App\Domain\Support\ApprovalState;
@@ -22,11 +23,12 @@ final readonly class DecideApproval
     public function __construct(
         private ApprovalRepository $approvals,
         private ClockInterface $clock,
-    ) {}
+    ) {
+    }
 
     /**
      * @throws ApprovalNotFound
-     * @throws \App\Domain\Support\ApprovalAlreadyDecided
+     * @throws ApprovalAlreadyDecided
      */
     public function __invoke(int $id, ApprovalState $state): Approval
     {

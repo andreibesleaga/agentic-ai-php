@@ -2,7 +2,7 @@
 
 > A three-agent, synchronous packaging-redesign pipeline (Vision → ESG → Auditor/Synthesizer) that analyses pharmaceutical packaging, proposes sustainable alternatives, and runs FDA-style compliance checks. Illustrates the "PoC Trap": the easiest multi-agent shape to write and the hardest to operate — one chain, no state, no retries, one failed hop loses the run.
 
-Chapter 1 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + Guzzle + a vendored ~70-line `GeminiClient`, with hand-written validators in place of zod. Run with `php examples/ch01-landscape/eco-pharma-redesigner/bin/main.php`.
+Chapter 1 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + `google-gemini-php/client` (the maintained community Gemini client — there is no official Google PHP SDK), with hand-written validators in place of zod. Run with `php examples/ch01-landscape/eco-pharma-redesigner/bin/main.php`.
 
 ## Docs
 - [README.md](README.md): what it demonstrates, module layout, run/test instructions, simplifications vs the TypeScript version
@@ -11,16 +11,16 @@ Chapter 1 companion example for *Agentic AI Architectures: Multi-Agent System Pa
 
 ## Source
 - [src/Pipeline.php](src/Pipeline.php): the three chained agent stages — port of `pipeline.ts`, prompts verbatim
-- [src/Schema.php](src/Schema.php): backed enum naming each contract and carrying Gemini's `responseSchema`
+- [src/Schema.php](src/Schema.php): backed enum naming each contract and building the client library's `Gemini\Data\Schema` for it (`responseSchema`)
 - [src/SchemaParser.php](src/SchemaParser.php): the hand-written stand-in for zod — validates every hop
 - [src/ReportParser.php](src/ReportParser.php): the auditor's nested report contract
 - [src/JsonShape.php](src/JsonShape.php): primitive narrowing with field-accurate error messages
 - [src/VisionOutput.php](src/VisionOutput.php), [src/EsgOutput.php](src/EsgOutput.php), [src/FinalReport.php](src/FinalReport.php): the contracts (camelCase on the wire)
 - [bin/main.php](bin/main.php): CLI entry point and the only place that reads the environment
 
-## Vendored Gemini client
+## Gemini seam
 - [src/Gemini/StructuredModel.php](src/Gemini/StructuredModel.php): the LLM seam — one method, `generate()`
-- [src/Gemini/GeminiClient.php](src/Gemini/GeminiClient.php): ~70-line `:generateContent` client over an injected Guzzle client, with the inline base64 image part
+- [src/Gemini/GeminiModel.php](src/Gemini/GeminiModel.php): the adapter over `google-gemini-php/client` — `generativeModel()->withGenerationConfig()->generateContent()`, with the image as a `Data\Blob` inline base64 part
 - [src/Gemini/CannedModel.php](src/Gemini/CannedModel.php): replays `fixtures/analysis.json`
 - [src/Gemini/SafeModel.php](src/Gemini/SafeModel.php): real call, canned fixture if it throws
 - [src/Gemini/ModelFactory.php](src/Gemini/ModelFactory.php): picks between them on `GOOGLE_API_KEY` / `GEMINI_API_KEY`
@@ -31,7 +31,7 @@ Chapter 1 companion example for *Agentic AI Architectures: Multi-Agent System Pa
 
 ## Tests
 - [tests/Unit/](tests/Unit/): the three agent stages (ported TS cases + prompt fidelity), the validators, the response schemas
-- [tests/Integration/](tests/Integration/): the vendored client against a Guzzle `MockHandler`; the three-arm seam
+- [tests/Integration/](tests/Integration/): the adapter against the library's `Testing\ClientFake`, the same adapter against the library's real transporter over a Guzzle `MockHandler` (wire shape + a response the library cannot hydrate), and the three-arm seam
 - [tests/E2E/CliSmokeTest.php](tests/E2E/CliSmokeTest.php): `php bin/main.php` at the process boundary, keys unset
 - [tests/E2E/LiveSmokeTest.php](tests/E2E/LiveSmokeTest.php): `@group live` — one real Gemini run, excluded by default
 
@@ -46,4 +46,4 @@ Run live tests: `RUN_LIVE_TESTS=1 GOOGLE_API_KEY=... php vendor/bin/phpunit --gr
 Every example in this repo runs keyless with a deterministic offline fallback; a live call that fails degrades to the same canned fixture rather than crashing.
 
 ## Original
-TypeScript original: `agentic-ai-architectures/examples/ch01-landscape/eco-pharma-redesigner/` (Bun + Vercel AI SDK + zod; same three agents, same model, same prompts — the PHP port swaps the Vercel AI SDK for a vendored micro-client, zod for hand-written validators, and adds the offline fallback the TypeScript version lacks).
+TypeScript original: `agentic-ai-architectures/examples/ch01-landscape/eco-pharma-redesigner/` (Bun + Vercel AI SDK + zod; same three agents, same model, same prompts — the PHP port swaps the Vercel AI SDK for `google-gemini-php/client`, zod for hand-written validators, and adds the offline fallback the TypeScript version lacks).

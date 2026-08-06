@@ -9,7 +9,7 @@
 A multiple-agent PoC pipeline that proposes more sustainable pharma packaging. A **vision agent**
 extracts current materials and chemical constraints from a packaging image; an **ESG agent** proposes
 substitute materials with scores and justifications; an **auditor/synthesizer** rejects the ones that
-violate the drug's constraints and emits the approved redesign. Built on a vendored Gemini client
+violate the drug's constraints and emits the approved redesign. Built on `google-gemini-php/client`
 with schema-constrained generation and hand-written validation at every boundary. The Chapter 1
 canonical example of the linear multi-agent pipeline shape — and of why it does not scale.
 
@@ -43,16 +43,18 @@ canonical example of the linear multi-agent pipeline shape — and of why it doe
   `runEsgAgent(VisionOutput)`, `runAuditorAgent(VisionOutput, EsgOutput)`.
 - Contracts as `final readonly` value objects: `VisionOutput`, `EsgOutput` (of `Proposal`),
   `FinalReport` (of `RejectedProposal` + `ApprovedRedesign`) — camelCase on the wire.
-- `Schema` (backed enum) names each contract, keys the canned fixture, and carries the OpenAPI-subset
-  `responseSchema` Gemini is constrained by.
-- LLM seam: `StructuredModel::generate(GenerateRequest): array`, with `GeminiClient`, `CannedModel`
+- `Schema` (backed enum) names each contract, keys the canned fixture, and builds the OpenAPI-subset
+  `Gemini\Data\Schema` that constrains generation as `responseSchema`.
+- LLM seam: `StructuredModel::generate(GenerateRequest): array`, with `GeminiModel`, `CannedModel`
   and `SafeModel` behind it; `ModelFactory` chooses on `GOOGLE_API_KEY` / `GEMINI_API_KEY`.
-- Image input is raw bytes, sent as an `inlineData` base64 part in the same request as the prompt.
+- Image input is raw bytes, sent as a `Gemini\Data\Blob` — an `inlineData` base64 part in the same
+  request as the prompt.
 
 **Non-functional**
 
 - `declare(strict_types=1)` everywhere; PHPStan level 9; PHPMD complexity limits; PSR-12.
-- No network at test time — the vendored client is exercised through a Guzzle `MockHandler`; live
+- No network at test time — the adapter is exercised through the client library's own
+  `Gemini\Testing\ClientFake` and through its real transporter over a Guzzle `MockHandler`; live
   tests are `@group live` and excluded by default.
 - Determinism: no clock, no randomness anywhere in the pipeline; the offline path is a fixture
   replay, so the same input always produces the same report.
@@ -91,7 +93,7 @@ canonical example of the linear multi-agent pipeline shape — and of why it doe
 ## 5. Architecture
 
 Context, runtime and component diagrams are shared with the TypeScript original — the architecture is
-unchanged by the port; only the stack labels differ (PHP 8.3 + Guzzle + vendored client in place of
+unchanged by the port; only the stack labels differ (PHP 8.3 + `google-gemini-php/client` in place of
 Bun + Vercel AI SDK). See
 `agentic-ai-architectures/examples/ch01-landscape/eco-pharma-redesigner/docs/` for `context.png`,
 `runtime.png` and `components.png`.
@@ -101,7 +103,7 @@ The PHP-specific shape:
 ```
 bin/main.php  (the edge: env, fixtures, wiring)
    │
-   ├── ModelFactory ──> StructuredModel ──┬── GeminiClient ──> Guzzle ──> generativelanguage.googleapis.com
+   ├── ModelFactory ──> StructuredModel ──┬── GeminiModel ───> google-gemini-php/client ──> generativelanguage.googleapis.com
    │                                      ├── SafeModel ─────> (real, else CannedModel)
    │                                      └── CannedModel ───> fixtures/analysis.json
    └── Pipeline
@@ -118,7 +120,7 @@ contract is enforced *coming back*.
 |------------------------|-----------------|
 | Linear multi-agent pipeline (Ch1 §1.6) | `Pipeline` chains vision → ESG → auditor |
 | Structured outputs (Ch5 ingestion lens) | `Schema::responseSchema()` + `SchemaParser` |
-| Vision-capable model (Ch13 multi-modal preview) | `GeminiClient::parts()` — the inline base64 image part |
+| Vision-capable model (Ch13 multi-modal preview) | `GeminiModel::parts()` — the `Data\Blob` inline base64 image part |
 | ACI typing (Ch3 §3.3.2) | The five contract value objects; `InvalidAnalysisException` at the seam |
 | Boundary validation (level 9) | `JsonShape` — every `mixed` narrowed with a named field |
 | Offline-fallback invariant | `ModelFactory` + `CannedModel` + `SafeModel` |
@@ -132,10 +134,11 @@ multi-modal capability into a full personal agent; Chapter 17 fans the same Gemi
 over a series. The pipeline's value is not the agents but the rigid schema discipline at each
 boundary — the same discipline that scales to production-grade agents later in the book.
 
-For the PHP port specifically, the second artifact of record is the **vendored client pattern**: an
-interface at the I/O seam, a tiny real implementation over an injected HTTP client, a deterministic
+For the PHP port specifically, the second artifact of record is the **adapter-behind-a-seam pattern**:
+an interface at the I/O seam, a thin adapter over a maintained provider client, a deterministic
 offline twin, a fallback decorator, and a stub for tests. Chapter 4's `research-loop` establishes the
-identical shape for Anthropic; Chapters 5, 13, 14 and 17 reuse it.
+identical shape for Anthropic; Chapters 5, 13, 14 and 17 reuse it. The adapter is what keeps the
+provider library replaceable: it is the only file that names a `Gemini\` class other than `Schema`.
 
 ## 8. References
 
@@ -143,7 +146,8 @@ identical shape for Anthropic; Chapters 5, 13, 14 and 17 reuse it.
   `src/schemas.ts` + `src/pipeline.ts`.
 - Code: `src/Pipeline.php`, `src/Schema.php`, `src/SchemaParser.php`, `src/Gemini/`, `bin/main.php`;
   tests under `tests/`.
-- External: Google Gemini API (`v1beta/models/{model}:generateContent`, `x-goog-api-key`); Guzzle.
-  Community PHP clients are listed in `awesome-ai-php`; there is no official Google PHP SDK.
+- External: Google Gemini API (`v1beta/models/{model}:generateContent`, `x-goog-api-key`) through
+  `google-gemini-php/client` ^2.7 over Guzzle. There is **no official Google PHP SDK**; this port
+  adopts the maintained community client, and the alternatives are listed in `awesome-ai-php`.
 - Cross-chapter: Ch3 §3.3.2 (ACI), Ch4 (the loop and checkpoint that answer the PoC Trap),
   Ch5 (ingestion + validation), Ch13 (multi-modal personal agent), Ch17 (medical-imaging helper).

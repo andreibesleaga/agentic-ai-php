@@ -6,11 +6,12 @@ namespace AgenticAi\Tests\Ch14\ObservableAgent\Unit;
 
 use AgenticAi\Ch14\ObservableAgent\Config;
 use AgenticAi\Ch14\ObservableAgent\Loop\ChatReply;
-use AgenticAi\Ch14\ObservableAgent\Tracing\SpanStatus;
 use AgenticAi\Tests\Ch14\ObservableAgent\Support\AgentBuilder;
 use AgenticAi\Tests\Ch14\ObservableAgent\Support\Harness;
 use AgenticAi\Tests\Ch14\ObservableAgent\Support\ScriptedAgentClient;
 use AgenticAi\Tests\Ch14\ObservableAgent\Support\ScriptedVerifierClient;
+use OpenTelemetry\API\Trace\StatusCode;
+use OpenTelemetry\SDK\Trace\SpanDataInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -18,9 +19,11 @@ use PHPUnit\Framework\TestCase;
  * §14.9.1 acceptance (a): *every step emits a span*.
  *
  * The TypeScript original has no test for this — its spans go to an OTel
- * exporter, which is awkward to assert against. Making the tracer record as
- * well as print turns criterion (a) from a claim in a README into an
- * assertion, and that is the most useful thing this port adds to the chapter.
+ * exporter, which is awkward to assert against. This port keeps the real SDK
+ * *and* the assertion, by exporting into a silent {@see
+ * \AgenticAi\Ch14\ObservableAgent\Tracing\ConsoleSpanExporter} and reading the
+ * `SpanData` the SDK produced. Every assertion below is therefore about what a
+ * collector would receive, not about what the example printed.
  */
 final class TracingTest extends TestCase
 {
@@ -29,10 +32,13 @@ final class TracingTest extends TestCase
     {
         $harness = $this->traced('FINAL: 42', 'PASS');
 
-        $names = array_map(static fn (object $span): string => $span->name, $harness->tracer->spans());
+        $names = array_map(
+            static fn (SpanDataInterface $span): string => $span->getName(),
+            $harness->tracer->spans(),
+        );
 
-        // Completion order: children first, exactly as OTel's console exporter
-        // prints them with a simple (unbatched) span processor.
+        // Completion order: children first, because a `SimpleSpanProcessor`
+        // exports a span the moment it ends.
         self::assertSame(['agent.plan', 'verifier.check', 'agent.execute'], $names);
     }
 
@@ -42,22 +48,29 @@ final class TracingTest extends TestCase
         $span = $this->traced('FINAL: 42', 'PASS')->tracer->span('agent.plan');
 
         self::assertNotNull($span);
-        self::assertSame(0, $span->attributes()['agent.iteration']);
-        self::assertSame('openrouter', $span->attributes()['gen_ai.system']);
-        self::assertSame('chat', $span->attributes()['gen_ai.operation.name']);
-        self::assertSame(Config::DEFAULT_PRIMARY_MODEL, $span->attributes()['gen_ai.request.model']);
-        self::assertSame(5, $span->attributes()['gen_ai.usage.input_tokens']);
-        self::assertSame(7, $span->attributes()['gen_ai.usage.output_tokens']);
+        $attributes = $span->getAttributes();
+        self::assertSame(0, $attributes->get('agent.iteration'));
+        self::assertSame('openrouter', $attributes->get('gen_ai.system'));
+        self::assertSame('chat', $attributes->get('gen_ai.operation.name'));
+        self::assertSame(Config::DEFAULT_PRIMARY_MODEL, $attributes->get('gen_ai.request.model'));
+        self::assertSame(5, $attributes->get('gen_ai.usage.input_tokens'));
+        self::assertSame(7, $attributes->get('gen_ai.usage.output_tokens'));
     }
 
     #[Test]
     public function no_span_ever_carries_message_content(): void
     {
         // §14.2.3's privacy default, enforced structurally rather than by a
-        // config flag: there is no code path that puts a prompt on a span.
+        // config flag: there is no code path that puts a prompt on a span, and
+        // the SDK cannot add one — auto-instrumentation is not wired here.
         foreach ($this->traced('FINAL: a very secret answer', 'PASS')->tracer->spans() as $span) {
-            foreach ($span->attributes() as $value) {
+            foreach ($span->getAttributes()->toArray() as $value) {
                 self::assertStringNotContainsString('secret', (string) $value);
+            }
+            foreach ($span->getEvents() as $event) {
+                foreach ($event->getAttributes()->toArray() as $value) {
+                    self::assertStringNotContainsString('secret', (string) $value);
+                }
             }
         }
     }
@@ -68,8 +81,8 @@ final class TracingTest extends TestCase
         $span = $this->traced('FINAL: 42', 'PASS')->tracer->span('agent.execute');
 
         self::assertNotNull($span);
-        self::assertSame(strlen('the goal'), $span->attributes()['agent.goal_length']);
-        self::assertArrayNotHasKey('agent.goal', $span->attributes());
+        self::assertSame(strlen('the goal'), $span->getAttributes()->get('agent.goal_length'));
+        self::assertFalse($span->getAttributes()->has('agent.goal'));
     }
 
     #[Test]
@@ -78,8 +91,8 @@ final class TracingTest extends TestCase
         $span = $this->traced('FINAL: 42', 'PASS')->tracer->span('agent.execute');
 
         self::assertNotNull($span);
-        self::assertSame(SpanStatus::Ok, $span->status());
-        self::assertSame('final_answer', $span->attributes()['agent.decision']);
+        self::assertSame(StatusCode::STATUS_OK, $span->getStatus()->getCode());
+        self::assertSame('final_answer', $span->getAttributes()->get('agent.decision'));
     }
 
     #[Test]
@@ -88,8 +101,8 @@ final class TracingTest extends TestCase
         $span = $this->traced('FINAL: 42', 'REJECT: nope')->tracer->span('agent.execute');
 
         self::assertNotNull($span);
-        self::assertSame(SpanStatus::Error, $span->status());
-        self::assertSame('verifier-rejected', $span->statusMessage());
+        self::assertSame(StatusCode::STATUS_ERROR, $span->getStatus()->getCode());
+        self::assertSame('verifier-rejected', $span->getStatus()->getDescription());
     }
 
     #[Test]
@@ -103,8 +116,8 @@ final class TracingTest extends TestCase
 
         $span = $harness->tracer->span('agent.execute');
         self::assertNotNull($span);
-        self::assertSame(SpanStatus::Error, $span->status());
-        self::assertSame('budget-exhausted', $span->statusMessage());
+        self::assertSame(StatusCode::STATUS_ERROR, $span->getStatus()->getCode());
+        self::assertSame('budget-exhausted', $span->getStatus()->getDescription());
     }
 
     #[Test]
@@ -118,20 +131,25 @@ final class TracingTest extends TestCase
 
         $planSpans = array_filter(
             $harness->tracer->spans(),
-            static fn (object $span): bool => $span->name === 'agent.plan',
+            static fn (SpanDataInterface $span): bool => $span->getName() === 'agent.plan',
         );
 
         self::assertCount(Config::MAX_ITERATIONS, $planSpans);
     }
 
     #[Test]
-    public function spans_are_nested_by_depth(): void
+    public function the_two_step_spans_are_children_of_the_root_span(): void
     {
+        // Replaces an assertion on a hand-maintained `depth` integer: with the
+        // real SDK the nesting is a parent span id, which is what a backend
+        // reassembles the tree from.
         $harness = $this->traced('FINAL: 42', 'PASS');
+        $root = $harness->tracer->span('agent.execute');
 
-        self::assertSame(1, $harness->tracer->span('agent.plan')?->depth);
-        self::assertSame(1, $harness->tracer->span('verifier.check')?->depth);
-        self::assertSame(0, $harness->tracer->span('agent.execute')?->depth);
+        self::assertNotNull($root);
+        self::assertFalse($root->getParentContext()->isValid());
+        self::assertSame($root->getSpanId(), $harness->tracer->span('agent.plan')?->getParentSpanId());
+        self::assertSame($root->getSpanId(), $harness->tracer->span('verifier.check')?->getParentSpanId());
     }
 
     private function traced(string $reply, string $verdict): Harness

@@ -16,7 +16,9 @@ final readonly class CustomerId implements \Stringable
 {
     private const string PATTERN = '/^CLT-\d{3}$/';
 
-    private function __construct(public string $value) {}
+    private function __construct(public string $value)
+    {
+    }
 
     public static function fromString(string $value): self
     {

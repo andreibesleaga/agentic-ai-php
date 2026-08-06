@@ -21,7 +21,7 @@ final class ApprovalTest extends TestCase
             1,
             129999,
             'Order delivered — eligible for full refund',
-            (new FixedClock)->now(),
+            (new FixedClock())->now(),
         );
     }
 
@@ -52,11 +52,11 @@ final class ApprovalTest extends TestCase
     #[Test]
     public function it_rejects_a_second_decision_on_an_already_decided_approval(): void
     {
-        $decided = $this->pending()->decide(ApprovalState::Rejected, (new FixedClock)->now());
+        $decided = $this->pending()->decide(ApprovalState::Rejected, (new FixedClock())->now());
 
         $this->expectException(ApprovalAlreadyDecided::class);
 
-        $decided->decide(ApprovalState::Approved, (new FixedClock)->now());
+        $decided->decide(ApprovalState::Approved, (new FixedClock())->now());
     }
 
     #[Test]
@@ -64,6 +64,6 @@ final class ApprovalTest extends TestCase
     {
         $this->expectException(ApprovalAlreadyDecided::class);
 
-        $this->pending()->decide(ApprovalState::Pending, (new FixedClock)->now());
+        $this->pending()->decide(ApprovalState::Pending, (new FixedClock())->now());
     }
 }

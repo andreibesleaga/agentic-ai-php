@@ -101,6 +101,7 @@ final readonly class EtlTasks
                     the mathematical sum of the line items. If it passes, output the final approved JSON payload.
                 PROMPT,
             expectedOutput: 'The final, audited JSON payload ready for ERP loading.',
+            externalValidationRequired: true,
         );
     }
 }

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Support;
 
-final class ApprovalNotFound extends SupportException
+use RuntimeException;
+
+final class ApprovalNotFound extends RuntimeException implements SupportException
 {
     public static function for(int $id): self
     {

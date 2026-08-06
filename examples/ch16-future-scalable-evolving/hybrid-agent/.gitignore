@@ -1,0 +1,5 @@
+# The MCP server seeds this on first boot; it is derived data, never source.
+data/
+
+# The §6.4 Experience Buffer the orchestrator appends to on exhaustion.
+reflections.jsonl

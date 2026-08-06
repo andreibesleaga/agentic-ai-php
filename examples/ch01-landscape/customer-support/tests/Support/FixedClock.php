@@ -15,7 +15,9 @@ final readonly class FixedClock implements ClockInterface
 {
     public const string INSTANT = '2026-03-01T09:30:00+00:00';
 
-    public function __construct(private string $instant = self::INSTANT) {}
+    public function __construct(private string $instant = self::INSTANT)
+    {
+    }
 
     public function now(): DateTimeImmutable
     {

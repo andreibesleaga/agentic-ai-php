@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Support;
 
-final class ApprovalAlreadyDecided extends SupportException
+use DomainException;
+
+final class ApprovalAlreadyDecided extends DomainException implements SupportException
 {
     public static function for(?int $id, ApprovalState $state): self
     {

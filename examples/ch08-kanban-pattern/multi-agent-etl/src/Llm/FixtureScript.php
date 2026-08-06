@@ -4,27 +4,31 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch08\MultiAgentEtl\Llm;
 
+use function abs;
+
 use AgenticAi\Ch08\MultiAgentEtl\Board\TaskId;
 
-use function abs;
 use function implode;
 use function is_array;
 use function is_numeric;
 use function json_decode;
 use function json_encode;
+
+use const JSON_PRESERVE_ZERO_FRACTION;
+use const JSON_PRETTY_PRINT;
+use const JSON_UNESCAPED_SLASHES;
+
 use function preg_match;
 use function preg_match_all;
+
+use const PREG_SET_ORDER;
+
 use function round;
 use function str_replace;
 use function strlen;
 use function strpos;
 use function substr;
 use function trim;
-
-use const JSON_PRESERVE_ZERO_FRACTION;
-use const JSON_PRETTY_PRINT;
-use const JSON_UNESCAPED_SLASHES;
-use const PREG_SET_ORDER;
 
 /**
  * The deterministic offline stand-in for four LLM calls.

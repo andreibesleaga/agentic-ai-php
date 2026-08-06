@@ -83,7 +83,33 @@ final class KeywordRouter implements Router
 
     public function route(Ticket $ticket): RoutingDecision
     {
-        $text = $ticket->normalisedMessage();
+        [$best, $matched] = $this->winner($ticket->normalisedMessage());
+
+        if ($matched === []) {
+            return RoutingDecision::byKeywords(
+                SupportDomain::default(),
+                self::NO_MATCH_CONFIDENCE,
+                'no routing keyword matched',
+            );
+        }
+
+        return RoutingDecision::byKeywords(
+            $best,
+            $this->confidenceFor(count($matched)),
+            'matched '.implode(', ', $matched),
+        );
+    }
+
+    /**
+     * The vote: the domain with the most hits, and the hits that won it.
+     *
+     * `>` rather than `>=` is what breaks a tie toward the first domain in the
+     * table, which is the whole reason {@see KEYWORDS} is ordered.
+     *
+     * @return array{SupportDomain, list<string>}
+     */
+    private function winner(string $text): array
+    {
         $best = SupportDomain::default();
         $matched = [];
 
@@ -99,19 +125,7 @@ final class KeywordRouter implements Router
             }
         }
 
-        if ($matched === []) {
-            return RoutingDecision::byKeywords(
-                SupportDomain::default(),
-                self::NO_MATCH_CONFIDENCE,
-                'no routing keyword matched',
-            );
-        }
-
-        return RoutingDecision::byKeywords(
-            $best,
-            $this->confidenceFor(count($matched)),
-            'matched '.implode(', ', $matched),
-        );
+        return [$best, $matched];
     }
 
     private function confidenceFor(int $matchCount): float

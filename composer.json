@@ -1,6 +1,6 @@
 {
     "name": "andreibesleaga/agentic-ai-php",
-    "description": "Experimental PHP companion code for \"Agentic AI Architectures: Multi-Agent System Patterns with TypeScript\" (Andrei Besleaga, Wiley, 2026) \u2014 a chapter-by-chapter PHP port of the TypeScript examples repo.",
+    "description": "Experimental PHP companion code for \"Agentic AI Architectures: Multi-Agent System Patterns with TypeScript\" (Andrei Besleaga, Wiley, 2026) — a chapter-by-chapter PHP port of the TypeScript examples repo.",
     "type": "project",
     "license": "MIT",
     "authors": [
@@ -13,11 +13,14 @@
         "php": ">=8.3",
         "andreibesleaga/a2a-php": "^0.9@beta",
         "anthropic-ai/sdk": "^0.40.0",
-        "firebase/php-jwt": "^6.10",
+        "firebase/php-jwt": "^7.0",
+        "google-gemini-php/client": "^2.7",
         "guzzlehttp/guzzle": "^7.9",
         "mcp/sdk": "0.7.0",
         "neuron-core/neuron-ai": "^3.15",
+        "open-telemetry/sdk": "^1.15",
         "openai-php/client": "^0.20",
+        "psr/clock": "^1.0",
         "slim/psr7": "^1.7",
         "slim/slim": "^4.0",
         "symfony/yaml": "^7.1",
@@ -34,7 +37,6 @@
         "psr-4": {
             "AgenticAi\\Ch01\\EcoPharmaRedesigner\\": "examples/ch01-landscape/eco-pharma-redesigner/src/",
             "AgenticAi\\Ch01\\EnterpriseRiskAuditor\\": "examples/ch01-landscape/enterprise-risk-auditor/src/",
-            "AgenticAi\\Ch01\\CustomerSupport\\": "examples/ch01-landscape/customer-support/src/",
             "AgenticAi\\Ch02\\AgentConsole\\": "examples/ch02-environment/agent-console/src/",
             "AgenticAi\\Ch03\\PatternsSampler\\": "examples/ch03-agentic-patterns/patterns-sampler/src/",
             "AgenticAi\\Ch04\\ResearchLoop\\": "examples/ch04-agentic-shift/research-loop/src/",
@@ -54,20 +56,34 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "AgenticAi\\Tests\\": "examples/",
             "AgenticAi\\Tests\\Ch01\\EcoPharmaRedesigner\\": "examples/ch01-landscape/eco-pharma-redesigner/tests/",
+            "AgenticAi\\Tests\\Ch01\\EnterpriseRiskAuditor\\": "examples/ch01-landscape/enterprise-risk-auditor/tests/",
+            "AgenticAi\\Tests\\Ch02\\AgentConsole\\": "examples/ch02-environment/agent-console/tests/",
+            "AgenticAi\\Tests\\Ch03\\PatternsSampler\\": "examples/ch03-agentic-patterns/patterns-sampler/tests/",
             "AgenticAi\\Tests\\Ch04\\ResearchLoop\\": "examples/ch04-agentic-shift/research-loop/tests/",
             "AgenticAi\\Tests\\Ch05\\MemoryData\\": "examples/ch05-agentic-data/memory-data/tests/",
-            "AgenticAi\\Tests\\Ch14\\ObservableAgent\\": "examples/ch14-observability-testing-economics/observable-agent/tests/"
-        }
+            "AgenticAi\\Tests\\Ch06\\ExperienceBuffer\\": "examples/ch06-memory-patterns/experience-buffer/tests/",
+            "AgenticAi\\Tests\\Ch07\\ValidationReasoningLoop\\": "examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/tests/",
+            "AgenticAi\\Tests\\Ch08\\MultiAgentEtl\\": "examples/ch08-kanban-pattern/multi-agent-etl/tests/",
+            "AgenticAi\\Tests\\Ch10\\ArchetypeArena\\": "examples/ch10-team-archetypes/archetype-arena/tests/",
+            "AgenticAi\\Tests\\Ch11\\ConciergeVendor\\": "examples/ch11-a2a-protocol/concierge-vendor/tests/",
+            "AgenticAi\\Tests\\Ch12\\EnterpriseTelemetry\\": "examples/ch12-mcp-protocol/enterprise-telemetry/tests/",
+            "AgenticAi\\Tests\\Ch13\\PersonalAgent\\": "examples/ch13-advanced-agentic/personal-agent/tests/",
+            "AgenticAi\\Tests\\Ch14\\ObservableAgent\\": "examples/ch14-observability-testing-economics/observable-agent/tests/",
+            "AgenticAi\\Tests\\Ch15\\ComplianceProxy\\": "examples/ch15-governance/compliance-proxy/tests/",
+            "AgenticAi\\Tests\\Ch16\\HybridAgent\\": "examples/ch16-future-scalable-evolving/hybrid-agent/tests/",
+            "AgenticAi\\Tests\\Ch17\\AgenticMedicalImagingHelper\\": "examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/tests/"
+        },
+        "exclude-from-classmap": [
+            "examples/ch01-landscape/customer-support/"
+        ]
     },
     "config": {
         "sort-packages": true,
         "optimize-autoloader": true,
-        "audit": {
-            "ignore": {
-                "PKSA-y2cr-5h3j-g3ys": "firebase/php-jwt advisory has no fixed release yet; ch15 uses short-lived local dev tokens only"
-            }
+        "allow-plugins": {
+            "tbachert/spi": true,
+            "php-http/discovery": false
         }
     },
     "minimum-stability": "stable",

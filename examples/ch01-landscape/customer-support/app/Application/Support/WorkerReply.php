@@ -24,7 +24,8 @@ final readonly class WorkerReply
         public array $toolCalls = [],
         public array $actionsTaken = [],
         public ?Approval $approval = null,
-    ) {}
+    ) {
+    }
 
     public function requiresHumanApproval(): bool
     {

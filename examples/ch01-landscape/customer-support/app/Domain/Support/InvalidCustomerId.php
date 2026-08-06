@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Support;
 
-final class InvalidCustomerId extends SupportException
+use InvalidArgumentException;
+
+final class InvalidCustomerId extends InvalidArgumentException implements SupportException
 {
     public static function for(string $value): self
     {

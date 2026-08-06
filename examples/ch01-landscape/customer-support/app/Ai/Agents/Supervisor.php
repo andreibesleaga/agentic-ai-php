@@ -44,7 +44,8 @@ final class Supervisor implements Agent, HasTools
         private readonly BillingAgent $billing,
         private readonly TechnicalAgent $technical,
         private readonly TriageAgent $triage,
-    ) {}
+    ) {
+    }
 
     public function instructions(): string
     {

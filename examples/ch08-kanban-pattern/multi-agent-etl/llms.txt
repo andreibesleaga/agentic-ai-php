@@ -1,0 +1,70 @@
+# multi-agent-etl (PHP)
+
+> A four-agent Kanban ETL pipeline with a Human-in-the-Loop gate: four cards move TODO → DOING → DONE across an ASCII board, a task's output is quoted by the next through `{taskResult:taskN}`, and the audit card parks in AWAITING_VALIDATION with the workflow BLOCKED until a human releases it. Extract the invoice, extract the pricing records, reconcile and normalise, audit, then load.
+
+Chapter 8 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + `neuron-core/neuron-ai` (already a repo-root dependency). KaibanJS has no PHP equivalent, so the port runs on NeuronAI's `Workflow` — typed nodes and events for execution, and its native `interrupt()` / resume primitive for the HITL cycle. The board itself (statuses, columns, cards, interpolation, ASCII render) is hand-written, because NeuronAI has no concept of a task status. Run with `php examples/ch08-kanban-pattern/multi-agent-etl/bin/main.php`.
+
+## Docs
+- [README.md](README.md): what it demonstrates, the KaibanJS → NeuronAI mapping, run/test instructions, simplifications vs the TypeScript version
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture / implementation map
+- [../THEORY.md](../THEORY.md): the chapter idea, how it applies here, and the TypeScript / Python / PHP comparison
+- [.env.example](.env.example): three variables, all optional; the offline default needs none
+
+## Source — the board (hand-written; NeuronAI supplies none of this)
+- [src/Board/TaskStatus.php](src/Board/TaskStatus.php): the five columns — TODO, DOING, AWAITING_VALIDATION, VALIDATED, DONE (KaibanJS' names, verbatim)
+- [src/Board/WorkflowStatus.php](src/Board/WorkflowStatus.php): RUNNING, BLOCKED, FINISHED, ERRORED
+- [src/Board/Board.php](src/Board/Board.php): the immutable board — `getTasksByStatus()`, `results()`, `payload()`, `resume()`
+- [src/Board/TaskCard.php](src/Board/TaskCard.php): one card; `statusAfterWork()` is the single branch the whole HITL cycle turns on
+- [src/Board/TaskResultInterpolator.php](src/Board/TaskResultInterpolator.php): KaibanJS' `{taskResult:taskN}` syntax, kept verbatim; an unresolved id is left in place rather than blanked
+- [src/Board/BoardPresenter.php](src/Board/BoardPresenter.php): the ASCII board (NeuronAI's exporters draw the node graph, not the board)
+- [src/Board/TaskId.php](src/Board/TaskId.php): task1…task4
+
+## Source — the workflow (NeuronAI)
+- [src/Workflow/EtlWorkflow.php](src/Workflow/EtlWorkflow.php): the five-node graph, fixed workflow id, in-memory persistence
+- [src/Workflow/Nodes/](src/Workflow/Nodes/): `ExtractInvoiceNode`, `ExtractPricingNode`, `TransformNode`, `AuditNode`, and `HumanValidationNode` — the gate, where `interrupt()` throws and resume restarts *inside the method*
+- [src/Workflow/Events/](src/Workflow/Events/): the typed edges — `InvoiceExtracted`, `PricingExtracted`, `DataTransformed`, `AuditPrepared`
+- [src/Workflow/CardWorker.php](src/Workflow/CardWorker.php): one card's TODO → DOING → (AWAITING_VALIDATION | DONE) transition, shared by composition rather than inheritance
+- [src/Workflow/BoardState.php](src/Workflow/BoardState.php): the one place the board and NeuronAI's `WorkflowState` meet
+- [src/EtlPipeline.php](src/EtlPipeline.php): run → block → approve → resume, and the ERRORED path
+- [src/PipelineResult.php](src/PipelineResult.php): the final payload plus `exitCode()` — non-zero if the board never FINISHED or the payload is blank
+
+## Source — agents, tools, HITL, provider seam
+- [src/EtlTeam.php](src/EtlTeam.php): the four specialists and their model split (Alpha/Beta on `gpt-4o-mini`, Delta/Gamma on `gpt-4o` — the TypeScript's own `llmConfig` values)
+- [src/Agents/](src/Agents/): `ExtractionAlphaAgent`, `ExtractionBetaAgent`, `TransformDeltaAgent`, `QaGammaAgent`
+- [src/Tasks/EtlTasks.php](src/Tasks/EtlTasks.php): the four task titles, prompts and `expectedOutput` strings, transcribed from the TypeScript
+- [src/Tools/ReadInvoiceTool.php](src/Tools/ReadInvoiceTool.php) + [src/Tools/ReadPricingTool.php](src/Tools/ReadPricingTool.php): NeuronAI `Tool`s over the local fixtures, replacing the TypeScript's HTTP-fetching `PdfSearch` / `Firecrawl`
+- [src/Hitl/ValidationGate.php](src/Hitl/ValidationGate.php): a blocked board seen from outside — `getTasksByStatus()` + `validateTask(id)`, recorded on the interrupt's `ApprovalRequest`
+- [src/Hitl/AutoApprover.php](src/Hitl/AutoApprover.php): the TypeScript's `onWorkflowStatusChange` listener, transcribed — approving inline instead of on a 3-second timer
+- [src/Llm/ProviderFactory.php](src/Llm/ProviderFactory.php): the offline/live switch and the per-task model choice
+- [src/Llm/FixtureProvider.php](src/Llm/FixtureProvider.php) + [src/Llm/FixtureScript.php](src/Llm/FixtureScript.php): the deterministic offline provider — extends NeuronAI's `FakeAIProvider`, answers as a function of the prompt, and drives the framework's real tool loop so offline and live take the same code path
+- [src/Llm/FallbackProvider.php](src/Llm/FallbackProvider.php): arm 3 of the seam — a failed live call degrades to exactly the offline output
+- [src/Console/Output.php](src/Console/Output.php) + [src/Console/StdoutOutput.php](src/Console/StdoutOutput.php): the injected output seam
+- [bin/main.php](bin/main.php): CLI entry — the only file that reads the environment
+- `samples/invoice.txt`, `samples/historical_pricing.csv`: the fixtures (Acme Corp, three line items, grand total 1500.00)
+
+## Tests
+- [tests/Unit/](tests/Unit/): the board and its transitions, the ASCII presenter, `{taskResult:taskN}` interpolation, the fixture script, the provider factory and the fallback arm — no workflow, no framework execution
+- [tests/Integration/](tests/Integration/): the extraction nodes against the real NeuronAI tool loop, the reconciliation arithmetic (grand total == sum of line items), and the full interrupt → approve → resume cycle
+- [tests/E2E/CliTest.php](tests/E2E/CliTest.php): `bin/main.php` at the process boundary with every key unset — exit code, board render, final payload
+- [tests/E2E/LiveSmokeTest.php](tests/E2E/LiveSmokeTest.php): `#[Group('live')]` — one real OpenAI run, excluded by default
+
+Run offline (default, no key): `php examples/ch08-kanban-pattern/multi-agent-etl/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch08` (57 tests, keyless, offline)
+Run live tests: `RUN_LIVE_TESTS=1 OPENAI_API_KEY=sk-... php vendor/bin/phpunit --testsuite ch08 --group live`
+
+## Environment
+All optional; unset is the supported default.
+- `OPENAI_API_KEY` (or `VITE_OPENAI_API_KEY`, the name the TypeScript playground build uses) — set it and every agent calls OpenAI through `FallbackProvider`; unset and the pipeline runs entirely on `FixtureProvider`
+- `OPENAI_MODEL_EXTRACTION` — default `gpt-4o-mini` (Extraction Alpha and Beta)
+- `OPENAI_MODEL_REASONING` — default `gpt-4o` (Transform Delta and QA Gamma)
+- `FIRECRAWL_API_KEY` and `ANTHROPIC_API_KEY` appear in `.env.example` for parity with the TypeScript original's `.env`; no code in this example reads either one
+
+Every example in this repo runs keyless with a deterministic offline fallback; a live call that fails degrades to the same deterministic output rather than crashing the board.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch08-kanban-pattern/multi-agent-etl` (Node + tsx + **KaibanJS** 0.23.1 + `@kaibanjs/tools`). Same four agents, same four task titles, prompts and `expectedOutput` strings, same model split, same `{taskResult:taskN}` wiring, same non-zero exit on an empty payload. Two sentences in the prompts differ, both because the data source moved from an HTTP fetch to a local fixture.
+
+Sibling port: Python replica at `agentic-ai-python/examples/ch08-kanban-pattern/multi-agent-etl`, which has no framework available either and re-implements the kanban engine from scratch in `src/kanban.py`. This is the largest three-way divergence in the repository — three different orchestration answers around one identical board.
+
+## Note
+The offline provider demonstrates **board mechanics, not extraction quality**. `FixtureProvider` parses the fixtures deterministically so the reconciliation check is real arithmetic rather than a canned string, but nothing about it says how well a model would read a genuine invoice. The book's own framing says the same thing.

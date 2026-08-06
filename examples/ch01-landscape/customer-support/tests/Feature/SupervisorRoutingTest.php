@@ -44,7 +44,7 @@ final class SupervisorRoutingTest extends TestCase
     {
         // The container binds the pure KeywordRouter while no key is set, which
         // is the point; the live arm is constructed explicitly here.
-        return new SupervisorRouter($this->app->make(Supervisor::class), new KeywordRouter);
+        return new SupervisorRouter($this->app->make(Supervisor::class), new KeywordRouter());
     }
 
     #[Test]
@@ -112,7 +112,7 @@ final class SupervisorRoutingTest extends TestCase
         $ticket = Ticket::from('CLT-001', 'my laptop screen is cracked');
 
         $live = $this->liveRouter()->route($ticket);
-        $offline = (new KeywordRouter)->route($ticket);
+        $offline = (new KeywordRouter())->route($ticket);
 
         self::assertSame($offline->domain, $live->domain);
         self::assertSame($offline->confidence, $live->confidence);

@@ -20,7 +20,7 @@ final class BoardTest extends TestCase
 {
     private function board(): Board
     {
-        return Board::of(
+        return Board::fromCards(
             new TaskCard(TaskId::TASK1, 'PDF Invoice Extraction'),
             new TaskCard(TaskId::TASK2, 'XLS Procurement Record Extraction'),
             new TaskCard(TaskId::TASK3, 'Data Normalization and Reconciliation'),
@@ -91,7 +91,7 @@ final class BoardTest extends TestCase
 
     public function testAskingForACardThatIsNotOnTheBoardIsAnError(): void
     {
-        $board = Board::of(new TaskCard(TaskId::TASK1, 'PDF Invoice Extraction'));
+        $board = Board::fromCards(new TaskCard(TaskId::TASK1, 'PDF Invoice Extraction'));
 
         $this->expectException(EtlException::class);
         $board->card(TaskId::TASK4);

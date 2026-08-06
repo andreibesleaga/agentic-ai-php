@@ -4,8 +4,8 @@ Chapter 1 — The Agentic AI Landscape. PHP replica of
 [`ch01-landscape/eco-pharma-redesigner`](https://github.com/andreibesleaga/agentic-ai-architectures/tree/main/examples/ch01-landscape/eco-pharma-redesigner)
 in the [TypeScript original](https://github.com/andreibesleaga/agentic-ai-architectures).
 
-Stack: **PHP 8.3** + **Guzzle** + a **vendored ~70-line `GeminiClient`**, with hand-written
-validators in place of zod. No new Composer dependencies.
+Stack: **PHP 8.3** + [**`google-gemini-php/client`**](https://github.com/google-gemini-php/client),
+with hand-written validators in place of zod.
 
 ## What it demonstrates
 
@@ -46,7 +46,7 @@ src/
 ├── VisionOutput.php  # the contracts — port of schemas.ts (camelCase on the wire)
 ├── EsgOutput.php · Proposal.php · FinalReport.php · RejectedProposal.php · ApprovedRedesign.php
 ├── DotEnv.php        # minimal .env reader (the TS `import 'dotenv/config'`)
-└── Gemini/           # the vendored micro-client — see below
+└── Gemini/           # the LLM seam and its three implementations — see below
 fixtures/
 ├── blister_pack.png  # 1.2 kB packaging photo, sent as the inline image part
 └── analysis.json     # the canned three-stage analysis replayed offline
@@ -54,26 +54,38 @@ bin/main.php          # CLI entry point; the only place that reads the environme
 tests/                # Unit/ · Integration/ · E2E/
 ```
 
-## The vendored `GeminiClient`
+## The model seam
 
-`src/Gemini/` is a self-contained ~70-line client for one `:generateContent` call — a text part, an
-optional inline base64 image part, and JSON-constrained output. Three implementations sit behind one
-`StructuredModel` interface:
+`src/Gemini/` holds one `StructuredModel` interface and three implementations of it:
 
 | Implementation | Used when |
 | -------------- | --------- |
-| `GeminiClient` | a key is set — real HTTPS through an **injected** Guzzle client |
+| `GeminiModel` | a key is set — the real call, through `google-gemini-php/client` |
 | `CannedModel` | no key — replays `fixtures/analysis.json`, keyed by the requested schema |
 | `SafeModel` | a key is set, wrapping the real client: any throw degrades to `CannedModel` |
 
-**Why vendor at all?** There is no *official Google* PHP SDK, but maintained community clients do
-exist — [`google-gemini-php/client`](https://github.com/google-gemini-php/client) and
-[`gemini-api-php/client`](https://github.com/gemini-api-php/client), both listed in
-[`awesome-ai-php`](https://github.com/andreibesleaga/awesome-ai-php). This repo vendors anyway,
-deliberately: 70 readable lines show the whole request/response contract — including what an inline
-image part actually looks like on the wire — the example gains no new dependency, and it mirrors
-Chapter 7's vendored buffer. Reach for a community client in production; vendor when the wire
-protocol *is* the lesson.
+**Which client?** There is **no official Google PHP SDK**, but a maintained *community* client does
+exist, so this example uses it: [`google-gemini-php/client`](https://github.com/google-gemini-php/client)
+(alternatives such as [`gemini-api-php/client`](https://github.com/gemini-api-php/client) are listed
+in [`awesome-ai-php`](https://github.com/andreibesleaga/awesome-ai-php)). It ships exactly the pieces
+this example needs — `Data\Blob` for the inline base64 image, `Data\Schema` + `responseSchema` for
+JSON-constrained output, and a `Testing\ClientFake` for the tests — and pulls in **no** package this
+repo did not already have.
+
+`GeminiModel` is therefore an adapter, not a client: it maps a `GenerateRequest` onto
+`generativeModel()->withGenerationConfig()->generateContent()` and narrows the hydrated response back
+to a decoded JSON object. That is ~40 lines instead of the ~70-line vendored micro-client this
+example used to carry, and retries, error mapping and enum hydration are now the library's problem.
+
+Two things the library's behaviour forces on the seam, both pinned by tests:
+
+- **Arm 3 catches `\Throwable`, not `\Exception`.** The response hydrator maps `finishReason` onto a
+  *closed* backed enum, so a value Google ships after the library's last release arrives as a
+  `ValueError` — an `\Error`. `catch (\Exception)` would let it kill the run
+  (`GeminiTransportTest::testAnUnknownFinishReasonRaisesAnErrorNotAnException`).
+- **The response is read through `parts()`, not `text()`.** `GenerateContentResponse::text()` is a
+  quick accessor that raises for any candidate that is not exactly one text part, and long JSON does
+  arrive split across parts (`GeminiModelTest::testItConcatenatesMultipleTextParts`).
 
 The seam returns a decoded array rather than a typed DTO on purpose: transport produces JSON, and
 `SchemaParser` is what turns JSON into a contract. Keeping those two jobs apart is why the offline
@@ -115,16 +127,22 @@ php vendor/bin/phpunit --testsuite ch01                    # keyless, no network
 RUN_LIVE_TESTS=1 GOOGLE_API_KEY=... php vendor/bin/phpunit --group live
 ```
 
-62 offline tests for this example: 37 unit, 23 integration, 2 end-to-end at the process boundary,
+70 offline tests for this example: 37 unit, 31 integration, 2 end-to-end at the process boundary,
 plus the live smoke test (excluded by default). `tests/Unit/PipelineTest.php` carries the
 translations of the two TypeScript cases (*ESGAgent generates proposals based on context*,
 *AuditorAgent successfully rejects invalid materials*) plus prompt-fidelity and end-to-end coverage.
+The integration tier drives the adapter two ways: `GeminiModelTest` through the library's own
+`Testing\ClientFake` (what the adapter *asks for*), `GeminiTransportTest` through the library's real
+transporter over a Guzzle `MockHandler` (what goes *on the wire*, and what a response the library
+cannot hydrate does to the seam).
 
 ## Simplifications vs the TypeScript version
 
-- **No SDK.** The Vercel AI SDK (`ai` + `@ai-sdk/google`) has no PHP equivalent, so structured
-  generation goes through a vendored client posting to `:generateContent` directly. Same model
-  (`gemini-2.5-flash-lite`), same prompts, same output JSON — one less abstraction layer.
+- **No provider-agnostic SDK.** The Vercel AI SDK (`ai` + `@ai-sdk/google`) has no PHP equivalent,
+  and there is no official Google PHP SDK either — so structured generation goes through the
+  maintained community client `google-gemini-php/client`, calling `:generateContent` directly rather
+  than through a provider-abstraction layer. Same model (`gemini-2.5-flash-lite`), same prompts, same
+  output JSON — one less abstraction layer.
 - **Validation.** Hand-written validators replace zod, per the plan's "manual validator per schema"
   choice. Field names stay camelCase on the wire so the printed report is byte-comparable with the
   TypeScript one. `sustainabilityScore` is a `float` because zod's `z.number()` is not integer-only;
@@ -159,8 +177,10 @@ How this would change at scale — deliberately *not* built here:
   failure on hop 3 discards hops 1 and 2. Production wants each hop's output persisted before the
   next begins (Chapter 4's checkpoint), and ideally a queue between stages so a retry replays one hop
   rather than the whole run.
-- **Transport.** The vendored client has no retry, no backoff and no rate-limit handling. A real
-  deployment retries `429`/`5xx` with jittered exponential backoff and honours `retry-after`.
+- **Transport.** `google-gemini-php/client` maps errors but does not retry: there is no backoff and
+  no rate-limit handling here. A real deployment retries `429`/`5xx` with jittered exponential
+  backoff and honours `retry-after` — in this stack, by wrapping the injected PSR-18 client rather
+  than by patching the adapter.
 - **Validation vs. repair.** A schema violation here throws. At scale you usually want one repair
   turn — feed the validation error back to the model and re-ask — before failing the run. Chapter 3's
   sampler shows that "typed error back to the model" loop.

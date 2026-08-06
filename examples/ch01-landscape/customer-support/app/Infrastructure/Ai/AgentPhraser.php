@@ -26,7 +26,8 @@ final readonly class AgentPhraser implements Phraser
         private TechnicalAgent $technical,
         private TriageAgent $triage,
         private ?string $model = null,
-    ) {}
+    ) {
+    }
 
     public function phrase(SupportDomain $domain, string $facts): ?string
     {

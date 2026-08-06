@@ -8,10 +8,13 @@
          failOnWarning="true"
          failOnDeprecation="false">
     <testsuites>
+        <!-- customer-support is deliberately absent: it is the one nested
+             Laravel app with its own composer.json/vendor/, and its suite runs
+             through `php artisan test` in its own directory (CI has a dedicated
+             job). Loading its tests here would need the nested autoloader. -->
         <testsuite name="ch01">
             <directory>examples/ch01-landscape/eco-pharma-redesigner/tests</directory>
             <directory>examples/ch01-landscape/enterprise-risk-auditor/tests</directory>
-            <directory>examples/ch01-landscape/customer-support/tests</directory>
         </testsuite>
         <testsuite name="ch02">
             <directory>examples/ch02-environment/agent-console/tests</directory>

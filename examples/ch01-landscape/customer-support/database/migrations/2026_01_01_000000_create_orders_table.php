@@ -11,8 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * SKU and product name its SQL JOIN used to add, because no worker in this port
  * ever needs a product nobody bought.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::create('orders', function (Blueprint $table): void {

@@ -38,7 +38,8 @@ final readonly class TechnicalWorker implements Worker
     public function __construct(
         private OrderRepository $orders,
         private Phraser $phraser,
-    ) {}
+    ) {
+    }
 
     public function domain(): SupportDomain
     {
@@ -123,7 +124,25 @@ final readonly class TechnicalWorker implements Worker
             $slot,
         );
 
-        $facts = sprintf(
+        return new WorkerReply(
+            agentName: self::NAME,
+            text: $this->phraser->phrase($this->domain(), $this->facts($ticket, $device, $action, $slot)) ?? $template,
+            toolCalls: $calls,
+            actionsTaken: [
+                sprintf('Identified device: %s', $device->sku),
+                sprintf('Diagnosed: %s', $action),
+                sprintf('Offered slot %s', $slot),
+            ],
+        );
+    }
+
+    /**
+     * Everything the application already worked out, handed to the model so it
+     * has prose to write and no decision to make.
+     */
+    private function facts(Ticket $ticket, Order $device, string $action, string $slot): string
+    {
+        return sprintf(
             "Customer message: \"%s\"\nDevice: %s (%s), order #%d.\nRecommended action: %s. Earliest technician slot: %s.",
             $ticket->message,
             $device->productName,
@@ -131,17 +150,6 @@ final readonly class TechnicalWorker implements Worker
             $device->id,
             $action,
             $slot,
-        );
-
-        return new WorkerReply(
-            agentName: self::NAME,
-            text: $this->phraser->phrase($this->domain(), $facts) ?? $template,
-            toolCalls: $calls,
-            actionsTaken: [
-                sprintf('Identified device: %s', $device->sku),
-                sprintf('Diagnosed: %s', $action),
-                sprintf('Offered slot %s', $slot),
-            ],
         );
     }
 }

@@ -16,7 +16,8 @@ final readonly class Ticket
     public function __construct(
         public CustomerId $customerId,
         public string $message,
-    ) {}
+    ) {
+    }
 
     public static function from(string $customerId, string $message): self
     {

@@ -29,7 +29,7 @@ final class ApprovalFlowTest extends TestCase
         parent::setUp();
 
         $this->seed();
-        $this->app->instance(ClockInterface::class, new FixedClock);
+        $this->app->instance(ClockInterface::class, new FixedClock());
     }
 
     #[Test]

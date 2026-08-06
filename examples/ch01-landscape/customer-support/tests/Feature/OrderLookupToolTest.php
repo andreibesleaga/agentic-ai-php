@@ -6,7 +6,7 @@ namespace Tests\Feature;
 
 use App\Ai\Tools\OrderLookupTool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\JsonSchema\JsonSchema;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Laravel\Ai\Tools\Request;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -76,7 +76,9 @@ final class OrderLookupToolTest extends TestCase
     #[Test]
     public function it_declares_a_required_client_id_to_the_model(): void
     {
-        $schema = $this->tool->schema(new JsonSchema);
+        // The factory laravel/ai itself hands to `schema()` — see the
+        // `MapsTools` concern in each gateway.
+        $schema = $this->tool->schema(new JsonSchemaTypeFactory());
 
         self::assertArrayHasKey('client_id', $schema);
         self::assertSame(OrderLookupTool::NAME, $this->tool->name());

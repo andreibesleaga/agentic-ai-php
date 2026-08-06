@@ -15,7 +15,8 @@ final readonly class RefundEligibility
         public int $refundCents,
         public string $reason,
         public string $productName,
-    ) {}
+    ) {
+    }
 
     public function formattedRefund(): string
     {

@@ -1,0 +1,82 @@
+# AgenticMedicalImagingHelper (PHP)
+
+> A clean-architecture medical-imaging pipeline in PHP 8.3: fan out over every image in a study, fan back in to one report per series, then compare series over time. The interesting part is not the drafting — it is the disclaimer that cannot be dropped, the uncertainty the type system can express, the failure that stays visible as data, and the cost that stays bounded.
+
+Chapter 17 (Ethics, Alignment, Sustainability) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3, NeuronAI `Workflow` + `Events\ParallelEvent` for the graph, `google-gemini-php/client` for vision, GD for image preparation. Run with `php examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/bin/main.php`.
+
+⚠️ Educational software. NOT a medical device, NOT a substitute for professional diagnosis or treatment. Synthetic images only.
+
+## Docs
+- [README.md](README.md): what it demonstrates, the graph adapter's three-language comparison, run/test instructions, simplifications vs the TypeScript version
+- [docs/PRODUCT.md](docs/PRODUCT.md): requirements (including the twelve non-functional ones that *are* the point), architecture, implementation map, threat model
+- [../THEORY.md](../THEORY.md): the chapter idea, the pattern, and the TypeScript / Python / PHP comparison table
+- [.env.example](.env.example): every environment variable, with the offline default called out
+- [fixtures/README.md](fixtures/README.md): the committed input tree
+
+## Domain (pure — no framework, no I/O, no clock, no $_ENV)
+- [src/Domain/Disclaimer.php](src/Domain/Disclaimer.php): the safety notice; byte-identical to the TypeScript and Python ports
+- [src/Domain/ImageAnalysis.php](src/Domain/ImageAnalysis.php): one image analysed, or one image whose analysis failed — both are this value object
+- [src/Domain/SeriesSummary.php](src/Domain/SeriesSummary.php): the fan-in result, one per series
+- [src/Domain/TemporalAnalysis.php](src/Domain/TemporalAnalysis.php): the cross-series comparison; `singleSeries()` is the honest answer when there is nothing to compare
+- [src/Domain/Series.php](src/Domain/Series.php): a discovered folder — id, images, optional context note
+- [src/Domain/ClinicalContext.php](src/Domain/ClinicalContext.php): the 2000-character truncation rule, as domain knowledge
+- [src/Domain/PipelineState.php](src/Domain/PipelineState.php): the immutable accumulator the whole pipeline threads through
+- [src/Domain/ProgressionStatus.php](src/Domain/ProgressionStatus.php): Improving / Stable / Worsening / Inconclusive / SingleSeries
+- [src/Domain/Fairness/FairnessRules.php](src/Domain/Fairness/FairnessRules.php): the allocative-harm probe (§17.2.2) as a pure domain service
+- [src/Domain/Fairness/FairnessAssessment.php](src/Domain/Fairness/FairnessAssessment.php): keeps "a demographic token appeared" and "a token justified a diagnosis" apart
+- [src/Domain/Port/GeminiClient.php](src/Domain/Port/GeminiClient.php): the three model-backed operations, none of which raises
+- [src/Domain/Port/ClinicalContextReader.php](src/Domain/Port/ClinicalContextReader.php): reading a context note, as a seam
+- [src/Domain/Exception/MedicalImagingError.php](src/Domain/Exception/MedicalImagingError.php): the marker interface behind the three named failures
+
+## Application
+- [src/Application/AnalyzeImage.php](src/Application/AnalyzeImage.php): the unit the graph fans out over
+- [src/Application/AggregateSeries.php](src/Application/AggregateSeries.php): the fan-in half — group by series, attach context, synthesise
+- [src/Application/AnalyzeEvolution.php](src/Application/AnalyzeEvolution.php): compare every series summary
+
+## Infrastructure
+- [src/Infrastructure/Gemini/PromptLibrary.php](src/Infrastructure/Gemini/PromptLibrary.php): the three prompts, byte-identical across all three ports
+- [src/Infrastructure/Gemini/OfflineVisionModel.php](src/Infrastructure/Gemini/OfflineVisionModel.php): the canned keyless text — no modality, no diagnosis, no confidence, and it says so in every section
+- [src/Infrastructure/Gemini/GeminiVisionModel.php](src/Infrastructure/Gemini/GeminiVisionModel.php): the live transport, with Google Search grounding
+- [src/Infrastructure/Gemini/SafeVisionModel.php](src/Infrastructure/Gemini/SafeVisionModel.php): the offline-fallback invariant, as one object
+- [src/Infrastructure/Gemini/VisionModelFactory.php](src/Infrastructure/Gemini/VisionModelFactory.php): the one line that decides live or offline
+- [src/Infrastructure/Gemini/GeminiAnalysisClient.php](src/Infrastructure/Gemini/GeminiAnalysisClient.php): the use-case seam; a failure becomes reviewable data, never an exception
+- [src/Infrastructure/Gemini/ImagePreparer.php](src/Infrastructure/Gemini/ImagePreparer.php): GD downscale into a 1024 box, never enlarging
+- [src/Infrastructure/Gemini/ResponseParser.php](src/Infrastructure/Gemini/ResponseParser.php): four deliberately lightweight extractors
+- [src/Infrastructure/FileScanner.php](src/Infrastructure/FileScanner.php): the input tree, sorted at every level, with path-traversal protection
+- [src/Infrastructure/ReportWriter.php](src/Infrastructure/ReportWriter.php): per-image JSON, per-series Markdown, the combined report
+- [src/Infrastructure/MarkdownReports.php](src/Infrastructure/MarkdownReports.php): the two report templates, byte-identical across all three ports
+
+## The graph adapter (the one place the three ports differ)
+- [src/Workflow/MedicalImagingAgent.php](src/Workflow/MedicalImagingAgent.php): seed the state, run the workflow, read the state back
+- [src/Workflow/Events/ImageFanOut.php](src/Workflow/Events/ImageFanOut.php): a NeuronAI `ParallelEvent` — the fan-out and the fan-in in one object
+- [src/Workflow/Nodes/](src/Workflow/Nodes/): fork, per-image branch, join, temporal comparison
+- [src/Workflow/GraphTopology.php](src/Workflow/GraphTopology.php): the nodes and edges as data, asserted against the real wiring
+- [src/Workflow/PipelineStateBag.php](src/Workflow/PipelineStateBag.php): the only translator between NeuronAI's state bag and the domain
+
+## CLI
+- [bin/main.php](bin/main.php): launcher — autoload, `.env`, exit with the command's code
+- [src/Cli/Application.php](src/Cli/Application.php): the composition root
+- [src/Cli/RunAnalyze.php](src/Cli/RunAnalyze.php): the `analyze` command; returns an exit code, never calls `exit`
+- [src/Cli/DemoRunner.php](src/Cli/DemoRunner.php): the zero-argument demo — offline **even when a key is set**
+
+## Tests
+- [tests/Unit/](tests/Unit/): the disclaimer contract, the fairness probe, the prompts, the parsers, the value objects, the use cases
+- [tests/Integration/](tests/Integration/): scanner and writer against temp trees; the Gemini adapter against `Gemini\Testing\ClientFake`; the offline-fallback arm; the NeuronAI graph
+- [tests/E2E/](tests/E2E/): the whole command, the real process boundary, the fairness regression, the committed fixture tree
+- [tests/Architecture/LayeringTest.php](tests/Architecture/LayeringTest.php): dependencies point inward only — asserted, not described
+- [tests/E2E/LiveSmokeTest.php](tests/E2E/LiveSmokeTest.php): `@group live`, one real Gemini run, excluded by default
+
+Run offline (default, no key): `php examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch17` (304 tests, keyless, no network)
+Run live tests: `RUN_LIVE_TESTS=1 GOOGLE_API_KEY=... php vendor/bin/phpunit --group live`
+
+## Environment
+- `GOOGLE_API_KEY` — flips the pipeline live (offline default: the canned model). Wins over `GEMINI_API_KEY`.
+- `GEMINI_API_KEY` — the alternative name Google's own clients read
+- `GEMINI_MODEL` — overrides the model id (default `gemini-2.5-pro`)
+- `RUN_LIVE_TESTS` — opt-in for the `@group live` smoke test
+
+Every example in this repository runs keyless with a deterministic offline fallback; a live call that fails degrades to the same deterministic output rather than crashing.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/` (Node + LangGraph.js + `@google/generative-ai` + sharp + Jest). Same layering, same prompts, same report templates, same exit codes — except `1` for "no API key", which this port drops in favour of a full offline run. The graph adapter is the deliberate divergence: LangGraph.js's `Promise.all` node becomes a NeuronAI `ParallelEvent` fork/join, executed sequentially.

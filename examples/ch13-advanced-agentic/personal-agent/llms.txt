@@ -1,0 +1,45 @@
+# Local Multi-Modal Personal Agent (PHP)
+
+> The simplest agent that exhibits every Chapter 13 primitive at once: a local CLI agent with its own sandboxed filesystem MCP server, Anthropic vision + tool use, a DM-pairing gate, per-run token/iteration/wall-clock budgets and OTel-shaped spans. The security boundary is forty lines of `Sandbox::resolve()` that every tool call passes through before a file is opened.
+
+Chapter 13 (§13.10) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official PHP MCP SDK `mcp/sdk` 0.7.0 (pinned) for the server and its stdio client, and the official `anthropic-ai/sdk` 0.40 for the model. Run with `php examples/ch13-advanced-agentic/personal-agent/bin/main.php`.
+
+## Docs
+- [README.md](README.md): the sandbox rules and the escapes they refuse, the module layout, the §13.10.1 acceptance criteria, simplifications vs the TypeScript version, production notes
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture / risks
+- [../THEORY.md](../THEORY.md): the chapter idea, the pattern, and the TypeScript / Python / PHP comparison
+- [.env.example](.env.example): every variable optional; none required
+
+## Source
+- [src/Sandbox.php](src/Sandbox.php): the containment rule — anchor, lexical `..` collapse, `realpath()` on the longest existing ancestor, then a separator-aware prefix check. The lexical step is what closes `missing-dir/../../etc/passwd`; the `realpath()` step is what catches a symlink pointing out
+- [src/FsCapabilities.php](src/FsCapabilities.php): the three `#[McpTool]` methods — `read_text_file`, `list_directory`, `write_text_file`, each `#[Schema(minLength: 1)] string $path`, each refusing via `ToolCallException` so the model reads the refusal in-band
+- [src/FsServerFactory.php](src/FsServerFactory.php) + [src/fs-server.php](src/fs-server.php): `Server::builder()` with a PSR-11 container and attribute discovery; the stdio bootstrap takes the workspace root as `argv[1]`
+- [src/McpFsClient.php](src/McpFsClient.php): the official SDK `Client` spawning `PHP_BINARY src/fs-server.php` with a six-variable environment allowlist — a filesystem server never sees an API key
+- [src/Orchestrator.php](src/Orchestrator.php): the §13.10.4 state machine — pairing gate, then the budgeted tool-use loop, every transition inside a span
+- [src/PairingGate.php](src/PairingGate.php) + [src/PairingManager.php](src/PairingManager.php) + [src/PairCli.php](src/PairCli.php): the allowlist, reloaded on every message; `pairing.json` is byte-compatible with the TypeScript and Python ports
+- [src/Budget.php](src/Budget.php) + [src/RunConfig.php](src/RunConfig.php): the three caps, and the fixed half of every call — the §13.10 system prompt and the one tool definition, verbatim from the original
+- [src/Telemetry.php](src/Telemetry.php): OTel-shaped JSON spans on STDERR; Chapter 14 swaps the class and no call site moves
+- [src/Llm/](src/Llm/): the three-armed seam — `OfflineLlmClient` (scripted two-turn trace), `SdkLlmClient` (official Anthropic SDK), `SafeLlmClient` (the first with the second as a net), plus the request/response mappers
+- [src/CliChannel.php](src/CliChannel.php) + [src/AgentRuntime.php](src/AgentRuntime.php): the one channel adapter and the composition root
+- [bin/main.php](bin/main.php), [bin/pair.php](bin/pair.php): the entry point and the operator CLI
+
+## Tests
+- [tests/Unit/](tests/Unit/): the containment rule case by case (traversal, absolute, symlink out, symlink through, prefix-sharing sibling, not-yet-existing paths); the budget against a fake clock; the pairing allowlist; the scripted offline trace literal by literal; the §13.10.1 (a)–(e) orchestrator criteria
+- [tests/Integration/](tests/Integration/): the real MCP server in-process over `InMemoryTransport` — schema shapes derived from the PHP signatures, the three happy paths, every escape refused in-band, the `-32602` schema rejection, diagnostics never on the JSON-RPC stream; and the Anthropic wire format over a Guzzle `MockHandler`, including the base64 image block and the `TypeError` fallback arm
+- [tests/E2E/](tests/E2E/): the SDK client `proc_open`-ing a real `src/fs-server.php` (the sandbox holds across the process boundary); `bin/main.php` and `bin/pair.php` as processes, keyless, exit codes asserted; a `live` smoke test behind a real key
+
+## Optional
+- [agent-home/](agent-home/): the shipped sandbox-root fixture (default `AGENT_HOME`)
+- [pairing.json](pairing.json): the allowlist; the local CLI sender is approved out of the box
+
+Run: `echo "what's in notes.md?" | php examples/ch13-advanced-agentic/personal-agent/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch13` (198 tests, keyless, offline). Live: `ANTHROPIC_API_KEY=… php vendor/bin/phpunit --group live --testsuite ch13`.
+
+## Environment
+All optional. `ANTHROPIC_API_KEY` turns the scripted trace into real vision + tool-use calls; `ANTHROPIC_MODEL` overrides `claude-haiku-4-5`; `AGENT_HOME` moves the sandbox root; `PAIRING_FILE` moves the allowlist; `BUDGET_MAX_TOKENS` / `BUDGET_MAX_ITERATIONS` / `BUDGET_MAX_WALLCLOCK_MS` override the 50000 / 6 / 30000 defaults. The spawned filesystem server receives none of them — only `HOME`, `LOGNAME`, `PATH`, `SHELL`, `TERM`, `USER`, plus its sandbox root as a positional argument.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch13-advanced-agentic/personal-agent` (Bun + `@anthropic-ai/sdk` + `@modelcontextprotocol/sdk` + grammY). Same system prompt, same tool schema, same `max_tokens`, same budget defaults, same failure-reason set, same offline transcript strings.
+
+## Note
+Two deliberate differences a porter should know before reading the code. **Telegram is dropped**: the original ships a grammY adapter and the Python port keeps one behind an optional extra; this port is CLI-only, and the `Channel::Telegram` enum case survives solely because it is half of every key in the shared `pairing.json`. And **the filesystem server is ours**: the TypeScript `fs-mcp.ts` is only a client that spawns `@modelcontextprotocol/server-filesystem`, so the sandbox rule the chapter teaches lives in someone else's package; here it is `src/Sandbox.php` and it is unit-tested. Per the port plan the server publishes three tools where Python publishes two, but the orchestrator still offers the model exactly one — `read_text_file` — matching the original's read-only system prompt.

@@ -39,10 +39,10 @@ final readonly class EtlWorkflowFactory
         $auditTask = EtlTasks::validationAndLoad();
 
         return [
-            new ExtractInvoiceNode(EtlTasks::pdfExtraction(), $this->team->extractionAlpha()),
-            new ExtractPricingNode(EtlTasks::xlsExtraction(), $this->team->extractionBeta()),
-            new TransformNode(EtlTasks::transformation(), $this->team->transformDelta()),
-            new AuditNode($auditTask, $this->team->qaGamma()),
+            new ExtractInvoiceNode(new CardWorker(EtlTasks::pdfExtraction(), $this->team->extractionAlpha())),
+            new ExtractPricingNode(new CardWorker(EtlTasks::xlsExtraction(), $this->team->extractionBeta())),
+            new TransformNode(new CardWorker(EtlTasks::transformation(), $this->team->transformDelta())),
+            new AuditNode(new CardWorker($auditTask, $this->team->qaGamma())),
             new HumanValidationNode($auditTask),
         ];
     }

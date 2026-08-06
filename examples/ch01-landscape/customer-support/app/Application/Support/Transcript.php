@@ -25,7 +25,8 @@ final readonly class Transcript
         public RoutingDecision $decision,
         public WorkerReply $reply,
         public ?int $approvalId = null,
-    ) {}
+    ) {
+    }
 
     public function handoff(): string
     {

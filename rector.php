@@ -25,8 +25,11 @@ return RectorConfig::configure()
     ])
     ->withSkip([
         __DIR__ . '/vendor',
-        // The nested Laravel app has its own conventions and skeleton files.
-        __DIR__ . '/examples/ch01-landscape/customer-support/app',
+        // The nested Laravel app has its own conventions, skeleton files and its
+        // own vendor/ tree. Skipping the WHOLE directory, not just app/: leaving
+        // its vendor/ in scope pulled thousands of third-party files (the AWS
+        // SDK alone) into the run and drowned any real drift signal.
+        __DIR__ . '/examples/ch01-landscape/customer-support',
         // Chapter 7 vendors a byte-identical copy of Chapter 6's buffer. Rector
         // must not "improve" one copy and silently break that equality.
         __DIR__ . '/examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/src/ExperienceBuffer.php',

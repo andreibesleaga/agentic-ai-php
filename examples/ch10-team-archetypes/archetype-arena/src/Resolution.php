@@ -8,7 +8,7 @@ namespace AgenticAi\Ch10\ArchetypeArena;
  * A resolved ticket plus which worker/role produced it (for the trace and
  * assertions). Mirrors TS `Resolution` (archetype.ts): `TicketResolution & {handledBy}`.
  *
- * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+ * @SuppressWarnings("PHPMD.ExcessiveParameterList")
  *   These 5 fields are `TicketResolution`'s 4 fields plus `handledBy` -- a
  *   flat, 1:1 mirror of the TS `Resolution` type. Nesting `TicketResolution`
  *   as a sub-object instead of inlining its fields would invent structure

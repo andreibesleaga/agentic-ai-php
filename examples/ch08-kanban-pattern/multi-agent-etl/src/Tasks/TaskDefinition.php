@@ -15,6 +15,12 @@ use AgenticAi\Ch08\MultiAgentEtl\Board\TaskId;
  * output — and lives with the code. Splitting them keeps the serialized workflow
  * state small and keeps the prompts (which the book prints verbatim) in one
  * readable place.
+ *
+ * @SuppressWarnings("PHPMD.ExcessiveParameterList")
+ *
+ * The parameter limit exists to push behavioural methods towards a DTO. This
+ * class *is* that DTO: every parameter is one of its fields, promoted, and
+ * bundling them into a further object would only add a layer to unwrap.
  */
 final readonly class TaskDefinition
 {
@@ -23,11 +29,23 @@ final readonly class TaskDefinition
         public string $title,
         public string $description,
         public string $expectedOutput,
+        /**
+         * KaibanJS' `externalValidationRequired`, kept under the original name.
+         *
+         * Only task 4 sets it. When it is true the card parks in
+         * AWAITING_VALIDATION once its agent has run, instead of going straight
+         * to DONE — which is what makes the board block and wait for a human.
+         */
+        public bool $externalValidationRequired = false,
     ) {
     }
 
     public function toCard(): TaskCard
     {
-        return new TaskCard(id: $this->id, title: $this->title);
+        return new TaskCard(
+            id: $this->id,
+            title: $this->title,
+            externalValidationRequired: $this->externalValidationRequired,
+        );
     }
 }

@@ -7,8 +7,10 @@ namespace App\Console\Commands;
 use App\Application\Support\HandleSupportMessage;
 use App\Domain\Support\InvalidCustomerId;
 use App\Domain\Support\Ticket;
-use App\Providers\SupportServiceProvider;
+use App\Infrastructure\Ai\RuntimeMode;
+use App\Infrastructure\Eloquent\SqliteStore;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Config;
 
 /**
  * The entry point — the supervisor pattern as one artisan command.
@@ -29,8 +31,10 @@ final class HandleSupportMessageCommand extends Command
 
     protected $description = 'Route one customer message through the supervisor and print the transcript';
 
-    public function handle(HandleSupportMessage $handle, SupportServiceProvider $providers): int
+    public function handle(HandleSupportMessage $handle, RuntimeMode $mode, SqliteStore $store): int
     {
+        $store->ensureReady();
+
         try {
             $ticket = Ticket::from($this->clientId(), $this->message());
         } catch (InvalidCustomerId $e) {
@@ -39,7 +43,7 @@ final class HandleSupportMessageCommand extends Command
             return self::INVALID;
         }
 
-        $this->line('mode: '.$this->mode($providers));
+        $this->line('mode: '.$mode->describe());
         $this->newLine();
 
         foreach ($handle($ticket)->lines() as $line) {
@@ -47,15 +51,6 @@ final class HandleSupportMessageCommand extends Command
         }
 
         return self::SUCCESS;
-    }
-
-    private function mode(SupportServiceProvider $providers): string
-    {
-        if (! $providers->hasProviderKey()) {
-            return 'offline (keyword router, templated replies)';
-        }
-
-        return sprintf('live -> %s (%s)', config('ai.default'), config('support.model') ?? 'provider default');
     }
 
     private function clientId(): string
@@ -66,7 +61,7 @@ final class HandleSupportMessageCommand extends Command
             return $option;
         }
 
-        return (string) config('support.default_client_id');
+        return Config::string('support.default_client_id');
     }
 
     /**
@@ -80,7 +75,7 @@ final class HandleSupportMessageCommand extends Command
 
         return $joined !== ''
             ? $joined
-            : ($this->pipedMessage() ?? (string) config('support.default_message'));
+            : ($this->pipedMessage() ?? Config::string('support.default_message'));
     }
 
     /**

@@ -8,6 +8,7 @@ use AgenticAi\Ch14\ObservableAgent\AgentFactory;
 use AgenticAi\Ch14\ObservableAgent\FixedClock;
 use AgenticAi\Ch14\ObservableAgent\Loop\OfflineAgentClient;
 use AgenticAi\Ch14\ObservableAgent\Loop\Result;
+use AgenticAi\Ch14\ObservableAgent\Tracing\ConsoleSpanExporter;
 use AgenticAi\Ch14\ObservableAgent\Tracing\Tracer;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -73,9 +74,9 @@ final class OfflineLaneTest extends TestCase
         putenv('OPENROUTER_API_KEY');
 
         try {
-            $clock = new FixedClock(0.0, 1.0);
+            $clock = new FixedClock(stepMs: 1.0);
 
-            return (new AgentFactory())->make(new Tracer($clock, silent: true), $clock)->run($goal);
+            return (new AgentFactory())->make(new Tracer($clock, new ConsoleSpanExporter(silent: true)), $clock)->run($goal);
         } finally {
             $previous === false ? putenv('OPENROUTER_API_KEY') : putenv("OPENROUTER_API_KEY={$previous}");
         }

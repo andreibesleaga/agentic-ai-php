@@ -30,6 +30,11 @@ use NeuronAI\Workflow\WorkflowState;
  *
  * This node deliberately holds no agent and no provider: it is the object the
  * framework serializes, so everything it owns is plain data.
+ *
+ * `$event` is not dead weight: its *type* is how the edge into this node is
+ * declared, so the parameter must be named even though the body never reads it.
+ *
+ * @SuppressWarnings("PHPMD.UnusedFormalParameter")
  */
 final class HumanValidationNode extends Node
 {

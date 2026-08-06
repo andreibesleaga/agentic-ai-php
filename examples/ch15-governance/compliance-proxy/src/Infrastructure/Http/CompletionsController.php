@@ -7,7 +7,6 @@ namespace AgenticAi\Ch15\ComplianceProxy\Infrastructure\Http;
 use AgenticAi\Ch15\ComplianceProxy\Application\RequestPipeline;
 use AgenticAi\Ch15\ComplianceProxy\Domain\Exception\MalformedDataException;
 use AgenticAi\Ch15\ComplianceProxy\Domain\JwtClaims;
-use AgenticAi\Ch15\ComplianceProxy\Infrastructure\Json;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -56,8 +55,7 @@ final readonly class CompletionsController
     private function judge(ResponseInterface $response, JwtClaims $claims, string $raw): ResponseInterface
     {
         try {
-            $decoded = Json::decodeObject($raw);
-            $body = ChatRequestMapper::fromArray($decoded);
+            $body = ChatRequestMapper::fromJson($raw);
         } catch (MalformedDataException) {
             return JsonResponder::error($response, 400, 'BadRequest', 'Body is not a valid chat completion request');
         }

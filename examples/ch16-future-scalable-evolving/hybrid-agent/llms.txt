@@ -1,0 +1,43 @@
+# hybrid-agent (PHP)
+
+> The simplest complete hybrid agentic architecture: a cloud model plans, a typed MCP tool reads data over Streamable HTTP, and a sandbox runs whatever could not be typed — under a token budget and an iteration cap, with a reflection written to the §6.4 Experience Buffer when either runs out.
+
+Chapter 16 (§16.7) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official PHP MCP SDK `mcp/sdk` 0.7.0 (pinned) + PDO SQLite + `openai-php/client` pointed at OpenRouter. Run with `php examples/ch16-future-scalable-evolving/hybrid-agent/bin/main.php`.
+
+## Docs
+- [README.md](README.md): the two dispatch branches, the `mcp/sdk` API surface used, module layout, acceptance criteria (§16.7.1), simplifications vs the TypeScript version, production notes
+- [docs/PRODUCT.md](docs/PRODUCT.md): requirements / spec / user stories / architecture / risks
+- [../THEORY.md](../THEORY.md): the chapter idea, the pattern, and the TypeScript / Python / PHP comparison
+- [.env.example](.env.example): every variable, all optional
+
+## Source
+- [src/HybridOrchestrator.php](src/HybridOrchestrator.php): the §16.7.4 loop — budget guard at the top of each iteration, `Plan::safeParse()` boundary, two dispatch branches, reflection on exhaustion
+- [src/Plan.php](src/Plan.php) + [src/Step.php](src/Step.php) + [src/StepKind.php](src/StepKind.php): the typed plan, hand-written because the validation boundary is what the section teaches
+- [src/LocalSandbox.php](src/LocalSandbox.php): `proc_open` + cwd jail + timeout — **INTENTIONALLY UNHARDENED**, the book's example of what not to ship; do not copy it, do not harden it
+- [src/AgentSandbox.php](src/AgentSandbox.php): the seam a pod-per-execution implementation would drop into
+- [src/OrdersCapabilities.php](src/OrdersCapabilities.php): the `#[McpTool] query_orders` method — `#[Schema(pattern: <uuid>)] string $customerId`, `#[Schema(minimum: 1, maximum: 50)] int $limit`, one `TextContent` of `{"rows": [...]}`
+- [src/OrdersServerFactory.php](src/OrdersServerFactory.php) + [src/server.php](src/server.php): `Server::builder()` with attribute discovery and a file session store, behind a `php -S` front controller; a fresh `Server` per request
+- [src/OrdersSeeder.php](src/OrdersSeeder.php) + [src/OrdersRepository.php](src/OrdersRepository.php): 50 synthetic orders as a pure function of the index, and one parameterised read projecting three columns
+- [src/HttpMcpClient.php](src/HttpMcpClient.php): the official SDK client; a transport failure becomes `{"error": …}` in the trace, never an exception
+- [src/Planner.php](src/Planner.php), [src/OfflinePlanner.php](src/OfflinePlanner.php), [src/OpenRouterPlanner.php](src/OpenRouterPlanner.php), [src/PlannerFactory.php](src/PlannerFactory.php): the three-armed LLM seam; the TypeScript system prompt verbatim
+- [src/ReflectionWriter.php](src/ReflectionWriter.php) + [src/Reflection.php](src/Reflection.php): the append-only JSONL Experience Buffer hook, clock injected
+- [src/Config.php](src/Config.php): the environment, read exactly once, from a map the caller supplies
+- [bin/main.php](bin/main.php): repo-standard entry point; exits 0 keyless and with no server running
+
+## Tests
+- [tests/Unit/](tests/Unit/): the schema boundary case for case, the config clamps, the JSONL writer against a pinned clock, the seeder and query against in-memory SQLite, and `LocalSandbox` against real subprocesses — including a test that pins its unhardened behaviour on purpose
+- [tests/Integration/](tests/Integration/): the orchestrator against three fakes — both dispatch branches, both exhaustion paths writing a real reflection file, the schema-reject recovery, the step-shape rejection; plus the live planner arm through `openai-php`'s `ClientFake`
+- [tests/E2E/](tests/E2E/): a real `php -S` subprocess running `src/server.php` driven by the real SDK client on an ephemeral port with readiness polling; and `bin/main.php` as a process, with and without a server behind it
+
+Run: `php examples/ch16-future-scalable-evolving/hybrid-agent/bin/main.php`
+Run the MCP server: `php -S 127.0.0.1:8080 -d output_buffering=0 examples/ch16-future-scalable-evolving/hybrid-agent/src/server.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch16` (57 tests, keyless, offline). Live: `OPENROUTER_API_KEY=… php vendor/bin/phpunit --group live --testsuite ch16`.
+
+## Environment
+All optional. `OPENROUTER_API_KEY` turns the planner live (default model `google/gemini-2.5-flash`, override with `OPENROUTER_MODEL`); `MCP_ENDPOINT` defaults to `http://127.0.0.1:8080/mcp` and an unreachable endpoint is not fatal; `TOKEN_BUDGET` (20000) and `MAX_ITER` (5) are the two caps; `REFLECTIONS_PATH` is the Experience Buffer. `MCP_DB_DIR` and `MCP_SESSION_DIR` are read by the server only.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch16-future-scalable-evolving/hybrid-agent` (Bun + `@modelcontextprotocol/sdk` + Zod + `bun:sqlite`). Same loop shape, same plan schema, same system prompt, same 50-row seed, same `query_orders` contract.
+
+## Note
+Excluded from this port **and from the Python one**: the Kubernetes sandbox shim, the committed `kind` binary, the `infra/k8s/` manifests and the cluster e2e tier. `LocalSandbox` is deliberately unsafe — it hands the command to `/bin/sh` and runs as the calling user; that is the chapter's counter-example, not a defect, and it must not be "fixed". One SDK-driven difference from the TypeScript: a schema violation returns a JSON-RPC `-32602` error rather than an in-band `isError: true`, and the MCP session store is file-backed because the Streamable-HTTP spec requires a session id on every non-`initialize` request.

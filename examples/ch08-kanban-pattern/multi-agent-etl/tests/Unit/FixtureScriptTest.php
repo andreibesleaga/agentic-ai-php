@@ -6,10 +6,12 @@ namespace AgenticAi\Tests\Ch08\MultiAgentEtl\Unit;
 
 use AgenticAi\Ch08\MultiAgentEtl\Board\TaskId;
 use AgenticAi\Ch08\MultiAgentEtl\Llm\FixtureScript;
-use PHPUnit\Framework\TestCase;
 
 use function file_get_contents;
 use function json_decode;
+
+use PHPUnit\Framework\TestCase;
+
 use function str_replace;
 
 /**

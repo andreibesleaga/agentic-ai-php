@@ -11,8 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * LangGraph checkpoint that a manager page reads; a row outlives the process,
  * which is the point of a human-in-the-loop step.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::create('approvals', function (Blueprint $table): void {

@@ -114,7 +114,7 @@ final class BudgetTest extends TestCase
     {
         $this->client = new ScriptedAgentClient($replies);
 
-        return (new AgentBuilder(new Harness(0.0, $stepMs)))
+        return (new AgentBuilder(new Harness(stepMs: $stepMs)))
             ->build($this->client, new ScriptedVerifierClient())
             ->run('test goal');
     }

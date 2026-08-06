@@ -17,7 +17,9 @@ final class CannedPhraser implements Phraser
     /** @var list<string> */
     public array $factsSeen = [];
 
-    public function __construct(private readonly ?string $answer) {}
+    public function __construct(private readonly ?string $answer)
+    {
+    }
 
     public function phrase(SupportDomain $domain, string $facts): ?string
     {

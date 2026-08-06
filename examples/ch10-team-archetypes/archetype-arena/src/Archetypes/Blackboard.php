@@ -96,20 +96,37 @@ final class Blackboard
         }
 
         $ticket = $board[$best['ticketId']];
-        $resolver = $team['resolverFor'][$best['cat']];
-        $r = $resolver->ask(
-            "Ticket {$ticket->id}: {$ticket->text}",
-            static fn (mixed $d): TicketResolution => TicketResolution::fromArray($d),
-        );
-        $metrics->record($r->usage, 'resolve', $r->calls);
         unset($board[$ticket->id]);
-        $metrics->resolveTicket($ticket->id);
+
         Trace::step('blackboard.round', [
             'round' => $round,
             'claimedBy' => $best['cat'],
             'ticket' => $ticket->id,
             'confidence' => $best['confidence'],
         ]);
+
+        return self::resolveClaim($team['resolverFor'][$best['cat']], $ticket, $metrics);
+    }
+
+    /**
+     * The winning bidder actually works its ticket, and the round is traced.
+     *
+     * Split out of {@see self::runRound()} so that method reads as the decisions
+     * it makes — who bid highest, and whether anyone bid at all — rather than
+     * mixing them with the work that follows. The round's trace stays with the
+     * decision, which is what it describes; this method only does the work.
+     */
+    private static function resolveClaim(
+        Agent $resolver,
+        Ticket $ticket,
+        MetricsCollector $metrics,
+    ): Resolution {
+        $r = $resolver->ask(
+            "Ticket {$ticket->id}: {$ticket->text}",
+            static fn (mixed $d): TicketResolution => TicketResolution::fromArray($d),
+        );
+        $metrics->record($r->usage, 'resolve', $r->calls);
+        $metrics->resolveTicket($ticket->id);
 
         return Resolution::fromTicketResolution($r->value, $resolver->role);
     }

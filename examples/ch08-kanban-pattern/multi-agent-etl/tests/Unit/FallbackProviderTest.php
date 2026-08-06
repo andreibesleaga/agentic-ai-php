@@ -7,14 +7,15 @@ namespace AgenticAi\Tests\Ch08\MultiAgentEtl\Unit;
 use AgenticAi\Ch08\MultiAgentEtl\Board\TaskId;
 use AgenticAi\Ch08\MultiAgentEtl\Llm\FallbackProvider;
 use AgenticAi\Ch08\MultiAgentEtl\Llm\FixtureProvider;
+
+use function file_get_contents;
+
 use NeuronAI\Chat\Messages\AssistantMessage;
 use NeuronAI\Chat\Messages\Message;
 use NeuronAI\Chat\Messages\UserMessage;
 use NeuronAI\Exceptions\ProviderException;
 use NeuronAI\Testing\FakeAIProvider;
 use PHPUnit\Framework\TestCase;
-
-use function file_get_contents;
 
 /**
  * Arm 3 of the offline-fallback invariant: a key is present, the provider fails,

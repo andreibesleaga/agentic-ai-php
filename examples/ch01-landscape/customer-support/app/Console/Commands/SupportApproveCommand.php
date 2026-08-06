@@ -9,6 +9,7 @@ use App\Domain\Support\Approval;
 use App\Domain\Support\ApprovalRepository;
 use App\Domain\Support\ApprovalState;
 use App\Domain\Support\SupportException;
+use App\Infrastructure\Eloquent\SqliteStore;
 use Illuminate\Console\Command;
 
 /**
@@ -31,8 +32,10 @@ final class SupportApproveCommand extends Command
 
     protected $description = 'List, approve or reject the refunds waiting for a human';
 
-    public function handle(DecideApproval $decide, ApprovalRepository $approvals): int
+    public function handle(DecideApproval $decide, ApprovalRepository $approvals, SqliteStore $store): int
     {
+        $store->ensureReady();
+
         $id = $this->argument('id');
 
         if (! is_string($id) || $id === '') {

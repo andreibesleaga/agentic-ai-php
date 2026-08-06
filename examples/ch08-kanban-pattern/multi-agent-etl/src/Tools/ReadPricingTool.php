@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace AgenticAi\Ch08\MultiAgentEtl\Tools;
 
 use AgenticAi\Ch08\MultiAgentEtl\EtlException;
-use NeuronAI\Tools\Tool;
 
 use function file_get_contents;
 use function is_readable;
+
+use NeuronAI\Tools\Tool;
 
 /**
  * Extraction Beta's tool: the historical approved pricing table, as CSV.

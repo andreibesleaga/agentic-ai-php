@@ -2,10 +2,10 @@
 
 > The simplest observable autonomous agent (§14.9): a ReAct-shaped loop with three hard guardrails (token / iteration / wall-clock), a circuit breaker that degrades to a cheaper model at 75% of the token budget, and a Verifier Agent — deliberately a different client, a different wire protocol and a different model family — gating the final answer. Every step emits a span with GenAI semantic-convention attributes.
 
-Chapter 14 (§14.9) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + `openai-php/client` pointed at OpenRouter (the loop) + the official `anthropic-ai/sdk` pointed at OpenRouter's Anthropic-shaped surface (the verifier) + a hand-rolled ~60-line console `Tracer`/`Span`. No new dependency. Run with `php examples/ch14-observability-testing-economics/observable-agent/bin/main.php`.
+Chapter 14 (§14.9) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + `openai-php/client` pointed at OpenRouter (the loop) + the official `anthropic-ai/sdk` pointed at OpenRouter's Anthropic-shaped surface (the verifier) + the real `open-telemetry/sdk` for tracing, behind a custom `SpanExporterInterface` that prints the book's readable trace format. No new dependency, no PECL extension. Run with `php examples/ch14-observability-testing-economics/observable-agent/bin/main.php`.
 
 ## Docs
-- [README.md](README.md): guardrail table, the two-client split, the span tree, observability in PHP (Langfuse / LangSmith over REST), **mutation testing and why MSI beats line coverage**, simplifications vs the TypeScript version, production notes
+- [README.md](README.md): guardrail table, the two-client split, the span tree, observability in PHP (the OpenTelemetry pipeline, injecting a clock without `Clock::setDefault()`, why a custom exporter; OTLP and Langfuse / LangSmith as the routes to a backend), **mutation testing and why MSI beats line coverage**, simplifications vs the TypeScript version, production notes
 - [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture / implementation map
 - [.env.example](.env.example): `OPENROUTER_API_KEY`, the model trio, `RUN_LIVE_TESTS`
 
@@ -13,8 +13,9 @@ Chapter 14 (§14.9) companion example for *Agentic AI Architectures: Multi-Agent
 - [bin/main.php](bin/main.php): CLI entry — prints the trace, then the typed result; exits 0 / 1 / 99
 - [src/Config.php](src/Config.php): `MAX_TOKENS` 50000, `MAX_ITERATIONS` 8, `MAX_WALL_CLOCK_MS` 30000, `DEGRADE_AT` 0.75, the two base URLs, the model trio
 - [src/Clock.php](src/Clock.php): the injectable clock (`MonotonicClock` in production, `FixedClock` in tests)
-- [src/Tracing/Tracer.php](src/Tracing/Tracer.php): the OpenTelemetry stand-in — records and prints spans; `open-telemetry/sdk` would do this without a PECL extension but is not a root dependency
-- [src/Tracing/Span.php](src/Tracing/Span.php): `setAttribute` / `addEvent` / `succeed` / `fail` / `end`
+- [src/Tracing/Tracer.php](src/Tracing/Tracer.php): the OpenTelemetry pipeline — `TracerProvider` + `SimpleSpanProcessor`; timestamps and nesting are passed explicitly so nothing touches OTel's global `Clock::setDefault()` or ambient `Context`
+- [src/Tracing/ConsoleSpanExporter.php](src/Tracing/ConsoleSpanExporter.php): a `SpanExporterInterface` printing one indented line per span (`[glyph] name (X.Xms) attr=val`), with a silent mode that records like `InMemoryExporter`
+- [src/Tracing/Span.php](src/Tracing/Span.php): thin adapter over `API\SpanInterface` — `setAttribute` / `addEvent` / `succeed` / `fail` / `end`
 - [src/Loop/Agent.php](src/Loop/Agent.php): the ReAct loop — guards first, then plan, then the `FINAL:` gate
 - [src/Loop/Guardrails.php](src/Loop/Guardrails.php): the three caps and the circuit-breaker threshold
 - [src/Loop/Planner.php](src/Loop/Planner.php): one traced model call, with the GenAI attributes
@@ -27,7 +28,7 @@ Chapter 14 (§14.9) companion example for *Agentic AI Architectures: Multi-Agent
 - [src/ClientFactory.php](src/ClientFactory.php) + [src/AgentFactory.php](src/AgentFactory.php): the composition root
 
 ## Tests
-- [tests/Unit/](tests/Unit/): guardrails, budget, circuit breaker, verifier verdicts, the loop's three shapes, span emission, the tracer's own mechanics
+- [tests/Unit/](tests/Unit/): guardrails, budget, circuit breaker, verifier verdicts, the loop's three shapes, span emission (asserted on the exported `SpanData`), the tracer/exporter wiring
 - [tests/Integration/](tests/Integration/): the Anthropic SDK against a Guzzle mock handler (mocked responses must carry `content-type: application/json`), the two-client split, the keyless lane end to end
 - [tests/E2E/CliTest.php](tests/E2E/CliTest.php): `bin/main.php` in a child process with the key actively unset
 - [tests/E2E/SmokeTest.php](tests/E2E/SmokeTest.php): `@group live` — one real OpenRouter run through both stacks; excluded by default
@@ -41,10 +42,11 @@ Mutation testing: `composer mutate` (Infection; see the README's mutation-testin
 - `OPENROUTER_API_KEY` — unset means deterministic offline stubs for *both* the loop and the verifier (default)
 - `OPENROUTER_MODEL_PRIMARY` / `OPENROUTER_MODEL_SMALL` / `OPENROUTER_MODEL_VERIFIER` — the model trio; the verifier is deliberately a different family
 - `RUN_LIVE_TESTS` — set to `1` together with a key to run the `live` group
+- `OTEL_EXPORTER_OTLP_ENDPOINT` — recognised but not wired: OTLP export needs `open-telemetry/exporter-otlp`, which is not a root dependency, so `bin/main.php` prints a note and keeps the console exporter (mirroring the Python port's behaviour when its `otlp` extra is missing)
 
 Exit code mirrors the TypeScript original: `0` ok, `1` guardrail tripped or verifier rejected, `99` unexpected error.
 
 ## Original
-TypeScript original: `agentic-ai-architectures/examples/ch14-observability-testing-economics/observable-agent` (Bun + OpenRouter + OpenTelemetry auto-instrumented via Traceloop). The PHP port keeps the two-SDK split that anchors §14.6.2, replaces OTel + Traceloop with a hand-rolled console tracer (because `open-telemetry/sdk` is not a root dependency here — not because PHP lacks an OTel story), and adds the offline fallback the TypeScript original lacks.
+TypeScript original: `agentic-ai-architectures/examples/ch14-observability-testing-economics/observable-agent` (Bun + OpenRouter + OpenTelemetry auto-instrumented via Traceloop). The PHP port keeps the two-SDK split that anchors §14.6.2, keeps OpenTelemetry (`open-telemetry/sdk`, manual spans, a simple span processor and a custom console exporter) while dropping Traceloop, which has no PHP equivalent and nothing left to auto-instrument, and adds the offline fallback the TypeScript original lacks.
 
 Sibling port: Python replica at `agentic-ai-python/examples/ch14-observability-testing-economics/observable-agent`.

@@ -7,7 +7,7 @@ namespace AgenticAi\Ch10\ArchetypeArena;
 /**
  * An immutable snapshot of one run's metrics. Mirrors TS `Metrics` (metrics.ts).
  *
- * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+ * @SuppressWarnings("PHPMD.ExcessiveParameterList")
  *   These 9 fields are a flat, 1:1 mirror of the TS `Metrics` interface
  *   (metrics.ts) -- not a design choice made here. Nesting them into sub-DTOs
  *   (e.g. a TokenUsage/CallCounts split) would invent structure the TS

@@ -27,7 +27,9 @@ final readonly class TriageWorker implements Worker
         'premium' => 'Full coverage: parts, labor, accidental damage, and shipping',
     ];
 
-    public function __construct(private Phraser $phraser) {}
+    public function __construct(private Phraser $phraser)
+    {
+    }
 
     public function domain(): SupportDomain
     {

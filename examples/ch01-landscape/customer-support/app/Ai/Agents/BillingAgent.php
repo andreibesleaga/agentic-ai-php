@@ -30,7 +30,9 @@ final class BillingAgent implements Agent, CanActAsTool, HasTools
         Answer the customer in one or two sentences.
         TXT;
 
-    public function __construct(private readonly OrderLookupTool $orderLookup) {}
+    public function __construct(private readonly OrderLookupTool $orderLookup)
+    {
+    }
 
     public function name(): string
     {

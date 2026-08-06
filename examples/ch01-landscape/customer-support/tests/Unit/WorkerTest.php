@@ -30,9 +30,9 @@ final class WorkerTest extends TestCase
     {
         return new BillingWorker(
             InMemoryOrderRepository::withSampleOrders(),
-            new RefundPolicy,
-            $phrasing === null ? new NullPhraser : new CannedPhraser($phrasing),
-            new FixedClock,
+            new RefundPolicy(),
+            $phrasing === null ? new NullPhraser() : new CannedPhraser($phrasing),
+            new FixedClock(),
         );
     }
 
@@ -88,9 +88,9 @@ final class WorkerTest extends TestCase
         $phraser = new CannedPhraser('Sorted — a refund is on its way.');
         $worker = new BillingWorker(
             InMemoryOrderRepository::withSampleOrders(),
-            new RefundPolicy,
+            new RefundPolicy(),
             $phraser,
-            new FixedClock,
+            new FixedClock(),
         );
 
         $reply = $worker->handle(Ticket::from('CLT-001', 'I want a refund for my last order'));
@@ -106,9 +106,9 @@ final class WorkerTest extends TestCase
         $offline = $this->billing()->handle(Ticket::from('CLT-001', 'I want a refund for my last order'));
         $failed = (new BillingWorker(
             InMemoryOrderRepository::withSampleOrders(),
-            new RefundPolicy,
+            new RefundPolicy(),
             new CannedPhraser(null),
-            new FixedClock,
+            new FixedClock(),
         ))->handle(Ticket::from('CLT-001', 'I want a refund for my last order'));
 
         self::assertSame($offline->text, $failed->text);
@@ -118,7 +118,7 @@ final class WorkerTest extends TestCase
     #[Test]
     public function technical_identifies_the_device_the_message_names(): void
     {
-        $worker = new TechnicalWorker(InMemoryOrderRepository::withSampleOrders(), new NullPhraser);
+        $worker = new TechnicalWorker(InMemoryOrderRepository::withSampleOrders(), new NullPhraser());
 
         $reply = $worker->handle(Ticket::from('CLT-001', 'my probook laptop screen is cracked'));
 
@@ -131,7 +131,7 @@ final class WorkerTest extends TestCase
     #[Test]
     public function technical_falls_back_to_the_newest_purchase_when_no_device_is_named(): void
     {
-        $worker = new TechnicalWorker(InMemoryOrderRepository::withSampleOrders(), new NullPhraser);
+        $worker = new TechnicalWorker(InMemoryOrderRepository::withSampleOrders(), new NullPhraser());
 
         $reply = $worker->handle(Ticket::from('CLT-001', 'it stopped working'));
 
@@ -142,7 +142,7 @@ final class WorkerTest extends TestCase
     #[Test]
     public function technical_says_so_when_the_customer_has_no_device(): void
     {
-        $worker = new TechnicalWorker(InMemoryOrderRepository::withSampleOrders(), new NullPhraser);
+        $worker = new TechnicalWorker(InMemoryOrderRepository::withSampleOrders(), new NullPhraser());
 
         $reply = $worker->handle(Ticket::from('CLT-009', 'my screen is cracked'));
 
@@ -153,7 +153,7 @@ final class WorkerTest extends TestCase
     #[Test]
     public function triage_answers_from_the_coverage_table_and_touches_no_repository(): void
     {
-        $reply = (new TriageWorker(new NullPhraser))->handle(Ticket::from('CLT-001', 'what does my warranty cover?'));
+        $reply = (new TriageWorker(new NullPhraser()))->handle(Ticket::from('CLT-001', 'what does my warranty cover?'));
 
         self::assertSame([], $reply->toolCalls);
         self::assertSame(['Answered from the coverage table'], $reply->actionsTaken);

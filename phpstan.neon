@@ -13,7 +13,9 @@ parameters:
         - vendor/*
         - examples/*/*/tests/*
         # The nested Laravel app (ch01 customer-support) carries its own
-        # analysis config; analysing it from here would require bootstrapping
-        # the framework container.
-        - examples/ch01-landscape/customer-support/app/*
+        # analysis config (Larastan, level 9) and its own vendor/ tree.
+        # Excluding the WHOLE directory, not just app/: leaving vendor/ in scope
+        # pulled ~300k lines of Laravel + the AWS SDK into this analysis and
+        # buried the real findings under tens of thousands of third-party ones.
+        - examples/ch01-landscape/customer-support/*
     treatPhpDocTypesAsCertain: false

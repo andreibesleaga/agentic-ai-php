@@ -6,11 +6,12 @@ namespace AgenticAi\Tests\Ch08\MultiAgentEtl\E2E;
 
 use AgenticAi\Ch08\MultiAgentEtl\Board\WorkflowStatus;
 use AgenticAi\Tests\Ch08\MultiAgentEtl\Support\PipelineHarness;
-use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
 
 use function getenv;
 use function is_string;
+
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../Support/PipelineHarness.php';
 

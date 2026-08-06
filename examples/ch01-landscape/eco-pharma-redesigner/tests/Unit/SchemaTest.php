@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Tests\Ch01\EcoPharmaRedesigner\Unit;
 
 use AgenticAi\Ch01\EcoPharmaRedesigner\Schema;
+use Gemini\Enums\DataType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -12,6 +13,10 @@ use PHPUnit\Framework\TestCase;
  * The response schemas Gemini is given. They constrain the model at generation
  * time, so they must stay in step with what `SchemaParser` validates on the way
  * back — these tests are what keep the two halves honest.
+ *
+ * Assertions run against `Gemini\Data\Schema::toArray()`, the exact payload the
+ * client library puts in `generationConfig.responseSchema`, so what is pinned
+ * here is the wire contract and not merely the object graph.
  */
 final class SchemaTest extends TestCase
 {
@@ -20,14 +25,14 @@ final class SchemaTest extends TestCase
     {
         $definition = $schema->responseSchema();
 
-        self::assertSame('OBJECT', $definition['type']);
-        self::assertNotSame([], $definition['required']);
+        self::assertSame(DataType::OBJECT, $definition->type);
+        self::assertNotSame([], $definition->required);
     }
 
     #[DataProvider('provideSchemas')]
     public function testEveryRequiredFieldIsAlsoDeclaredAsAProperty(Schema $schema): void
     {
-        $definition = $schema->responseSchema();
+        $definition = $schema->responseSchema()->toArray();
 
         self::assertIsArray($definition['properties']);
         foreach ($definition['required'] as $field) {
@@ -37,7 +42,7 @@ final class SchemaTest extends TestCase
 
     public function testTheVisionSchemaAsksForTwoStringArrays(): void
     {
-        $properties = Schema::Vision->responseSchema()['properties'];
+        $properties = Schema::Vision->responseSchema()->toArray()['properties'];
 
         self::assertSame('ARRAY', $properties['currentMaterials']['type']);
         self::assertSame('STRING', $properties['currentMaterials']['items']['type']);
@@ -46,7 +51,7 @@ final class SchemaTest extends TestCase
 
     public function testTheEsgSchemaTypesTheScoreAsANumber(): void
     {
-        $items = Schema::Esg->responseSchema()['properties']['proposedAlternatives']['items'];
+        $items = Schema::Esg->responseSchema()->toArray()['properties']['proposedAlternatives']['items'];
 
         self::assertSame('NUMBER', $items['properties']['sustainabilityScore']['type']);
         self::assertSame(['material', 'reasoning', 'sustainabilityScore'], $items['required']);
@@ -54,9 +59,9 @@ final class SchemaTest extends TestCase
 
     public function testTheReportSchemaNestsTheVisionSchema(): void
     {
-        $report = Schema::FinalReport->responseSchema();
+        $report = Schema::FinalReport->responseSchema()->toArray();
 
-        self::assertSame(Schema::Vision->responseSchema(), $report['properties']['originalState']);
+        self::assertSame(Schema::Vision->responseSchema()->toArray(), $report['properties']['originalState']);
     }
 
     public function testTheCaseValuesKeyTheCannedFixtureSections(): void

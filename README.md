@@ -19,19 +19,19 @@
 Every example sits in its own folder under [`examples/`](./examples/), keyed to
 the chapter it accompanies, using **exactly** the same directory names as the
 TypeScript original. Each chapter has a README that explains what the example
-teaches and how to run it; theory chapters (3, 10) carry a short adaptation
-pointer back to the TypeScript pattern-dictionary README rather than
-duplicating it. Chapter 9 (`kaiban-distributed`, a 28.8k-LOC distributed actor
+teaches and how to run it. Chapters 3 and 10 began as pattern dictionaries and
+now also ship runnable samplers, deliberately framework-free so the
+coordination logic stays visible. Chapter 9 (`kaiban-distributed`, a 28.8k-LOC distributed actor
 platform) is excluded — see its README for why.
 
 ## Quick map
 
 | Ch | Folder | Runnable | Stack / runtime |
 | -- | ------ | -------- | --------------- |
-| 1 | [`ch01-landscape`](examples/ch01-landscape/) | 3 sub-projects: `eco-pharma-redesigner`, `enterprise-risk-auditor`, `customer-support` | PHP 8.3 CLI + vendored GeminiClient · Guzzle · **Laravel + official `laravel/ai`** (customer-support, nested app) |
+| 1 | [`ch01-landscape`](examples/ch01-landscape/) | 3 sub-projects: `eco-pharma-redesigner`, `enterprise-risk-auditor`, `customer-support` | PHP 8.3 CLI + `google-gemini-php/client` · Guzzle · **Laravel + official `laravel/ai`** (customer-support, nested app) |
 | 2 | [`ch02-environment`](examples/ch02-environment/) | `agent-console` | PHP 8.3 CLI, stdlib only |
 | 3 | [`ch03-agentic-patterns`](examples/ch03-agentic-patterns/) | `patterns-sampler` — 8 minimal pattern demos | PHP 8.3 + openai-php/client via OpenRouter (zero framework, offline-deterministic mock) |
-| 4 | [`ch04-agentic-shift`](examples/ch04-agentic-shift/) | `research-loop` | PHP 8.3 + vendored AnthropicClient (ReAct loop) |
+| 4 | [`ch04-agentic-shift`](examples/ch04-agentic-shift/) | `research-loop` | PHP 8.3 + **official `anthropic-ai/sdk`** (ReAct loop driven by hand, not by the SDK's tool runner) |
 | 5 | [`ch05-agentic-data`](examples/ch05-agentic-data/) | `memory-data` | PHP 8.3 + openai-php/client (chat + embeddings) |
 | 6 | [`ch06-memory-patterns`](examples/ch06-memory-patterns/) | `experience-buffer` | PHP 8.3, zero deps (SumTree + JSON persistence) |
 | 7 | [`ch07-reasoning-decision-patterns`](examples/ch07-reasoning-decision-patterns/) | `validation-reasoning-loop` | PHP 8.3 (vendored copy of Ch 6 buffer) + optional OpenRouter |
@@ -40,21 +40,20 @@ platform) is excluded — see its README for why.
 | 10 | [`ch10-team-archetypes`](examples/ch10-team-archetypes/) | `archetype-arena` — 4 team topologies + metrics comparison | PHP 8.3 + openai-php/client via OpenRouter (zero framework, offline-deterministic mock) |
 | 11 | [`ch11-a2a-protocol`](examples/ch11-a2a-protocol/) | `concierge-vendor` | PHP built-in server (`php -S`) + **`andreibesleaga/a2a-php`** SDK (A2A v0.3.0) |
 | 12 | [`ch12-mcp-protocol`](examples/ch12-mcp-protocol/) | `enterprise-telemetry` | PHP 8.3 + **official `mcp/sdk`** (stdio server + client) |
-| 13 | [`ch13-advanced-agentic`](examples/ch13-advanced-agentic/) | `personal-agent` | PHP 8.3 + vendored AnthropicClient + MCP filesystem (CLI-only) |
-| 14 | [`ch14-observability-testing-economics`](examples/ch14-observability-testing-economics/) | `observable-agent` | PHP 8.3 + openai-php/client via OpenRouter + hand-rolled Tracer |
+| 13 | [`ch13-advanced-agentic`](examples/ch13-advanced-agentic/) | `personal-agent` | PHP 8.3 + **official `anthropic-ai/sdk`** + MCP filesystem via `mcp/sdk` (CLI-only) |
+| 14 | [`ch14-observability-testing-economics`](examples/ch14-observability-testing-economics/) | `observable-agent` | PHP 8.3 + openai-php/client via OpenRouter + **`open-telemetry/sdk`** |
 | 15 | [`ch15-governance`](examples/ch15-governance/) | `compliance-proxy` | PHP 8.3 + Slim 4 + firebase/php-jwt + symfony/yaml |
-| 16 | [`ch16-future-scalable-evolving`](examples/ch16-future-scalable-evolving/) | `hybrid-agent` | PHP 8.3 + PDO SQLite + plain JSON-RPC MCP (Streamable-HTTP, non-streaming) |
-| 17 | [`ch17-ethics-alignment-sustainability`](examples/ch17-ethics-alignment-sustainability/) | `AgenticMedicalImagingHelper` | PHP 8.3 + vendored GeminiClient + GD, manual GraphOrchestrator |
+| 16 | [`ch16-future-scalable-evolving`](examples/ch16-future-scalable-evolving/) | `hybrid-agent` | PHP 8.3 + PDO SQLite + **official `mcp/sdk`** (Streamable-HTTP) |
+| 17 | [`ch17-ethics-alignment-sustainability`](examples/ch17-ethics-alignment-sustainability/) | `AgenticMedicalImagingHelper` | PHP 8.3 + `google-gemini-php/client` + GD, **NeuronAI `Workflow`** fan-out/fan-in |
 
 ## Status
 
-**This is the scaffold, not the implementation.** Every example directory
-currently ships a `README.md`, a `.env.example`, and empty `src/` and `tests/`
-placeholders (a `.gitkeep` each) — no PHP source code yet. Implementations
-land chapter-by-chapter in phases: pure-logic ports first (ch02, ch06, ch07), then
-single-LLM examples (ch04, ch01 eco-pharma, ch01 risk-auditor, ch05, ch14),
-then protocol examples (ch11, ch12), then composites (ch01 customer-support,
-ch08, ch13, ch15, ch16, ch17), then full verification.
+Implemented. Every runnable example ships working source, a test suite that
+passes **with no API keys set**, and a CLI entry point that exits 0 keyless.
+Chapter 9 is excluded by design (see its README). Run `composer test` for the
+offline suite, `composer smoke` to prove the keyless invariant end to end, and
+`composer check` for the full gate set (code style, PHPStan level 9, PHPMD
+complexity limits, Rector drift detection, tests).
 
 ## Conventions
 
@@ -103,10 +102,28 @@ ch08, ch13, ch15, ch16, ch17), then full verification.
 | Tool | Version | Notes |
 | ---- | ------- | ----- |
 | PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI |
-| Composer | latest 2.x | single root `composer.json`, no per-example manifests |
+| Composer | latest 2.x | one root `composer.json`; the sole exception is Ch 1 `customer-support`, a nested Laravel app with its own manifest |
 | PHPUnit | ^11 | one `<testsuite>` per chapter; `live` group excluded by default |
-| PHPStan | level 6 | run over `examples/` |
-| php-cs-fixer | PSR-12 ruleset | run over `examples/` |
+| PHPStan | **level 9** | run over `examples/`; forces every `mixed` from a wire or file to be narrowed before use |
+| PHPMD | complexity ruleset | cyclomatic ≤ 8, methods ≤ 30 lines, via `./scripts/phpmd.sh` |
+| php-cs-fixer | PSR-12 + `@PHP83Migration` | run over `examples/` |
+| Rector | drift detector | `--dry-run` only; a suggested rewrite means the code has drifted from the idioms this repo teaches |
+
+## Differences from the TypeScript original
+
+See **[KNOWN-DIFFERENCES.md](./KNOWN-DIFFERENCES.md)** for the repo-wide divergences, the
+provider-SDK situation, the libraries with no PHP equivalent, and the cross-language equivalences
+that were verified rather than assumed. Each example additionally carries its own
+*Simplifications vs the TypeScript version* section, and each chapter a short `THEORY.md`.
+
+## Verifying this repo
+
+```bash
+composer test        # full offline suite — keyless, no network
+composer smoke       # every CLI entry point exits 0 with all API keys unset
+composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
+./scripts/live.sh    # the `live` group against real providers (keys required)
+```
 
 ## License
 

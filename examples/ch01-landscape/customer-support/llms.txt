@@ -1,0 +1,71 @@
+# customer-support (PHP)
+
+> The supervisor pattern as a CLI-first Laravel application: one classifier routes a customer message to `billing`, `technical` or `triage`, each specialist answers from a real `orders` table through one tool, and every eligible refund halts as a persisted approval row until a person decides. Built on the official `laravel/ai` SDK, whose sub-agents-as-tools feature makes the routing decision *be* a tool call rather than a string to parse.
+
+Chapter 1 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + Laravel 13 + `laravel/ai` v0.10.2 (pinned exactly; pre-1.0). Run with `php artisan support:handle "my invoice is wrong"`.
+
+**This is the only nested application in the repository.** It owns its `composer.json`, `vendor/`, `artisan` and `.gitignore`, and is excluded from the root PSR-4 map, `phpunit.xml`, `phpstan.neon` and `rector.php`. Every command below runs in this directory, never at the repo root.
+
+## Docs
+- [README.md](README.md): what it demonstrates, module layout, run/test instructions, simplifications vs the TypeScript version
+- [docs/PRODUCT.md](docs/PRODUCT.md): product & design summary — requirements, architecture, implementation map, testing strategy
+- [../THEORY.md](../THEORY.md): chapter-level orientation and the TypeScript/Python/PHP comparison table
+- [.env.example](.env.example): every environment variable, with the offline default called out
+
+## Domain (no framework, no I/O, no clock, no env)
+- [app/Domain/Support/KeywordRouter.php](app/Domain/Support/KeywordRouter.php): the offline classifier — a keyword table, not an if-ladder; `0.5 + 0.15 x matches`, capped at `0.95`
+- [app/Domain/Support/RoutingDecision.php](app/Domain/Support/RoutingDecision.php): where the ticket went, how confident, why, and who decided
+- [app/Domain/Support/SupportDomain.php](app/Domain/Support/SupportDomain.php): the three domains as a backed enum; `Triage` is the generalist default
+- [app/Domain/Support/RefundPolicy.php](app/Domain/Support/RefundPolicy.php): the money rule as a pure domain service — only a `delivered` order refunds
+- [app/Domain/Support/Ticket.php](app/Domain/Support/Ticket.php), [CustomerId.php](app/Domain/Support/CustomerId.php), [Order.php](app/Domain/Support/Order.php), [Approval.php](app/Domain/Support/Approval.php): the entities and value objects
+- [app/Domain/Support/Router.php](app/Domain/Support/Router.php), [Phraser.php](app/Domain/Support/Phraser.php), [OrderRepository.php](app/Domain/Support/OrderRepository.php), [ApprovalRepository.php](app/Domain/Support/ApprovalRepository.php): the four ports infrastructure implements
+
+## Application (use cases)
+- [app/Application/Support/HandleSupportMessage.php](app/Application/Support/HandleSupportMessage.php): route, dispatch, persist any approval, return the transcript
+- [app/Application/Support/DecideApproval.php](app/Application/Support/DecideApproval.php): the manager's decision
+- [app/Application/Support/BillingWorker.php](app/Application/Support/BillingWorker.php), [TechnicalWorker.php](app/Application/Support/TechnicalWorker.php), [TriageWorker.php](app/Application/Support/TriageWorker.php): facts from repositories, decisions from code, wording from the model
+- [app/Application/Support/Transcript.php](app/Application/Support/Transcript.php): one turn as `list<string>` — the end-to-end test's assertion surface
+
+## laravel/ai layer
+- [app/Ai/Agents/Supervisor.php](app/Ai/Agents/Supervisor.php): `tools()` returns three *agents* — the sub-agents-as-tools flagship feature
+- [app/Ai/Agents/BillingAgent.php](app/Ai/Agents/BillingAgent.php), [TechnicalAgent.php](app/Ai/Agents/TechnicalAgent.php), [TriageAgent.php](app/Ai/Agents/TriageAgent.php): the specialists, each implementing `CanActAsTool`
+- [app/Ai/Tools/OrderLookupTool.php](app/Ai/Tools/OrderLookupTool.php): the one model-facing tool; its eligibility line comes from `RefundPolicy`, so model and keyless run see the same truth
+
+## Infrastructure
+- [app/Infrastructure/Ai/SupervisorRouter.php](app/Infrastructure/Ai/SupervisorRouter.php): live routing — reads the domain off the sub-agent tool call; falls back to the keyword table on anything unexpected
+- [app/Infrastructure/Ai/AgentPhraser.php](app/Infrastructure/Ai/AgentPhraser.php): live wording; returns `null` on any throw
+- [app/Infrastructure/Ai/NullPhraser.php](app/Infrastructure/Ai/NullPhraser.php): keyless wording — always `null`, so no socket can be opened by accident
+- [app/Infrastructure/Ai/RuntimeMode.php](app/Infrastructure/Ai/RuntimeMode.php): the one object allowed to ask whether a provider key is set
+- [app/Infrastructure/Eloquent/SqliteStore.php](app/Infrastructure/Eloquent/SqliteStore.php): first-run migrate + seed, so the CLI works on a fresh clone with no manual step
+- [app/Providers/SupportServiceProvider.php](app/Providers/SupportServiceProvider.php): the composition root — the only file that chooses which arm of the seam is wired
+- [app/Bootstrap/LoadEnvironmentVariablesIfPresent.php](app/Bootstrap/LoadEnvironmentVariablesIfPresent.php): why this example needs no `.env` at all
+
+## Commands
+- [app/Console/Commands/HandleSupportMessageCommand.php](app/Console/Commands/HandleSupportMessageCommand.php): `support:handle` — argument, stdin or config default; exits 0, or 2 on a malformed customer id
+- [app/Console/Commands/SupportApproveCommand.php](app/Console/Commands/SupportApproveCommand.php): `support:approve` — list, approve, or `--reject`; exits 1 on a missing or already-decided approval
+
+## Data
+- [database/seeders/OrderSeeder.php](database/seeders/OrderSeeder.php): the TypeScript original's sixteen orders, verbatim — same ids, SKUs, dates, statuses, amounts
+- [database/migrations/](database/migrations/): `orders` and `approvals`; money is integer cents
+
+## Tests
+- [tests/Unit/](tests/Unit/): the pure domain and the three workers against in-memory fakes
+- [tests/Feature/SupervisorRoutingTest.php](tests/Feature/SupervisorRoutingTest.php): both routing arms, using `laravel/ai`'s own `Agent::fake()` / `preventStrayPrompts()` / `assertPrompted()` / `assertNeverPrompted()`
+- [tests/Feature/ApprovalFlowTest.php](tests/Feature/ApprovalFlowTest.php): the human-in-the-loop end to end, with an injected fixed clock
+- [tests/Feature/SupportCommandTest.php](tests/Feature/SupportCommandTest.php): both commands at the artisan boundary; asserts one full ten-line transcript literally
+
+Run offline (default, no key, no `.env`): `php artisan support:handle "my invoice is wrong"`
+Approve what it held: `php artisan support:approve` then `php artisan support:approve 1`
+Run tests: `php artisan test` (61 tests, keyless, no network)
+
+## Environment
+- `OPENROUTER_API_KEY` — presence of this is what flips the example live (offline default: the keyword router and templated replies)
+- `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` — alternatives; pair with `AI_PROVIDER`
+- `AI_PROVIDER` — which `config/ai.php` provider to use (default `openrouter`)
+- `AI_MODEL` — model id, or unset for the provider's default
+- `DB_DATABASE` — SQLite path (default `database/database.sqlite`, created and seeded on first run)
+
+Every example in this repo runs keyless with a deterministic offline fallback; a live call that fails degrades to the same deterministic output rather than crashing. Here that means a failed routing call produces the identical domain, confidence and summary as the keyless run, and a failed wording call falls back to the worker's template.
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch01-landscape/customer-support/` — a pnpm + Turborepo monorepo (six packages, Clean Architecture) serving a Next.js 15 + CopilotKit chat widget over AG-UI/SSE, orchestrated with LangGraph.js and reaching SQLite through a nine-tool stdio MCP server. The PHP port keeps the topology, the prompts, the refund rule and the seed data; it drops the front end and the monorepo (repo-wide policy), folds the four routing domains into three, replaces MCP with a repository interface plus one tool (MCP is Chapter 12), and adds the offline seam the TypeScript version lacks.

@@ -15,41 +15,52 @@ The kanban multi-agent ETL rebuilt on the mandated [NeuronAI](https://www.neuron
 - No PdfSearch/Firecrawl tools — two NeuronAI `Tool`s read local fixtures (`samples/invoice.txt`, `samples/historical_pricing.csv`) instead.
 - Offline mode uses NeuronAI's own `FakeAIProvider` test double (seeded with deterministic parses of the fixtures) so the reconciliation test always passes keyless; live mode swaps in the real OpenAI provider. This demonstrates board mechanics, not extraction quality — stated plainly, matching the book's own framing.
 
-## Status
+## Product design
 
-Scaffold only — no implementation yet. This README documents the intended
-shape, mirroring the TypeScript original chapter example.
+See [`docs/PRODUCT.md`](./docs/PRODUCT.md) for the unified PRD / SPEC / user stories / architecture,
+and [`../THEORY.md`](../THEORY.md) for the chapter idea and the TypeScript / Python / PHP comparison.
 
-## Run offline (pending implementation)
+## Run offline
 
 ```bash
-# from the repo root, once implemented:
-php examples/ch08-kanban-pattern/multi-agent-etl/src/main.php
+# from the repo root
+php examples/ch08-kanban-pattern/multi-agent-etl/bin/main.php
 ```
 
-No API keys required — the offline-deterministic fallback path runs by
-default (see the root README's Conventions section).
+No API keys required — the offline-deterministic path is the default (see the root README's
+Conventions section). The run prints the ASCII board, the human-handover notice and the final
+database payload, and exits `0`.
 
-## Run live (pending implementation)
+## Run live
 
 ```bash
 cp examples/ch08-kanban-pattern/multi-agent-etl/.env.example examples/ch08-kanban-pattern/multi-agent-etl/.env
-# fill in real keys, then:
-php examples/ch08-kanban-pattern/multi-agent-etl/src/main.php
+# set OPENAI_API_KEY, then:
+php examples/ch08-kanban-pattern/multi-agent-etl/bin/main.php
 ```
 
-## Test (pending implementation)
+## Test
 
 ```bash
+# from the repo root
 vendor/bin/phpunit --testsuite ch08
 ```
 
-Live tests (tagged `@group live`) are excluded by default; run them
-explicitly with `vendor/bin/phpunit --group live` once real keys are set in
-a local `.env`.
+57 tests, keyless and offline. Live tests (tagged `#[Group('live')]`) are excluded by default; run
+them explicitly once a real key is set:
+
+```bash
+RUN_LIVE_TESTS=1 OPENAI_API_KEY=sk-... vendor/bin/phpunit --testsuite ch08 --group live
+```
 
 ## Environment variables
 
-- `OPENAI_API_KEY` — API key for the KaibanJS-equivalent agents.
-- `FIRECRAWL_API_KEY` — Unused offline; reserved for a live fetch tool.
-- `ANTHROPIC_API_KEY` — Optional — only needed if an agent is switched to provider: anthropic.
+All optional; unset is the supported default.
+
+| Variable | Required | Effect |
+| -------- | :------: | ------ |
+| `OPENAI_API_KEY` (or `VITE_OPENAI_API_KEY`) | No | Set it and every agent calls OpenAI through `FallbackProvider`; unset and the pipeline runs on `FixtureProvider` |
+| `OPENAI_MODEL_EXTRACTION` | No | Extraction Alpha + Beta; default `gpt-4o-mini` (the TypeScript's own value) |
+| `OPENAI_MODEL_REASONING` | No | Transform Delta + QA Gamma; default `gpt-4o` (the TypeScript's own value) |
+| `FIRECRAWL_API_KEY` | No | Present in `.env.example` for parity with the TypeScript original's `.env`; no code here reads it |
+| `ANTHROPIC_API_KEY` | No | Same — parity only; no code here reads it |

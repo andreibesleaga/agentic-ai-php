@@ -34,7 +34,8 @@ final readonly class BillingWorker implements Worker
         private RefundPolicy $policy,
         private Phraser $phraser,
         private ClockInterface $clock,
-    ) {}
+    ) {
+    }
 
     public function domain(): SupportDomain
     {

@@ -1,0 +1,2 @@
+Synthetic clinical context for the offline fixtures. No patient data.
+Session 1 of 2. Reference images are blank grey squares generated with GD.

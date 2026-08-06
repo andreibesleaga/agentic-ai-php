@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace AgenticAi\Tests\Ch08\MultiAgentEtl\E2E;
 
-use PHPUnit\Framework\TestCase;
-
 use function escapeshellarg;
 use function exec;
 use function implode;
-use function sprintf;
 
 use const PHP_BINARY;
+
+use PHPUnit\Framework\TestCase;
+
+use function sprintf;
 
 /**
  * The process boundary: `bin/main.php` run as a real command with every provider

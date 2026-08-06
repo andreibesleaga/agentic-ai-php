@@ -32,7 +32,7 @@ whole thing runs with zero network calls.
 | Field | Specification |
 | --- | --- |
 | **Goal** | Run an autonomous task in a ReAct-style loop with full telemetry, hard token / iteration / wall-clock guardrails, a Verifier Agent that gates the final output, and a circuit breaker that degrades to a smaller model when 75 % of the budget is consumed. |
-| **Users** | A developer running the agent locally; the production target is a PHP service shipping spans to a hosted backend over REST (Langfuse, LangSmith) or sitting behind a gateway (Helicone). |
+| **Users** | A developer running the agent locally; the production target is a PHP service shipping the same OpenTelemetry spans to a collector over OTLP, or to a hosted backend over REST (Langfuse, LangSmith), or sitting behind a gateway (Helicone). |
 | **Inputs** | A user goal in natural language; a tool catalog (not exercised in this minimal example — the manuscript explicitly defers tool dispatch). |
 | **Outputs** | A typed `Result` (`{ok: true, output, iterations, totalTokens}` or `{ok: false, reason, iterations, totalTokens}`) plus a span tree on stdout. |
 | **Non-goals** | AP2 / x402 / AgentKit integration; multi-agent orchestration; durable suspension. Those build on this chassis but are out of scope for the simplest example. |
@@ -46,19 +46,20 @@ whole thing runs with zero network calls.
 >
 > **Criterion (e) is not implemented here, exactly as in the TypeScript
 > original.** `Planner`, `Verifier` and `Agent` set GenAI-style span attributes
-> by hand (`gen_ai.system`, `gen_ai.operation.name`, `gen_ai.request.model`,
-> `gen_ai.usage.input_tokens` / `gen_ai.usage.output_tokens`), but the project
-> takes no version-pinned dependency on an OTel semantic-conventions package,
-> sets no `OTEL_SEMCONV_STABILITY_OPT_IN`, and has no test regression-checking
-> the emitted attribute names against the current SemConv release. That is
-> deliberate scope for a teaching example: the skeleton shows the *shape* of
-> GenAI telemetry; pinning the convention version is production hygiene left to
-> the reader.
+> by hand as string literals (`gen_ai.system`, `gen_ai.operation.name`,
+> `gen_ai.request.model`, `gen_ai.usage.input_tokens` /
+> `gen_ai.usage.output_tokens`). `open-telemetry/sem-conv` is present — the SDK
+> depends on it — but the project pins no SemConv version, sets no
+> `OTEL_SEMCONV_STABILITY_OPT_IN`, and has no test regression-checking the
+> emitted attribute names against the current release. Deliberate scope for a
+> teaching example: the skeleton shows the *shape* of GenAI telemetry, and
+> literals keep the names readable on the page; pinning the convention version
+> is production hygiene left to the reader.
 >
 > **Criterion (a), by contrast, is *more* strongly satisfied here than in the
-> original**, because this port's tracer records as well as prints — so "every
-> step emits a span" is asserted by `tests/Unit/TracingTest.php` rather than
-> asserted about.
+> original**, because this port exports its spans into a recording exporter — so
+> "every step emits a span" is asserted by `tests/Unit/TracingTest.php`, against
+> the `SpanData` a collector would receive, rather than asserted about.
 
 ## 3. SPEC — functional & non-functional
 
@@ -80,8 +81,10 @@ whole thing runs with zero network calls.
   keyless lanes behind one narrow interface.
 - `src/ClientFactory` / `src/AgentFactory` — the composition root: two stacks
   that share nothing but an API key.
-- `src/Tracing/Tracer` + `Span` — record, then print on `end()`; `spans()` and
-  `span(name)` expose the recording for tests.
+- `src/Tracing/Tracer` + `Span` + `ConsoleSpanExporter` — a real
+  `open-telemetry/sdk` pipeline (`TracerProvider` → `SimpleSpanProcessor` →
+  exporter) with the example's own readable console format; `spans()` and
+  `span(name)` expose the exported `SpanData` for tests.
 - `bin/main.php` — print the mode banner, run the goal (or the default one),
   print the trace and the `Result` as JSON, exit `0` / `1` / `99`.
 
@@ -93,17 +96,22 @@ whole thing runs with zero network calls.
   actively unset in the child environment.
 - **Deterministic:** no wall clock and no randomness in logic or assertions.
   `Clock` is a constructor dependency defaulting to a *monotonic* millisecond
-  clock; the wall-clock guardrail test drives a `FixedClock` that jumps.
-- **No new dependency.** `openai-php/client`, `anthropic-ai/sdk` and
-  `guzzlehttp/guzzle` are already root dependencies; the tracer is hand-rolled
-  because `open-telemetry/sdk` is *not* a root dependency (see §7).
+  clock; the wall-clock guardrail test drives a `FixedClock` that jumps. The
+  same injected clock stamps the OpenTelemetry spans — passed explicitly to
+  `setStartTimestamp()` / `addEvent()` / `end()`, never through the SDK's global
+  `Clock::setDefault()`, which is the static mutable state Appendix E.2 forbids.
+- **No new dependency.** `openai-php/client`, `anthropic-ai/sdk`,
+  `guzzlehttp/guzzle` and `open-telemetry/sdk` are all already root
+  dependencies, and none of this needs a PECL extension. OTLP export would need
+  one more package (`open-telemetry/exporter-otlp`) and is therefore documented
+  rather than wired (see §7).
 - Privacy default (§14.2.3): only metadata on spans — model id, token counts,
   goal *length* — never message bodies, and no code path that could.
 
 **Out-of-scope**
 
 - Tool dispatch; SemConv version pinning and regression tests (criterion (e));
-  AP2 / x402 wallets; durable execution; span export to a collector.
+  AP2 / x402 wallets; durable execution; OTLP span export (a second package, `open-telemetry/exporter-otlp`, that this repo does not require).
 
 ## 4. User stories
 
@@ -152,7 +160,8 @@ whole thing runs with zero network calls.
 ```
 bin/main.php
   │
-  ├─ Tracer(MonotonicClock)                     # records + prints spans
+  ├─ Tracer(MonotonicClock)                     # OTel TracerProvider
+  │    └─ SimpleSpanProcessor ─► ConsoleSpanExporter  # prints + records
   │
   └─ AgentFactory
        └─ ClientFactory ──┬─ agentClient()    ─► OpenRouterAgentClient ─► openai-php/client
@@ -177,7 +186,7 @@ type system rather than by discipline.
 
 | Chapter primitive (§) | Implementation |
 | --- | --- |
-| OTel + GenAI semantic conventions (§14.3) | `src/Tracing/` (hand-rolled); attributes set in `Loop/Planner.php`, `Verification/Verifier.php`, `Loop/Agent.php` |
+| OTel + GenAI semantic conventions (§14.3) | `src/Tracing/` on `open-telemetry/sdk`; attributes set in `Loop/Planner.php`, `Verification/Verifier.php`, `Loop/Agent.php` |
 | Privacy default (§14.2.3) | Structural: only metadata is ever set on a span; asserted by `TracingTest` |
 | Hard guardrails (§14.4) | `src/Loop/Guardrails.php`, checked at the top of every iteration in `Agent::run()` |
 | Circuit breaker (§14.4.2) | `Guardrails::mustDegrade()` + `Agent::degrade()` + the `circuit-breaker.degrade` span event |
@@ -191,11 +200,13 @@ type system rather than by discipline.
 ## 7. Deviations from the TypeScript original
 
 The full, honest list is the README's *Simplifications vs the TypeScript
-version* section. In brief: OpenTelemetry and Traceloop are replaced by a
-~60-line console tracer, because `open-telemetry/sdk` is not a root dependency
-of this repo — *not* because PHP lacks an OTel story: the SDK is real and needs
-no PECL extension for manual spans plus a console exporter. The hand-rolled
-tracer also *records*, which makes acceptance criterion (a) testable for the
+version* section. In brief: OpenTelemetry is the real `open-telemetry/sdk` (no
+PECL extension needed), with two deliberate deviations from its defaults — span
+timestamps come from the injected `Clock` rather than OTel's global one, and the
+console format is this example's own `SpanExporterInterface` rather than the
+SDK's JSON dump. Traceloop is dropped: it auto-instruments the provider SDKs and
+has no PHP equivalent, and the three spans are written by hand anyway. That
+exporter also *records*, which makes acceptance criterion (a) testable for the
 first time; the loop is synchronous rather than `async`; the clock is injected
 and monotonic; `Guardrails` and `Planner` are extracted so the cap arithmetic
 can be tested at its boundaries; `@anthropic-ai/sdk` becomes the official

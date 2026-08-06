@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace AgenticAi\Ch08\MultiAgentEtl\Llm;
 
 use AgenticAi\Ch08\MultiAgentEtl\Board\TaskId;
+
+use function array_filter;
+use function array_values;
+use function implode;
+
 use NeuronAI\Chat\Messages\AssistantMessage;
 use NeuronAI\Chat\Messages\Message;
 use NeuronAI\Chat\Messages\ToolCallMessage;
@@ -12,10 +17,6 @@ use NeuronAI\Chat\Messages\ToolResultMessage;
 use NeuronAI\Testing\FakeAIProvider;
 use NeuronAI\Testing\RequestRecord;
 use NeuronAI\Tools\ToolInterface;
-
-use function array_filter;
-use function array_values;
-use function implode;
 
 /**
  * The offline arm of the §7.1 provider seam: a deterministic model for one task.

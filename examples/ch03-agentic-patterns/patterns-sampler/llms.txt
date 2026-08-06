@@ -1,0 +1,58 @@
+# patterns-sampler (PHP)
+
+> Eight tiny, single-shot demos — one per core agentic pattern — each a plain PHP class over the same one-call `Llm` seam, each printing a numbered step-by-step trace. Zero framework in all three ports on purpose: an orchestration library would hide the control flow the chapter exists to expose.
+
+Chapter 3 (§3.2–§3.4) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + `openai-php/client` pointed at OpenRouter's OpenAI-compatible API — already a repo-root dependency, so this example adds none. Offline by default: a scripted `MockLlm` plus a `FixedClock` make every demo and every test byte-deterministic with no key. Run with `php examples/ch03-agentic-patterns/patterns-sampler/bin/main.php`.
+
+## Docs
+- [README.md](README.md): the pattern → class → scenario table, per-pattern use cases, run/test instructions, *What is deliberately absent*, simplifications vs the TypeScript version, cross-chapter ties
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture / implementation map
+- [../THEORY.md](../THEORY.md): the chapter idea, how it applies here, and the TypeScript / Python / PHP comparison
+- [.env.example](.env.example): `OPENROUTER_API_KEY`, the three model tiers, `RUN_LIVE_TESTS` — every one optional
+- `docs/context.png`, `docs/components.png`, `docs/runtime.png`, `docs/screenshot.png`
+
+## Source
+- [src/Patterns/FiveStepLoop.php](src/Patterns/FiveStepLoop.php): §3.2.1 — robot vacuum, scan → think → act → learn until the corridor is clean
+- [src/Patterns/Reflection.php](src/Patterns/Reflection.php): §3.3.1 — generator + critic rubric loop, cap 3 passes, best-of-N fallback
+- [src/Patterns/ToolUse.php](src/Patterns/ToolUse.php): §3.3.2 — two tools, a deliberately invalid first call, typed-error retry
+- [src/Patterns/PlanningDag.php](src/Patterns/PlanningDag.php): §3.3.3 — ready-set DAG scheduling with exactly one storm-triggered replan
+- [src/Patterns/SupervisorTeam.php](src/Patterns/SupervisorTeam.php): §3.3.4 — researcher → writer → editor delegation
+- [src/Patterns/EvaluatorOptimizer.php](src/Patterns/EvaluatorOptimizer.php): §3.4.1 — separate generator/evaluator tiers, threshold 85, oscillation guard
+- [src/Patterns/DynamicRouting.php](src/Patterns/DynamicRouting.php): §3.4.2 — cheap classifier routes to small/mid/frontier tiers, per-task cost table
+- [src/Patterns/HandoffSwarm.php](src/Patterns/HandoffSwarm.php): §3.4.3 — sales → tech → billing with shared state and a ping-pong guard
+- [src/Patterns/Pattern.php](src/Patterns/Pattern.php): the shared contract — `script()` (the offline reply queue) + `run()`
+- [src/Llm.php](src/Llm.php), [src/LlmRequest.php](src/LlmRequest.php), [src/LlmResponse.php](src/LlmResponse.php): the one-call seam and its value objects
+- [src/MockLlm.php](src/MockLlm.php): the deterministic ordered script queue (throws when drained)
+- [src/OpenRouterLlm.php](src/OpenRouterLlm.php): live calls via `openai-php/client` against OpenRouter
+- [src/LlmFactory.php](src/LlmFactory.php): the offline/live switch — one `getenv('OPENROUTER_API_KEY')` read
+- [src/Models.php](src/Models.php): the three model tiers and their defaults
+- [src/Json.php](src/Json.php): the structured-output boundary — fence stripping + decode, returning a typed error string instead of throwing
+- [src/Clock.php](src/Clock.php) / [src/RealClock.php](src/RealClock.php) / [src/FixedClock.php](src/FixedClock.php): the injected clock
+- [src/TraceLine.php](src/TraceLine.php) + [src/Tracer.php](src/Tracer.php): the numbered, aligned trace printer
+- [bin/main.php](bin/main.php): CLI entry — all eight in order, or one by number
+
+## Tests
+- [tests/LlmTest.php](tests/LlmTest.php): the seam — `MockLlm` ordering and drain behaviour, deterministic usage estimation, `LlmFactory` selection, the JSON boundary
+- [tests/PatternsTest.php](tests/PatternsTest.php): one load-bearing invariant per pattern — loop termination, reflection threshold and best-of-N, tool-error retry, DAG topological order and single replan, delegation, oscillation stop, routing, handoff chain and blocked ping-pong
+- [tests/E2E/SmokeTest.php](tests/E2E/SmokeTest.php): `#[Group('live')]` — one live call per pattern, excluded by default
+
+Run offline (default, no key): `php examples/ch03-agentic-patterns/patterns-sampler/bin/main.php`
+Run one demo: `php examples/ch03-agentic-patterns/patterns-sampler/bin/main.php 06`
+Run tests: `php vendor/bin/phpunit --testsuite ch03` (21 tests, keyless, offline)
+Run live tests: `RUN_LIVE_TESTS=1 OPENROUTER_API_KEY=sk-or-... php vendor/bin/phpunit --testsuite ch03 --group live`
+
+## Environment
+All optional; unset is the supported default.
+- `OPENROUTER_API_KEY` — set it and `LlmFactory` returns `OpenRouterLlm`; every demo runs unchanged and `bin/main.php` prints `LIVE via OpenRouter` instead of `offline MockLlm`
+- `OPENROUTER_MODEL` — default `google/gemini-2.5-flash`
+- `OPENROUTER_MODEL_SMALL` — default `google/gemini-2.5-flash-lite`
+- `OPENROUTER_MODEL_FRONTIER` — default `google/gemini-2.5-pro`
+- `RUN_LIVE_TESTS` — must be `1`, together with a key, for the live group to run
+
+## Original
+TypeScript original: `agentic-ai-architectures/examples/ch03-agentic-patterns/patterns-sampler` (Bun + `openai` + `zod`). Same eight patterns, same seam, same model tiers. Two documented deviations: the Planning-DAG ready set runs **sequentially** here (the TypeScript uses `Promise.all`; PHP has no cheap in-process concurrency and `curl_multi` is deliberately not introduced — the scheduling logic is unchanged), and structured output is validated by small hand-written functions instead of zod.
+
+Sibling port: Python replica at `agentic-ai-python/examples/ch03-agentic-patterns/patterns-sampler` (`openai` + `pydantic`, same eight patterns, also framework-free).
+
+## Note
+`MockLlm`'s scripted replies exercise each pattern's control flow — loop termination, reflection scoring, tool retry, replanning, delegation, oscillation detection, routing, handoffs — deterministically. They are a demonstration of mechanics, not a claim about how well a real model performs these tasks.

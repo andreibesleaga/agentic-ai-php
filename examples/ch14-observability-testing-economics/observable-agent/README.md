@@ -43,14 +43,20 @@ because a failure taxonomy with a typo in it is not a taxonomy:
   [.] verifier.check     gen_ai.request.model=openai/gpt-4o-mini verifier.verdict=pass
 ```
 
-Spans print when they **end**, so children appear before parents — the same
-ordering OTel's `ConsoleSpanExporter` produces with an unbatched processor
-(the TypeScript original passes `disableBatch: true` for exactly this reason).
+These are real OpenTelemetry spans: `open-telemetry/sdk` produces the
+`SpanData`, and `src/Tracing/ConsoleSpanExporter.php` renders it. Spans export
+when they **end**, so children appear before parents — that is the
+`SimpleSpanProcessor`, not batching (the TypeScript original passes
+`disableBatch: true` for exactly this reason).
 
 Per §14.2.3 the privacy default is structural rather than a flag: only
-metadata reaches a span — model id, token counts, the goal's *length*. There
-is no code path in this example that could put a prompt or a reply on one, and
-`TracingTest::no_span_ever_carries_message_content()` asserts it.
+metadata reaches a span — model id, token counts, the goal's *length*. Every
+`setAttribute` / `addEvent` call in the example is in `Loop/Agent.php`,
+`Loop/Planner.php` and `Verification/Verifier.php`, and none of them is passed a
+prompt or a reply; auto-instrumentation, which is what would capture message
+bodies without being asked, is not wired at all.
+`TracingTest::no_span_ever_carries_message_content()` asserts it over span
+attributes *and* event attributes.
 
 ## The two-client split (§14.6.2) — the thing not to simplify away
 
@@ -91,34 +97,114 @@ fails → the same stub) stay where they are. Ch04 vendors a micro-client instea
 deliberately, because there the wire protocol *is* the lesson; here it is
 plumbing, so the maintained library wins.
 
-## Observability in PHP
+## Observability in PHP — the real OpenTelemetry SDK
 
-`open-telemetry/sdk` is real, maintained, and — contrary to a claim this README
-used to repeat — needs **no PECL extension** for what this chapter does. Manual
-spans and `ConsoleSpanExporter` are pure PHP, and the package ships an
-`InMemoryExporter` that is exactly the silent mode this example's tests rely on.
-The extension is only required for *auto*-instrumentation, which is the piece
-with no PHP equivalent to the TypeScript original's Traceloop anyway.
+This example uses `open-telemetry/sdk` (a root dependency, `^1.15`). The
+pipeline is assembled in `src/Tracing/Tracer.php` and is the ordinary one:
 
-What is missing is the dependency, not the capability: `open-telemetry/sdk` is
-not in this repo's root `composer.json`, and an example may not add one. So
-`src/Tracing/Tracer.php` and `Span.php` stay hand-rolled — about sixty lines,
-with the same call shape as the real API (`setAttribute` / `addEvent` /
-`setStatus` / `end`) and the same export ordering (children before parents).
-Adding `open-telemetry/sdk: ^1.15` at the root would make the swap mechanical:
-`Tracer` becomes a thin wrapper over a `TracerProvider` with a
-`SimpleSpanProcessor`, and `silent: true` becomes `InMemoryExporter`. No call
-site in `Planner`, `Verifier` or `Agent` would move.
+```
+TracerProvider → SimpleSpanProcessor → ConsoleSpanExporter (this example's)
+```
 
-**For real observability from PHP, go over REST.** Both
-[Langfuse](https://langfuse.com) and [LangSmith](https://smith.langchain.com)
-expose plain HTTP ingestion APIs — no extension, no exporter, just a POST from
-the same Guzzle you already have. Both are listed in `awesome-ai-php`. The
-shape of this example is ready for it: `Tracer::finish()` is the single choke
-point every span passes through, so shipping spans somewhere is one method
-body, not a refactor. Helicone is the other common answer for a PHP shop —
-it sits in front of the provider as a gateway, so it needs no client changes
-at all, only a different base URL.
+`open-telemetry/sdk` needs **no PECL extension** for this. Manual spans, a
+processor and an exporter are pure PHP; the extension is only required for
+*auto*-instrumentation, which is the one piece with no PHP equivalent to the
+TypeScript original's Traceloop — and with the three spans written by hand there
+is nothing left for an auto-instrumentor to add. The Python port makes the same
+call from the other side.
+
+Two things a book example needs that the SDK's defaults do not give it, and how
+each is solved without reaching for global state:
+
+**1. The clock is injected — without `Clock::setDefault()`.** Appendix E's
+determinism rule says time arrives through an injected `Clock`. OTel PHP's own
+way to redirect its clock is `OpenTelemetry\API\Common\Time\Clock::setDefault()`,
+which is static mutable state — precisely what Appendix E.2 forbids, and a
+landmine in a test suite besides (one test's fake clock leaks into every later
+test). It is also unnecessary: **every timestamp the SDK takes can be passed
+explicitly.**
+
+```php
+// Tracer::start()
+$otelSpan = $this->otel->spanBuilder($name)
+    ->setParent($parent)
+    ->setStartTimestamp($this->nowNanos())            // injected clock
+    ->startSpan();
+
+// Span::addEvent() / Span::end()
+$this->otel->addEvent($name, $attributes, $this->tracer->nowNanos());
+$this->otel->end($this->tracer->finish());            // finish() = pop + nowNanos()
+```
+
+So `Clock::setDefault()` is called nowhere in this example — not in `src/`, not
+in `tests/` — and a `FixedClock` still produces spans whose durations are exact
+to the millisecond. One wrinkle worth knowing: the SDK reads a start timestamp of
+`0` as *"none supplied"* and substitutes its own clock, so `Tracer::nowNanos()`
+never returns zero and `FixedClock` starts at 1 ms rather than at 0.
+
+**2. Nesting is explicit.** The idiomatic way to parent a span is to activate
+its scope and let the next `spanBuilder()` find the parent in the ambient
+`Context`. That works, but it is process-wide implicit state: one missed
+`detach()` and an unrelated span becomes a child. `Tracer` keeps the parent
+context in a stack on the object and passes it to `setParent()`, which also
+yields the nesting *depth* the console renderer needs — a `SpanData` carries its
+parent's id, but not a level.
+
+### Why a custom exporter rather than the SDK's `ConsoleSpanExporter`
+
+The SDK's console exporter works, but it prints a JSON dump per span — trace
+ids, resource attributes, scope, epoch nanoseconds. Right for a debugging tool,
+wrong for a page in a book, where the reader has to take in the *shape* of a
+trace at a glance. `src/Tracing/ConsoleSpanExporter.php` implements
+`SpanExporterInterface` in about fifty lines and prints one indented line per
+span. That is a better artifact to read than a hand-rolled tracer was, because
+it is the SDK's actual extension point: the same seam ships spans to a
+collector. Its `silent: true` mode records without printing — what the SDK's
+`InMemoryExporter` does, kept in one class so that the recording the tests
+assert against is the recording the CLI counts.
+
+### What moving onto the SDK changed in the tests
+
+Three assertions changed shape, and one is new. Nothing was dropped for
+convenience:
+
+| Was | Is now | Why |
+| --- | --- | --- |
+| `$span->depth` is 0 / 1 | `getParentSpanId()` equals the root's `getSpanId()` | A real span records a parent id; a nesting level was an artefact of the hand-rolled version. This is what a backend rebuilds the tree from. |
+| an unfinished span reports duration `0.0` | an unfinished span is **not exported** | With the SDK an unfinished span has no `SpanData` at all — a stronger statement of the same idea. |
+| `$span->attributes()['k']`, `$span->events()[0]->attributes` | `getAttributes()->get('k')`, `getEvents()[0]->getAttributes()->toArray()` | Same assertions, read off the SDK's types. |
+| — | a child span prints indented under its parent | New: pins the console format that the depth handoff exists to produce. |
+
+**Duration assertions were kept**, exactly because the clock is injected rather
+than defaulted: `a_span_is_timestamped_from_the_injected_clock_not_from_otels_own`
+still asserts `5.0` ms to the millisecond. Had the clock had to come from
+`Clock::setDefault()`, these would have had to go — an assertion on wall-clock
+duration is fragile — and the suite would have fallen back to structural checks
+only.
+
+### Sending spans somewhere real
+
+- **OTLP** (Jaeger, Grafana Tempo, Phoenix, Datadog, and Langfuse's OTLP
+  endpoint) lives in a *separate* package, `open-telemetry/exporter-otlp`, which
+  this repo does not require and an example may not add. So the OTLP path here is
+  a documented note rather than code: install that package, then pass
+  `new SpanExporter(...)` to `Tracer` in place of the console one. Set
+  `OTEL_EXPORTER_OTLP_ENDPOINT` without it and `bin/main.php` says so instead of
+  pretending — the same shape as the Python port, which falls back to the console
+  when its OTLP extra is missing.
+- **Straight REST** is still the shortest path to a hosted LLM-observability
+  product: [Langfuse](https://langfuse.com) and
+  [LangSmith](https://smith.langchain.com) both expose plain HTTP ingestion, no
+  exporter package needed, just a POST from the Guzzle you already have. Both are
+  listed in `awesome-ai-php`. This is an *additional* option, not a substitute
+  for OTel: it is a vendor API, so it does not port between backends the way an
+  OTLP exporter does. Helicone is the other common answer for a PHP shop — it
+  sits in front of the provider as a gateway, so it needs no client change at
+  all, only a different base URL.
+
+Either way the choke point is one class: implement `SpanExporterInterface`, or
+construct `Tracer` with a different exporter. No call site in `Planner`,
+`Verifier` or `Agent` moves.
 
 ## Mutation testing — why MSI is a stronger signal than line coverage
 
@@ -169,8 +255,10 @@ src/
 ├── ClientFactory.php                # builds the two stacks; they share only an API key
 ├── AgentFactory.php                 # the composition root
 ├── Tracing/
-│   ├── Tracer.php                   # ~60 LOC: records + prints; the OTel substitute
-│   ├── Span.php / SpanEvent.php / SpanStatus.php
+│   ├── Tracer.php                   # TracerProvider + SimpleSpanProcessor; injects the clock
+│   ├── ConsoleSpanExporter.php      # SpanExporterInterface: the readable trace format
+│   ├── Span.php                     # thin adapter over API\SpanInterface
+│   └── SpanStatus.php               # OTel status code → glyph
 ├── Loop/
 │   ├── Agent.php                    # the ReAct loop
 │   ├── Guardrails.php               # the three caps + the breaker threshold
@@ -196,9 +284,9 @@ tests/
 ## Prerequisites
 
 - **PHP 8.3+** with the repo-root Composer dependencies installed. This example
-  adds **no new dependency**: `openai-php/client`, `anthropic-ai/sdk` and
-  `guzzlehttp/guzzle` are already at the root, and the tracer is hand-rolled
-  (see *Observability in PHP*).
+  adds **no new dependency**: `openai-php/client`, `anthropic-ai/sdk`,
+  `guzzlehttp/guzzle` and `open-telemetry/sdk` are all already at the root. No
+  PECL extension is needed (see *Observability in PHP*).
 - An **OpenRouter** API key — https://openrouter.ai/keys — only to run live.
 
 ## Run offline
@@ -245,6 +333,7 @@ php examples/ch14-observability-testing-economics/observable-agent/bin/main.php
 | `OPENROUTER_MODEL_SMALL` | `google/gemini-2.5-flash-lite` | What the breaker degrades to |
 | `OPENROUTER_MODEL_VERIFIER` | `openai/gpt-4o-mini` | Deliberately a different family |
 | `RUN_LIVE_TESTS` | *unset* | Set to `1` (with a key) to run the `live` group |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | *unset* | Recognised, not wired — prints a note that OTLP needs `open-telemetry/exporter-otlp`, then keeps the console exporter |
 
 Exit codes match the TypeScript original: `0` ok, `1` guardrail tripped or
 verifier rejected, `99` unexpected error.
@@ -256,9 +345,10 @@ verifier rejected, `99` unexpected error.
 php vendor/bin/phpunit --testsuite ch14
 ```
 
-88 tests, fully offline and deterministic. No test waits for real time to
-pass: the wall-clock guardrail is driven by advancing a `FixedClock`, so the
-suite runs in under a second and cannot flake on a slow machine.
+89 tests, fully offline and deterministic. No test waits for real time to
+pass: the wall-clock guardrail is driven by advancing a `FixedClock`, and so are
+the OpenTelemetry span timestamps, so the suite runs in about a second and
+cannot flake on a slow machine.
 
 ```bash
 # live smoke test — one real run through both stacks
@@ -280,26 +370,36 @@ with a coverage driver.
 
 ## Simplifications vs the TypeScript version
 
-- **No OpenTelemetry, no Traceloop — a hand-rolled ~60-line tracer.** See
-  *Observability in PHP* above: this is a *dependency* gap, not a capability
-  gap — `open-telemetry/sdk` would do this without a PECL extension, but it is
-  not a root dependency here. The span names, the attribute keys, the event
-  name and the status semantics are all unchanged, so the trace *means* the
-  same thing; only the exporter is missing. There is consequently no
-  `OTEL_EXPORTER_OTLP_ENDPOINT` env var. (The Python port makes the same call
-  from the other side: it imports `opentelemetry-sdk` if present and falls back
-  to no-op spans if not.)
-- **The tracer records as well as prints.** This is an addition, not a
+- **OpenTelemetry yes, Traceloop no.** The spans are real: `open-telemetry/sdk`,
+  a `TracerProvider`, a `SimpleSpanProcessor`. What is dropped is
+  `@traceloop/node-server-sdk`, which auto-instruments the provider SDKs on
+  construction and has no PHP equivalent — and with `agent.execute`,
+  `agent.plan` and `verifier.check` written by hand there is nothing left for it
+  to add. The Python port drops it for the same reason. Two deliberate
+  deviations from the SDK's defaults, both argued in *Observability in PHP*: the
+  timestamps come from an injected clock rather than OTel's global one, and the
+  console format is this example's own exporter rather than the SDK's JSON one.
+- **The exporter records as well as prints.** An addition, not a
   simplification: it is what lets §14.9.1's acceptance criterion (a) — "every
   step emits a span" — be an assertion instead of a claim. The TypeScript
-  original has no test for its spans.
+  original has no test for its spans. The suite reads `SpanData` — names,
+  attributes, status codes, parent span ids — so it asserts on what a collector
+  would receive rather than on stdout.
+- **`OTEL_EXPORTER_OTLP_ENDPOINT` is honoured as a message, not as a route.**
+  OTLP export needs `open-telemetry/exporter-otlp`, a separate package this repo
+  does not require; set the variable and `bin/main.php` tells you so rather than
+  silently dropping spans. Python behaves the same way when its `otlp` extra is
+  absent.
 - **Synchronous, not `async`.** Each iteration depends on the previous one, so
   there is no concurrency to lose, and a sync port keeps the guard arithmetic —
   the part worth reading — undiluted.
 - **The clock is injected.** The TypeScript passes an optional `now()`; here it
   is a constructor dependency and defaults to a **monotonic** clock rather than
   a wall clock, because a spending guard that an NTP step can move is not a
-  guard.
+  guard. `MonotonicClock` reads the epoch once at construction and adds
+  `hrtime()` deltas to it, so span timestamps are absolute values a backend can
+  plot while the differences stay NTP-proof — the same trick OTel's own
+  `SystemClock` uses, minus its static reference time.
 - **`Guardrails` and `Planner` are extracted classes.** The TypeScript keeps
   both inline in `runAgent`. The behaviour and the ordering are identical; the
   split exists so the cap arithmetic can be tested at its boundaries (which is
@@ -321,11 +421,12 @@ with a coverage driver.
   key. Here both stacks fall back to deterministic stubs, and a key that the
   provider *rejects* lands in the same place.
 - **Criterion (e) is not implemented, exactly as in the TypeScript original.**
-  The GenAI attribute names are set by hand; there is no version-pinned
-  dependency on an OTel semantic-conventions package, no
-  `OTEL_SEMCONV_STABILITY_OPT_IN`, and no test regression-checking the emitted
-  names against the current SemConv release. That is deliberate scope for a
-  teaching example.
+  The GenAI attribute names are set by hand as string literals. `open-telemetry/
+  sem-conv` is installed (the SDK depends on it) and does ship `TraceAttributes`
+  constants, but this example does not pin a SemConv version, sets no
+  `OTEL_SEMCONV_STABILITY_OPT_IN`, and has no test regression-checking the
+  emitted names against the current release. Literals also keep the attribute
+  names visible on the page, which is the point of printing them in a book.
 
 ## Production notes
 
@@ -341,10 +442,12 @@ version, but all of it is the next question:
   per-run and in-memory. A real deployment meters per API key per window in
   something shared (Redis), because the interesting runaway is a thousand
   well-behaved runs, not one badly-behaved one.
-- **Spans should go to a collector.** `Tracer::finish()` is the single choke
-  point; point it at Langfuse or LangSmith over REST (above), or swap the whole
-  class for `open-telemetry/sdk` and keep the call sites — see *Observability in
-  PHP*; the only thing standing in the way here is the root dependency.
+- **Spans should go to a collector.** The pipeline is already the real one, so
+  this is a constructor argument: install `open-telemetry/exporter-otlp` and
+  hand `Tracer` an OTLP exporter instead of the console one, or write a
+  `SpanExporterInterface` that POSTs to Langfuse or LangSmith. Add a
+  `BatchSpanProcessor` at that point — the simple one is right for a demo and
+  wrong for a service.
 - **Sample, then aggregate.** Tracing every run is right at three spans a run
   and wrong at three million. Head-based sampling on the root span, with a
   forced keep on any run whose `Result.ok` is false, is the usual shape.

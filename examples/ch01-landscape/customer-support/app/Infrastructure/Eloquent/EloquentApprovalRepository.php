@@ -23,7 +23,7 @@ final readonly class EloquentApprovalRepository implements ApprovalRepository
     public function save(Approval $approval): Approval
     {
         $record = $approval->id === null
-            ? new ApprovalRecord
+            ? new ApprovalRecord()
             : ApprovalRecord::query()->findOrFail($approval->id);
 
         $record->fill([

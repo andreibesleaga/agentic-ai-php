@@ -4,20 +4,16 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch08\MultiAgentEtl;
 
-use AgenticAi\Ch08\MultiAgentEtl\Board\Board;
 use AgenticAi\Ch08\MultiAgentEtl\Board\WorkflowStatus;
 use AgenticAi\Ch08\MultiAgentEtl\Hitl\AutoApprover;
 use AgenticAi\Ch08\MultiAgentEtl\Hitl\ValidationGate;
 use AgenticAi\Ch08\MultiAgentEtl\Tasks\EtlTasks;
-use AgenticAi\Ch08\MultiAgentEtl\Tasks\TaskDefinition;
 use AgenticAi\Ch08\MultiAgentEtl\Workflow\BoardState;
 use AgenticAi\Ch08\MultiAgentEtl\Workflow\EtlWorkflow;
 use AgenticAi\Ch08\MultiAgentEtl\Workflow\EtlWorkflowFactory;
 use NeuronAI\Workflow\Interrupt\WorkflowInterrupt;
 use NeuronAI\Workflow\WorkflowState;
 use Throwable;
-
-use function array_map;
 
 /**
  * The ETL run, start to finish — the port of the TypeScript original's section 5,
@@ -48,7 +44,7 @@ final readonly class EtlPipeline
 
     public function run(): PipelineResult
     {
-        $workflow = $this->workflows->create(BoardState::initial(self::freshBoard()));
+        $workflow = $this->workflows->create(BoardState::initial(EtlTasks::board()));
 
         try {
             $state = $this->execute($workflow);
@@ -63,14 +59,6 @@ final readonly class EtlPipeline
         }
 
         return new PipelineResult(BoardState::read($state)->resume());
-    }
-
-    /** The board as it looks before anything has run: four cards, all in TODO. */
-    public static function freshBoard(): Board
-    {
-        return Board::of(
-            ...array_map(static fn (TaskDefinition $task) => $task->toCard(), EtlTasks::all())
-        );
     }
 
     /**

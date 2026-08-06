@@ -25,7 +25,8 @@ final readonly class RoutingDecision
         public float $confidence,
         public string $summary,
         public RoutingSource $source,
-    ) {}
+    ) {
+    }
 
     public static function byLlm(SupportDomain $domain): self
     {

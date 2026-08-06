@@ -1,0 +1,2 @@
+Synthetic patient-level notes for the offline fixtures. No patient data.
+Two imaging sessions, series_1 then series_2, ordered by folder name.

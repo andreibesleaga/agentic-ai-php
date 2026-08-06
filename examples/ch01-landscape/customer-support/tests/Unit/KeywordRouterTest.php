@@ -39,7 +39,7 @@ final class KeywordRouterTest extends TestCase
         string $message,
         SupportDomain $expected,
     ): void {
-        $decision = (new KeywordRouter)->route(Ticket::from('CLT-001', $message));
+        $decision = (new KeywordRouter())->route(Ticket::from('CLT-001', $message));
 
         self::assertSame($expected, $decision->domain);
         self::assertSame(RoutingSource::Keywords, $decision->source);
@@ -48,7 +48,7 @@ final class KeywordRouterTest extends TestCase
     #[Test]
     public function it_sends_a_message_that_matches_nothing_to_the_generalist(): void
     {
-        $decision = (new KeywordRouter)->route(Ticket::from('CLT-001', 'hello there'));
+        $decision = (new KeywordRouter())->route(Ticket::from('CLT-001', 'hello there'));
 
         self::assertSame(SupportDomain::Triage, $decision->domain);
         self::assertSame(KeywordRouter::NO_MATCH_CONFIDENCE, $decision->confidence);
@@ -58,7 +58,7 @@ final class KeywordRouterTest extends TestCase
     #[Test]
     public function it_reports_the_keywords_that_decided_the_route(): void
     {
-        $decision = (new KeywordRouter)->route(Ticket::from('CLT-001', 'my screen is cracked and broken'));
+        $decision = (new KeywordRouter())->route(Ticket::from('CLT-001', 'my screen is cracked and broken'));
 
         self::assertSame('matched broken, cracked, screen', $decision->summary);
     }
@@ -66,13 +66,13 @@ final class KeywordRouterTest extends TestCase
     #[Test]
     public function confidence_grows_with_each_matched_keyword_and_stops_at_the_ceiling(): void
     {
-        $one = (new KeywordRouter)->route(Ticket::from('CLT-001', 'refund please'));
-        $two = (new KeywordRouter)->route(Ticket::from('CLT-001', 'refund my payment'));
+        $one = (new KeywordRouter())->route(Ticket::from('CLT-001', 'refund please'));
+        $two = (new KeywordRouter())->route(Ticket::from('CLT-001', 'refund my payment'));
 
         self::assertSame(0.65, $one->confidence);
         self::assertSame(0.8, $two->confidence);
 
-        $many = (new KeywordRouter)->route(Ticket::from(
+        $many = (new KeywordRouter())->route(Ticket::from(
             'CLT-001',
             'refund payment invoice billed billing overcharged order receipt dispute',
         ));
@@ -84,7 +84,7 @@ final class KeywordRouterTest extends TestCase
     public function a_tie_breaks_toward_the_first_domain_in_the_table(): void
     {
         // "order" votes billing, "broken" votes technical: one each.
-        $decision = (new KeywordRouter)->route(Ticket::from('CLT-001', 'my order arrived broken'));
+        $decision = (new KeywordRouter())->route(Ticket::from('CLT-001', 'my order arrived broken'));
 
         self::assertSame(SupportDomain::Billing, $decision->domain);
         self::assertSame(array_key_first(KeywordRouter::KEYWORDS), $decision->domain->value);
@@ -93,7 +93,7 @@ final class KeywordRouterTest extends TestCase
     #[Test]
     public function routing_is_case_insensitive(): void
     {
-        $decision = (new KeywordRouter)->route(Ticket::from('CLT-001', 'I WANT A REFUND'));
+        $decision = (new KeywordRouter())->route(Ticket::from('CLT-001', 'I WANT A REFUND'));
 
         self::assertSame(SupportDomain::Billing, $decision->domain);
     }

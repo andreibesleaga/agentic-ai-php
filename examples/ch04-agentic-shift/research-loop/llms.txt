@@ -19,9 +19,10 @@ Chapter 4 (§4.8) companion example for *Agentic AI Architectures: Multi-Agent S
 - [src/Trace.php](src/Trace.php): the trace seam — `ConsoleTrace` (PSR-20 clock) | `RecordedTrace`
 - [bin/main.php](bin/main.php): CLI entry point and the only place that reads the environment
 
-## Vendored Anthropic client
+## The Anthropic seam
 - [src/Anthropic/MessagesClient.php](src/Anthropic/MessagesClient.php): the LLM seam — one method, `create()`
-- [src/Anthropic/AnthropicClient.php](src/Anthropic/AnthropicClient.php): ~70-line `POST /v1/messages` client over an injected Guzzle client
+- [src/Anthropic/AnthropicClient.php](src/Anthropic/AnthropicClient.php): a thin adapter over the official `anthropic-ai/sdk` client, which is constructor-injected (tests hand it a PSR-18 transport backed by a Guzzle `MockHandler`)
+- [src/Anthropic/SdkRequestMapper.php](src/Anthropic/SdkRequestMapper.php): this example's vocabulary → the SDK's typed request objects
 - [src/Anthropic/ContentBlocks.php](src/Anthropic/ContentBlocks.php): the one place `mixed` becomes a typed shape
 - [src/Anthropic/OfflineClient.php](src/Anthropic/OfflineClient.php): deterministic key-less trace
 - [src/Anthropic/ScriptedClient.php](src/Anthropic/ScriptedClient.php): the ordered-queue test fake

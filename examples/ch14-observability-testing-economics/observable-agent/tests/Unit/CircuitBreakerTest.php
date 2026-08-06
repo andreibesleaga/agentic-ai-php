@@ -71,14 +71,14 @@ final class CircuitBreakerTest extends TestCase
 
         $root = $harness->tracer->span('agent.execute');
         self::assertNotNull($root);
-        self::assertTrue($root->hasEvent('circuit-breaker.degrade'));
+        self::assertSame('circuit-breaker.degrade', $root->getEvents()[0]->getName());
         self::assertSame(
             [
                 'from' => Config::DEFAULT_PRIMARY_MODEL,
                 'to' => Config::DEFAULT_SMALL_MODEL,
                 'totalTokens' => $justOver,
             ],
-            $root->events()[0]->attributes,
+            $root->getEvents()[0]->getAttributes()->toArray(),
         );
     }
 
@@ -96,7 +96,7 @@ final class CircuitBreakerTest extends TestCase
 
         $root = $harness->tracer->span('agent.execute');
         self::assertNotNull($root);
-        self::assertCount(1, $root->events());
+        self::assertCount(1, $root->getEvents());
         self::assertSame(Config::DEFAULT_SMALL_MODEL, $client->models[2]);
     }
 

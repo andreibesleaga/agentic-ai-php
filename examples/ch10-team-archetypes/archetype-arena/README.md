@@ -99,7 +99,7 @@ tests/
 
 ## Prerequisites
 
-- **PHP** ≥ 8.1 with the repo-root Composer dependencies installed (`openai-php/client`, optionally `vlucas/phpdotenv`)
+- **PHP** ≥ 8.3 (the repository floor) with the repo-root Composer dependencies installed (`openai-php/client`, optionally `vlucas/phpdotenv`)
 - An **OpenRouter** API key for live runs — https://openrouter.ai/keys (offline runs need no key at all)
 
 ```bash
@@ -186,9 +186,11 @@ LLM-only task claiming.
   prose (bottleneck, 3x cost, zero coordination, bidding chatter) fall out of
   a table instead of being asserted. See `src/MetricsCollector.php`.
 - **Honest sequential fan-out** — no in-process concurrency in PHP by
-  default, so consensus's three proposers and round-robin's three workers
-  run sequentially, and the metrics table's `wall ms` column reports that
-  truthfully rather than pretending to be parallel. See
+  default. This only actually differs from the TypeScript in **round-robin**,
+  which is the one archetype that fans out with `Promise.all`; the TypeScript
+  consensus archetype awaits its three proposers in a plain loop, so the PHP
+  version matches it exactly. Either way the metrics table's `wall ms` column
+  reports what really happened rather than pretending to be parallel. See
   `src/Archetypes/{Consensus,RoundRobin}.php`.
 - **Manual JSON validation at the boundary, with a typed retry** — a failed
   parse feeds the schema error back to the model once before giving up,

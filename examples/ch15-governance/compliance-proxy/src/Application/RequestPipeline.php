@@ -32,7 +32,6 @@ use AgenticAi\Ch15\ComplianceProxy\Domain\SemanticFirewall;
 final readonly class RequestPipeline
 {
     private const string CIRCUIT_OPEN_REASON = 'Circuit breaker is open — upstream temporarily unavailable';
-    private const string FIREWALL_FALLBACK_VIOLATION = 'Prompt injection detected';
 
     public function __construct(
         private SemanticFirewall $firewall,
@@ -58,14 +57,9 @@ final readonly class RequestPipeline
         }
 
         // 2. Semantic firewall — prompt injection and blocked-pattern detection.
-        if ($this->dependencies->contentSafetyEnabled) {
-            $verdict = $this->firewall->evaluate($body);
-            if (!$verdict->allowed) {
-                $reason = $verdict->reason;
-                $violation = new PolicyViolation($reason ?? self::FIREWALL_FALLBACK_VIOLATION);
-
-                return PipelineResult::blocked(403, $reason, [$violation]);
-            }
+        $refusal = $this->firewallRefusal($body);
+        if ($refusal !== null) {
+            return PipelineResult::blocked(403, $refusal, [new PolicyViolation($refusal)]);
         }
 
         // 3. Policy engine — YAML rule evaluation.
@@ -78,6 +72,24 @@ final readonly class RequestPipeline
 
         // 4. Every guard passed — the request may be forwarded.
         return PipelineResult::forwarded();
+    }
+
+    /**
+     * The firewall's refusal, or `null` when it has none to give.
+     *
+     * "Has a reason" is the same question as "is not allowed": the verdict's two
+     * named constructors are `allow()` (no reason) and `block(string)`. Asking it
+     * this way is what lets the refusal be reported with a reason the type system
+     * proves is present, rather than a defensive fallback string that could never
+     * actually be shown to anyone.
+     */
+    private function firewallRefusal(ChatCompletionRequest $body): ?string
+    {
+        if (!$this->dependencies->contentSafetyEnabled) {
+            return null;
+        }
+
+        return $this->firewall->evaluate($body)->reason;
     }
 
     private function record(

@@ -7,6 +7,7 @@ namespace AgenticAi\Tests\Ch14\ObservableAgent\E2E;
 use AgenticAi\Ch14\ObservableAgent\AgentFactory;
 use AgenticAi\Ch14\ObservableAgent\Loop\Result;
 use AgenticAi\Ch14\ObservableAgent\MonotonicClock;
+use AgenticAi\Ch14\ObservableAgent\Tracing\ConsoleSpanExporter;
 use AgenticAi\Ch14\ObservableAgent\Tracing\Tracer;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -38,7 +39,7 @@ final class SmokeTest extends TestCase
     #[Test]
     public function a_real_run_emits_a_plan_span_and_a_verifier_span(): void
     {
-        $tracer = new Tracer(new MonotonicClock(), silent: true);
+        $tracer = new Tracer(new MonotonicClock(), new ConsoleSpanExporter(silent: true));
         $clock = new MonotonicClock();
         $this->requireLive();
 
@@ -54,7 +55,7 @@ final class SmokeTest extends TestCase
         $this->requireLive();
         $clock = new MonotonicClock();
 
-        return (new AgentFactory())->make(new Tracer($clock, silent: true), $clock)->run($goal);
+        return (new AgentFactory())->make(new Tracer($clock, new ConsoleSpanExporter(silent: true)), $clock)->run($goal);
     }
 
     private function requireLive(): void

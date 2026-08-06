@@ -31,14 +31,4 @@ final readonly class PolicyViolation
     {
         return array_map(static fn (self $violation): string => $violation->message, $violations);
     }
-
-    /**
-     * @param list<string> $messages
-     *
-     * @return list<self>
-     */
-    public static function fromMessages(array $messages): array
-    {
-        return array_map(static fn (string $message): self => new self($message), $messages);
-    }
 }

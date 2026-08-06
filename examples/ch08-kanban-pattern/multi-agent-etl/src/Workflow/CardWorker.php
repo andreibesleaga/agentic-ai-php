@@ -9,28 +9,31 @@ use AgenticAi\Ch08\MultiAgentEtl\Board\TaskStatus;
 use AgenticAi\Ch08\MultiAgentEtl\Tasks\TaskDefinition;
 use NeuronAI\Agent\AgentInterface;
 use NeuronAI\Chat\Messages\UserMessage;
+use NeuronAI\Workflow\WorkflowState;
 
 /**
  * One card's worth of work: TODO → DOING → (AWAITING_VALIDATION | DONE).
  *
  * KaibanJS' `Team.start()` owns this transition for every task; NeuronAI has no
- * such loop, so the transition lives here and the nodes call it. That is the
- * shape of the whole port: the framework owns *execution and interruption*, this
- * example owns *the board*.
+ * such loop, so the transition lives here and the nodes delegate to it. That is
+ * the shape of the whole port: the framework owns *execution and interruption*,
+ * this example owns *the board*.
  *
- * `$statusAfterWork` is where KaibanJS' `externalValidationRequired: true` ends
- * up. A card that needs a human parks in AWAITING_VALIDATION instead of going
- * straight to DONE; see {@see \AgenticAi\Ch08\MultiAgentEtl\Workflow\EtlWorkflowFactory}.
+ * A collaborator rather than a base class, for a measured reason: when the four
+ * task nodes shared a `TaskNode` parent, each sat three levels deep
+ * (`Node` → `TaskNode` → concrete) and tripped the repository's
+ * inheritance-depth limit. Composing the shared behaviour keeps every node one
+ * level deep, and makes this class testable without a workflow around it.
  *
- * A collaborator rather than a base class on purpose: the nodes stay one level
- * deep, and the same worker is testable without a workflow around it.
+ * Where the card lands afterwards is the *card's* decision, not this class's —
+ * see {@see \AgenticAi\Ch08\MultiAgentEtl\Board\TaskCard::statusAfterWork()},
+ * which is where KaibanJS' `externalValidationRequired: true` ends up.
  */
 final readonly class CardWorker
 {
     public function __construct(
         private TaskDefinition $task,
         private AgentInterface $agent,
-        private TaskStatus $statusAfterWork = TaskStatus::DONE,
         private TaskResultInterpolator $interpolator = new TaskResultInterpolator(),
     ) {
     }
@@ -49,11 +52,12 @@ final readonly class CardWorker
             ->getMessage()
             ->getContent();
 
+        $card = $board->card($this->task->id);
         BoardState::write(
             $state,
             $board
                 ->withResult($this->task->id, $answer ?? '')
-                ->withStatus($this->task->id, $this->statusAfterWork)
+                ->withStatus($this->task->id, $card->statusAfterWork())
         );
     }
 

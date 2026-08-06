@@ -10,6 +10,7 @@ use App\Domain\Support\Order;
 use App\Domain\Support\OrderRepository;
 use App\Domain\Support\RefundPolicy;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\JsonSchema\Types\Type;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
@@ -35,7 +36,8 @@ final readonly class OrderLookupTool implements Tool
     public function __construct(
         private OrderRepository $orders,
         private RefundPolicy $policy,
-    ) {}
+    ) {
+    }
 
     public function name(): string
     {
@@ -50,7 +52,7 @@ final readonly class OrderLookupTool implements Tool
     }
 
     /**
-     * @return array<string, \Illuminate\JsonSchema\Types\Type>
+     * @return array<string, Type>
      */
     public function schema(JsonSchema $schema): array
     {

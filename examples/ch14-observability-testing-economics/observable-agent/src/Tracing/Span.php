@@ -4,115 +4,81 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch14\ObservableAgent\Tracing;
 
+use OpenTelemetry\API\Trace\SpanInterface;
+use OpenTelemetry\API\Trace\StatusCode;
+
 /**
- * One unit of work, with a name, a duration, attributes, events and a status.
+ * One unit of work — a thin adapter over an OpenTelemetry span.
  *
- * The surface is deliberately the slice of the OpenTelemetry span API this
- * chapter uses — `setAttribute`, `addEvent`, `setStatus`, `end` — so the
- * mental model transfers unchanged to a real SDK. See {@see Tracer} for why
- * this is hand-rolled rather than imported.
+ * Why an adapter at all, rather than handing `API\SpanInterface` to the loop?
+ * Two reasons, both about what the chapter can then guarantee:
  *
- * A span records; it does not print. {@see Tracer::finish()} decides what to
- * emit, which is what lets the whole suite run with tracing on and silent.
+ * - **The end timestamp comes from the injected clock.** `end()` here asks
+ *   {@see Tracer::finish()} for the time instead of letting the SDK read its
+ *   own global clock. That is what keeps the whole suite deterministic without
+ *   touching `Clock::setDefault()`.
+ * - **`end()` is idempotent, and cheap to call twice.** The loop returns early
+ *   from several places; the SDK's own `end()` is also idempotent, but the
+ *   clock read and the stack pop in front of it are not, so the guard belongs
+ *   on this side.
+ *
+ * `succeed()` / `fail()` are the two `setStatus()` calls this chapter makes,
+ * named for what they mean at the call site. The value types are narrowed to
+ * scalars: OTel accepts arrays too, and an agent that can put an array on a
+ * span is one refactor away from putting a message list on one (§14.2.3).
  */
 final class Span
 {
-    /** @var array<string, string|int|float|bool> */
-    private array $attributes = [];
-
-    /** @var list<SpanEvent> */
-    private array $events = [];
-
-    private SpanStatus $status = SpanStatus::Unset;
-
-    private string $statusMessage = '';
-
-    private ?float $endedMs = null;
+    private bool $ended = false;
 
     public function __construct(
-        public readonly string $name,
-        public readonly int $depth,
-        public readonly float $startedMs,
+        private readonly SpanInterface $otel,
         private readonly Tracer $tracer,
     ) {
     }
 
+    /** @param non-empty-string $key */
     public function setAttribute(string $key, string|int|float|bool $value): self
     {
-        $this->attributes[$key] = $value;
+        $this->otel->setAttribute($key, $value);
 
         return $this;
     }
 
-    /** @param array<string, string|int|float|bool> $attributes */
+    /**
+     * @param non-empty-string                     $name
+     * @param array<string, string|int|float|bool> $attributes
+     */
     public function addEvent(string $name, array $attributes = []): self
     {
-        $this->events[] = new SpanEvent($name, $attributes);
+        $this->otel->addEvent($name, $attributes, $this->tracer->nowNanos());
 
         return $this;
     }
 
-    /** The OTel `setStatus({code: OK})`. */
+    /** The OTel `setStatus(StatusCode::STATUS_OK)`. */
     public function succeed(): self
     {
-        $this->status = SpanStatus::Ok;
+        $this->otel->setStatus(StatusCode::STATUS_OK);
 
         return $this;
     }
 
-    /** The OTel `setStatus({code: ERROR, message})`. */
+    /** The OTel `setStatus(StatusCode::STATUS_ERROR, $message)`. */
     public function fail(string $message): self
     {
-        $this->status = SpanStatus::Error;
-        $this->statusMessage = $message;
+        $this->otel->setStatus(StatusCode::STATUS_ERROR, $message);
 
         return $this;
     }
 
-    /** Idempotent, because a guard that returns early must not double-close. */
+    /** Ends the span, which is what hands it to the processor and the exporter. */
     public function end(): void
     {
-        if ($this->endedMs !== null) {
+        if ($this->ended) {
             return;
         }
-        $this->endedMs = $this->tracer->finish($this);
-    }
-
-    public function durationMs(): float
-    {
-        return ($this->endedMs ?? $this->startedMs) - $this->startedMs;
-    }
-
-    public function status(): SpanStatus
-    {
-        return $this->status;
-    }
-
-    public function statusMessage(): string
-    {
-        return $this->statusMessage;
-    }
-
-    /** @return array<string, string|int|float|bool> */
-    public function attributes(): array
-    {
-        return $this->attributes;
-    }
-
-    /** @return list<SpanEvent> */
-    public function events(): array
-    {
-        return $this->events;
-    }
-
-    public function hasEvent(string $name): bool
-    {
-        foreach ($this->events as $event) {
-            if ($event->name === $name) {
-                return true;
-            }
-        }
-
-        return false;
+        $this->ended = true;
+        $this->otel->end($this->tracer->finish());
     }
 }

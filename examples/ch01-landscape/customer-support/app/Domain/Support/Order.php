@@ -26,7 +26,8 @@ final readonly class Order
         public string $orderDate,
         public int $amountCents,
         public OrderStatus $status,
-    ) {}
+    ) {
+    }
 
     public function formattedAmount(): string
     {

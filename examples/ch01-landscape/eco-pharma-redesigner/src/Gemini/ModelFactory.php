@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch01\EcoPharmaRedesigner\Gemini;
 
+use Gemini\Contracts\ClientContract;
+use Gemini\Factory;
 use GuzzleHttp\Client as GuzzleClient;
 
 /**
@@ -19,6 +21,9 @@ final readonly class ModelFactory
 
     public const MODEL_VAR = 'GEMINI_MODEL';
 
+    /** Guzzle defaults to no timeout at all; a book example must not hang. */
+    private const int TIMEOUT_SECONDS = 60;
+
     public function __construct(private string $fixturePath)
     {
     }
@@ -31,7 +36,7 @@ final readonly class ModelFactory
         }
 
         return new SafeModel(
-            new GeminiClient(new GuzzleClient(), $key, $this->model()),
+            new GeminiModel($this->client($key), $this->model()),
             new CannedModel($this->fixturePath),
         );
     }
@@ -40,7 +45,21 @@ final readonly class ModelFactory
     {
         $model = getenv(self::MODEL_VAR);
 
-        return $model === false || $model === '' ? GeminiClient::DEFAULT_MODEL : $model;
+        return $model === false || $model === '' ? GeminiModel::DEFAULT_MODEL : $model;
+    }
+
+    /**
+     * The client library's own builder. It puts the key in the `x-goog-api-key`
+     * header rather than the query string, so it never lands in a proxy or an
+     * access log. The PSR-18 client is passed explicitly instead of letting
+     * `php-http/discovery` find one, so the timeout above is ours.
+     */
+    private function client(string $key): ClientContract
+    {
+        return (new Factory())
+            ->withApiKey($key)
+            ->withHttpClient(new GuzzleClient(['timeout' => self::TIMEOUT_SECONDS]))
+            ->make();
     }
 
     private function apiKey(): ?string
