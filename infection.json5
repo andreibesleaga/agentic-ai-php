@@ -38,7 +38,14 @@
     "minMsi": 85,
     "minCoveredMsi": 90,
     "testFramework": "phpunit",
-    "testFrameworkOptions": "--testsuite=unit",
+    // NOTE: no --testsuite filter here. There is no "unit" suite in phpunit.xml
+    // (suites are ch01..ch17), and a full-repo mutation run re-executes the
+    // whole 1,732-test suite per mutant — hours of wall clock. The practical
+    // pattern is a per-example run scoping BOTH the source and the suite, e.g.:
+    //   source.directories = [".../ch15-.../src/Domain", ".../src/Application"]
+    //   testFrameworkOptions = "--testsuite=ch15"
+    // First measured run (2026-08-07, ch15 Domain+Application): see
+    // BOOK/LAUNCH-LOCK-PLAN.md for the recorded MSI.
     "logs": {
         "text": "build/infection/infection.log",
         "summary": "build/infection/summary.log"

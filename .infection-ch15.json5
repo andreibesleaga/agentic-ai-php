@@ -1,0 +1,14 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": [
+            "examples/ch15-governance/compliance-proxy/src/Domain",
+            "examples/ch15-governance/compliance-proxy/src/Application"
+        ]
+    },
+    "mutators": { "@default": true, "Throw_": false },
+    "testFramework": "phpunit",
+    "testFrameworkOptions": "--testsuite=ch15",
+    "logs": { "text": "build/infection/ch15.log", "summary": "build/infection/ch15-summary.log" },
+    "tmpDir": "build/infection/tmp"
+}
