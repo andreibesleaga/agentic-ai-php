@@ -28,6 +28,9 @@ use PHPUnit\Framework\TestCase;
  *
  * @SuppressWarnings("PHPMD.TooManyPublicMethods") — three use cases in one
  * file because they share the fake port; each behaviour is still its own test.
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects") — a test that assembles the
+ * example's whole object graph exceeds a *production* coupling budget by
+ * construction. The limit is enforced without exception on src/ and bin/.
  */
 final class UseCasesTest extends TestCase
 {

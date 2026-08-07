@@ -131,6 +131,11 @@ return RectorConfig::configure()
         ],
     ])
     ->withPhpSets(php83: true)
+    // PHPMD 2.15's parser cannot read `new readonly class` (PHP 8.3 readonly
+    // anonymous classes) and aborts on the whole file. A complexity gate that
+    // silently stops analysing a file is worse than one rule's worth of
+    // modernisation, so this rule stays off until PHPMD catches up.
+    ->withSkip([\Rector\Php83\Rector\New_\ReadOnlyAnonymousClassRector::class])
     ->withSets([
         LevelSetList::UP_TO_PHP_83,
         SetList::CODE_QUALITY,
