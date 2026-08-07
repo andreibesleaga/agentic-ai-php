@@ -16,7 +16,7 @@ use Psr\Clock\ClockInterface;
 final readonly class ConsoleTrace implements Trace
 {
     /** The TypeScript pads the tag to 12 columns. */
-    public const TAG_WIDTH = 12;
+    public const int TAG_WIDTH = 12;
 
     public function __construct(private ClockInterface $clock)
     {

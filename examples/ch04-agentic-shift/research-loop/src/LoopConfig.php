@@ -15,11 +15,11 @@ use AgenticAi\Ch04\ResearchLoop\Anthropic\MessageRequest;
  */
 final readonly class LoopConfig
 {
-    public const DEFAULT_MODEL = 'claude-sonnet-4-6';
+    public const string DEFAULT_MODEL = 'claude-sonnet-4-6';
 
-    public const MAX_ITER = 6;
+    public const int MAX_ITER = 6;
 
-    public const MAX_TOKENS = 1024;
+    public const int MAX_TOKENS = 1024;
 
     public function __construct(
         public string $model = self::DEFAULT_MODEL,

@@ -24,7 +24,7 @@ use Ramsey\Uuid\Uuid;
  * Card. That is the property discovery exists for, and it is why this client
  * works unchanged against the TypeScript Vendor.
  */
-final class ConciergeClient
+final readonly class ConciergeClient
 {
     /** The user-facing prompt text, verbatim from concierge.ts. */
     public const string MESSAGE_TEXT = 'Check inventory and lead time for the requested SKU.';
@@ -36,10 +36,10 @@ final class ConciergeClient
 
     /** @param (\Closure(string): void)|null $log receives the progress lines concierge.ts prints */
     public function __construct(
-        private readonly string $baseUrl,
-        private readonly string $bearer,
-        private readonly ClientInterface $http,
-        private readonly ?\Closure $log = null,
+        private string $baseUrl,
+        private string $bearer,
+        private ClientInterface $http,
+        private ?\Closure $log = null,
     ) {
     }
 

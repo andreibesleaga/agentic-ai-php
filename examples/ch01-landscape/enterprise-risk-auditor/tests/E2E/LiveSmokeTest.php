@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
 #[Group('live')]
 final class LiveSmokeTest extends TestCase
 {
-    private const LIVE_VENDOR = 'https://www.cloudflare.com/trust-hub';
+    private const string LIVE_VENDOR = 'https://www.cloudflare.com/trust-hub';
 
     /** @param list<string> $required @return array<string, string> */
     private function envOrSkip(array $required): array

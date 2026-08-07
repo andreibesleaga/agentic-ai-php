@@ -37,7 +37,7 @@ final class LiveSmokeTest extends TestCase
         }
 
         $temp = new TempDir();
-        $dir = $temp->make(static::class . 'live');
+        $dir = $temp->make(self::class . 'live');
 
         try {
             $loop = new Loop(

@@ -20,30 +20,30 @@ namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
  *
  * @phpstan-import-type StateFields from VendorRiskState
  */
-final class Nodes
+final readonly class Nodes
 {
-    public const RESEARCH = 'research';
+    public const string RESEARCH = 'research';
 
-    public const COMPLIANCE = 'compliance';
+    public const string COMPLIANCE = 'compliance';
 
-    public const ANALYZE = 'analyze';
+    public const string ANALYZE = 'analyze';
 
-    public const APPROVAL_GATE = 'approval_gate';
+    public const string APPROVAL_GATE = 'approval_gate';
 
     /** Used when the model's answer contains no integer at all. */
-    public const DEFAULT_SCORE = 50;
+    public const int DEFAULT_SCORE = 50;
 
-    public const MIN_SCORE = 0;
+    public const int MIN_SCORE = 0;
 
-    public const MAX_SCORE = 100;
+    public const int MAX_SCORE = 100;
 
     /** The first 1–3 digit integer in the prose is the score — the TS regex. */
-    private const SCORE_PATTERN = '/\b([0-9]{1,3})\b/';
+    private const string SCORE_PATTERN = '/\b([0-9]{1,3})\b/';
 
     public function __construct(
-        private readonly Auditor $auditor,
-        private readonly ComplianceCheck $complianceCheck,
-        private readonly RiskLlm $llm,
+        private Auditor $auditor,
+        private ComplianceCheck $complianceCheck,
+        private RiskLlm $llm,
     ) {
     }
 

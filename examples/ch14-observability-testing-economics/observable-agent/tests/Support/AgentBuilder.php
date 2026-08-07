@@ -19,9 +19,9 @@ use AgenticAi\Ch14\ObservableAgent\Verification\VerifierClient;
  * still of *unrelated* types: even in the tests there is no way to hand the
  * loop and the verifier the same object.
  */
-final class AgentBuilder
+final readonly class AgentBuilder
 {
-    public function __construct(private readonly Harness $harness)
+    public function __construct(private Harness $harness)
     {
     }
 

@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class TemplateLlmTest extends TestCase
 {
-    private const GAP = 'MFA implementation not explicitly mentioned in security docs.';
+    private const string GAP = 'MFA implementation not explicitly mentioned in security docs.';
 
     private TemplateLlm $llm;
 

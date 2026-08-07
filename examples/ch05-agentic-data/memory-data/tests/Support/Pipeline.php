@@ -12,9 +12,9 @@ use AgenticAi\Ch05\MemoryData\Validation\FastTelemetryValidator;
 use AgenticAi\Ch05\MemoryData\Validation\TelemetryIngestor;
 
 /** Wires the offline pipeline around an injected clock. Test wiring only. */
-final class Pipeline
+final readonly class Pipeline
 {
-    public function __construct(private readonly Clock $clock)
+    public function __construct(private Clock $clock)
     {
     }
 

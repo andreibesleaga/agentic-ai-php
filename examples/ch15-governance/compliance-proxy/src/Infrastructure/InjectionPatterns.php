@@ -48,7 +48,7 @@ final class InjectionPatterns
     public static function compiled(): array
     {
         return array_map(
-            static fn (string $source): CompiledPattern => CompiledPattern::fromJavaScript($source),
+            CompiledPattern::fromJavaScript(...),
             self::SOURCES,
         );
     }

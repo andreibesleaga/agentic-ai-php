@@ -21,7 +21,7 @@ use AgenticAi\Ch10\ArchetypeArena\Archetypes\RoundRobin;
  */
 final class Compare
 {
-    private const CLOSING_NOTE = <<<'TXT'
+    private const string CLOSING_NOTE = <<<'TXT'
 
 Reading the table (§10.4 — no archetype dominates):
   - hierarchical -> every ticket costs a classify + a QA coordination call: the

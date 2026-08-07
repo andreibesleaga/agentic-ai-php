@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\Request;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 
@@ -22,19 +23,19 @@ use Psr\Http\Message\RequestInterface;
  * A call that fails degrades to `$fallback` (the fixture scraper) rather than
  * throwing: a flaky network should cost the audit its inputs, not its life.
  */
-final class FirecrawlScraper implements Scraper
+final readonly class FirecrawlScraper implements Scraper
 {
-    public const BASE_URL = 'https://api.firecrawl.dev/v1';
+    public const string BASE_URL = 'https://api.firecrawl.dev/v1';
 
-    private const TIMEOUT_SECONDS = 60;
+    private const int TIMEOUT_SECONDS = 60;
 
-    private readonly ClientInterface $http;
+    private ClientInterface $http;
 
     public function __construct(
-        private readonly string $apiKey,
-        private readonly Scraper $fallback,
+        private string $apiKey,
+        private Scraper $fallback,
         ?ClientInterface $http = null,
-        private readonly string $baseUrl = self::BASE_URL,
+        private string $baseUrl = self::BASE_URL,
     ) {
         $this->http = $http ?? new Client(['timeout' => self::TIMEOUT_SECONDS]);
     }
@@ -55,7 +56,7 @@ final class FirecrawlScraper implements Scraper
 
     private function buildRequest(string $url): RequestInterface
     {
-        return new \GuzzleHttp\Psr7\Request(
+        return new Request(
             'POST',
             $this->baseUrl . '/scrape',
             [

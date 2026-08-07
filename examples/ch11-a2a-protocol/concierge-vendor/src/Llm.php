@@ -16,9 +16,9 @@ namespace AgenticAi\Ch11\ConciergeVendor;
  * sequence and the structured `data` Part are identical either way — which is
  * the entire reason the seam exists.
  */
-final class Llm
+final readonly class Llm
 {
-    public function __construct(private readonly ?ChatCompleter $completer = null)
+    public function __construct(private ?ChatCompleter $completer = null)
     {
     }
 

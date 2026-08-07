@@ -27,9 +27,9 @@ use A2A\Models\v030\Message;
  * The streaming path publishes exactly the vendor.ts sequence:
  * status `working` → artifact-update → status `completed` (final).
  */
-final class InventoryAgentExecutor implements AgentExecutor, MessageHandlerInterface
+final readonly class InventoryAgentExecutor implements AgentExecutor, MessageHandlerInterface
 {
-    public function __construct(private readonly InventoryReport $report)
+    public function __construct(private InventoryReport $report)
     {
     }
 

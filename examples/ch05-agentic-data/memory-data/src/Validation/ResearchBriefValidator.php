@@ -17,15 +17,15 @@ namespace AgenticAi\Ch05\MemoryData\Validation;
  * expressive. {@see TelemetryValidator} is the other half of the story: the
  * same chapter, the same idea, a boundary with completely different economics.
  */
-final class ResearchBriefValidator
+final readonly class ResearchBriefValidator
 {
     private const string FAILURE_PREFIX = 'LLM output validation failed: ';
 
-    private readonly RuleChecker $checker;
+    private RuleChecker $checker;
 
-    private readonly Values $values;
+    private Values $values;
 
-    public function __construct(private readonly ResearchBriefSchema $schema = new ResearchBriefSchema())
+    public function __construct(private ResearchBriefSchema $schema = new ResearchBriefSchema())
     {
         $this->checker = new RuleChecker();
         $this->values = new Values();

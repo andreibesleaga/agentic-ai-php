@@ -57,7 +57,7 @@ final readonly class ReportWriter
         }
 
         if ($state->evolutionResult instanceof TemporalAnalysis) {
-            $written = [...$written, ...$this->writeEvolution($outputDir, $state->evolutionResult)];
+            return [...$written, ...$this->writeEvolution($outputDir, $state->evolutionResult)];
         }
 
         return $written;

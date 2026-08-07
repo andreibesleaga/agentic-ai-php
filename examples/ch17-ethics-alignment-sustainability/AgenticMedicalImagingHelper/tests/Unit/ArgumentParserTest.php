@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AgenticAi\Tests\Ch17\AgenticMedicalImagingHelper\Unit;
 
+use AgenticAi\Ch17\AgenticMedicalImagingHelper\Cli\AnalyzeCommand;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Cli\AnalyzeOptions;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Cli\ArgumentParser;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Cli\UsageException;
@@ -12,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 /** The `analyze` command line, flag by flag. */
 final class ArgumentParserTest extends TestCase
 {
-    private function parse(string ...$args): \AgenticAi\Ch17\AgenticMedicalImagingHelper\Cli\AnalyzeCommand
+    private function parse(string ...$args): AnalyzeCommand
     {
         return (new ArgumentParser())->parse(array_values($args));
     }

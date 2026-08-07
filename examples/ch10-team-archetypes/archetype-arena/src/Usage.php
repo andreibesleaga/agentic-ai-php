@@ -7,11 +7,11 @@ namespace AgenticAi\Ch10\ArchetypeArena;
 /**
  * Token accounting for one LLM call. Mirrors TS `Usage` (llm.ts).
  */
-final class Usage
+final readonly class Usage
 {
     public function __construct(
-        public readonly int $promptTokens,
-        public readonly int $completionTokens,
+        public int $promptTokens,
+        public int $completionTokens,
     ) {
     }
 

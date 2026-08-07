@@ -19,11 +19,11 @@ namespace AgenticAi\Ch14\ObservableAgent;
  * use, differences an NTP step cannot move. This is exactly what OTel's own
  * `SystemClock` does, minus its static reference time.
  */
-final class MonotonicClock implements Clock
+final readonly class MonotonicClock implements Clock
 {
     private const float NS_PER_MS = 1_000_000.0;
 
-    private readonly float $epochAnchorMs;
+    private float $epochAnchorMs;
 
     public function __construct()
     {

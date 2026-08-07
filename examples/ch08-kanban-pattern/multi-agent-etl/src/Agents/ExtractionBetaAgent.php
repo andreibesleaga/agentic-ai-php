@@ -26,11 +26,13 @@ final class ExtractionBetaAgent extends Agent
         parent::__construct();
     }
 
+    #[\Override]
     protected function provider(): AIProviderInterface
     {
         return $this->aiProvider;
     }
 
+    #[\Override]
     protected function instructions(): string
     {
         return (string) new SystemPrompt(
@@ -42,6 +44,7 @@ final class ExtractionBetaAgent extends Agent
         );
     }
 
+    #[\Override]
     protected function tools(): array
     {
         return [$this->pricingTool];

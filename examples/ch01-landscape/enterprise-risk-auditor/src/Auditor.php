@@ -13,17 +13,17 @@ namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
  * independent and could run concurrently — Chapter 1's point is the naive
  * pipeline, and the README says what changes when that stops being acceptable.
  */
-final class Auditor
+final readonly class Auditor
 {
     /** The TypeScript's search query, word for word. */
-    private const QUERY_TEMPLATE = 'security breaches or data leaks for %s';
+    private const string QUERY_TEMPLATE = 'security breaches or data leaks for %s';
 
     /** The path appended to the vendor URL before scraping. */
-    private const SECURITY_PATH = '/security';
+    private const string SECURITY_PATH = '/security';
 
     public function __construct(
-        private readonly Scraper $scraper,
-        private readonly Searcher $searcher,
+        private Scraper $scraper,
+        private Searcher $searcher,
     ) {
     }
 

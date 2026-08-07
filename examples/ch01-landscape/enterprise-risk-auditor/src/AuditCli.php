@@ -14,28 +14,28 @@ namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
  * not less: the pipeline stops, prints the score, and only then applies the
  * decision.
  */
-final class AuditCli
+final readonly class AuditCli
 {
-    public const DEFAULT_VENDOR_URL = 'https://acme.com';
+    public const string DEFAULT_VENDOR_URL = 'https://acme.com';
 
     /**
      * A CLI run is one audit, and a constant thread id keeps the output
      * byte-reproducible. The TypeScript route mints a UUID per request.
      */
-    public const THREAD_ID = 'cli-audit';
+    public const string THREAD_ID = 'cli-audit';
 
-    private const USAGE = 'usage: main.php [--vendor-url URL] [--decision approve|reject] [--json]';
+    private const string USAGE = 'usage: main.php [--vendor-url URL] [--decision approve|reject] [--json]';
 
-    private const JSON_FLAG = '--json';
+    private const string JSON_FLAG = '--json';
 
     /** Every recognised flag, with its default. Anything else is an error. */
-    private const DEFAULTS = [
+    private const array DEFAULTS = [
         '--vendor-url' => self::DEFAULT_VENDOR_URL,
         '--decision' => 'approve',
         self::JSON_FLAG => 'no',
     ];
 
-    public function __construct(private readonly AuditFactory $factory)
+    public function __construct(private AuditFactory $factory)
     {
     }
 

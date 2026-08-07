@@ -29,10 +29,10 @@ use AgenticAi\Ch10\ArchetypeArena\Trace;
  */
 final class RoundRobin
 {
-    private const WORKER_PROMPT = 'You are a generalist support worker in a flat pool. Resolve whatever ticket '
+    private const string WORKER_PROMPT = 'You are a generalist support worker in a flat pool. Resolve whatever ticket '
         . 'you are handed. Reply with JSON {ticketId, category, priority, draftReply}.';
 
-    public const N_WORKERS = 3;
+    public const int N_WORKERS = 3;
 
     /**
      * Pure, LLM-free dispatch: ticket i -> worker (i mod workerCount), 0-based.

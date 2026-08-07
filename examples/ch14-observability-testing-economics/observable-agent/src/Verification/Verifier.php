@@ -24,7 +24,7 @@ use AgenticAi\Ch14\ObservableAgent\Tracing\Tracer;
  * because an exception here would be a fifth failure mode the guardrails do
  * not know about.
  */
-final class Verifier
+final readonly class Verifier
 {
     public const string PASS_REASON = 'verifier-pass';
 
@@ -33,9 +33,9 @@ final class Verifier
     private const string REJECT_PREFIX = '/^REJECT:\s*/i';
 
     public function __construct(
-        private readonly VerifierClient $client,
-        private readonly Tracer $tracer,
-        private readonly Config $config = new Config(),
+        private VerifierClient $client,
+        private Tracer $tracer,
+        private Config $config = new Config(),
     ) {
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Tests\Ch17\AgenticMedicalImagingHelper\Unit;
 
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Disclaimer;
+use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ProgressionStatus;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\ImagePart;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\OfflineVisionModel;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\PromptLibrary;
@@ -79,7 +80,7 @@ final class OfflineVisionModelTest extends TestCase
     public function testTheCannedEvolutionReportsAnInconclusiveProgression(): void
     {
         self::assertSame(
-            \AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ProgressionStatus::Inconclusive,
+            ProgressionStatus::Inconclusive,
             (new ResponseParser())->progression(OfflineVisionModel::EVOLUTION_RESPONSE),
         );
     }

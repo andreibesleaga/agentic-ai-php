@@ -7,6 +7,7 @@ namespace AgenticAi\Tests\Ch14\ObservableAgent\Integration;
 use AgenticAi\Ch14\ObservableAgent\Verification\AnthropicVerifierClient;
 use AgenticAi\Ch14\ObservableAgent\Verification\OfflineVerifierClient;
 use AgenticAi\Tests\Ch14\ObservableAgent\Support\MockedAnthropic;
+use Anthropic\Core\Exceptions\RateLimitException;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -114,7 +115,7 @@ final class AnthropicVerifierClientTest extends TestCase
         // reaches the loop.
         $mock = new MockedAnthropic([MockedAnthropic::error(429, 'rate_limit_error', 'slow down')]);
 
-        $this->expectException(\Anthropic\Core\Exceptions\RateLimitException::class);
+        $this->expectException(RateLimitException::class);
 
         $mock->sdk->messages->create(
             maxTokens: AnthropicVerifierClient::MAX_TOKENS,

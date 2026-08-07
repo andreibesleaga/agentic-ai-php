@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class PipelineTest extends TestCase
 {
-    private const THREAD = 'test-thread';
+    private const string THREAD = 'test-thread';
 
     private function audit(string $vendorUrl, ?bool $approved): VendorRiskState
     {

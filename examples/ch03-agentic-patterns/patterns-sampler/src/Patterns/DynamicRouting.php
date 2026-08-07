@@ -10,6 +10,7 @@ use AgenticAi\Ch03\PatternsSampler\Llm;
 use AgenticAi\Ch03\PatternsSampler\LlmRequest;
 use AgenticAi\Ch03\PatternsSampler\Models;
 use AgenticAi\Ch03\PatternsSampler\RealClock;
+use AgenticAi\Ch03\PatternsSampler\TraceLine;
 use AgenticAi\Ch03\PatternsSampler\Tracer;
 
 /**
@@ -24,16 +25,16 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * and a token estimate -- making the "the router must be faster than it
  * saves" point concrete.
  */
-final class DynamicRouting implements Pattern
+final readonly class DynamicRouting implements Pattern
 {
-    private const CLASSIFIER_SYSTEM = 'You are a fast difficulty classifier. Reply ONLY JSON '
+    private const string CLASSIFIER_SYSTEM = 'You are a fast difficulty classifier. Reply ONLY JSON '
         . '{"difficulty":"trivial|standard|hard"}.';
-    private const SOLVER_SYSTEM = 'Answer the task as directly as possible.';
+    private const string SOLVER_SYSTEM = 'Answer the task as directly as possible.';
 
     /** Every task costs exactly two LLM calls: the classifier, then the routed solver. */
-    private const CALLS_PER_TASK = 2;
+    private const int CALLS_PER_TASK = 2;
 
-    private const TASKS = [
+    private const array TASKS = [
         '2+2?',
         'Summarise this paragraph: quality in agentic systems lives in the workflow around the model, '
             . 'not the model alone.',
@@ -41,8 +42,8 @@ final class DynamicRouting implements Pattern
     ];
 
     public function __construct(
-        private readonly Clock $clock = new RealClock(),
-        private readonly bool $silent = false,
+        private Clock $clock = new RealClock(),
+        private bool $silent = false,
     ) {
     }
 
@@ -89,7 +90,7 @@ final class DynamicRouting implements Pattern
         return ['ok' => true, 'value' => ['difficulty' => $value['difficulty']]];
     }
 
-    /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{rows:list<array{task:string,difficulty:string,model:string,latencyMs:float,tokens:int}>}} */
+    /** @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{rows: list<array{task: string, difficulty: string, model: string, latencyMs: float, tokens: int}>}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);

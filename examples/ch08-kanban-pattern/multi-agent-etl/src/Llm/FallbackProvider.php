@@ -26,11 +26,11 @@ use Throwable;
  * in this example: it is the fallback contract, not a swallowed bug. Anything the
  * fallback itself throws propagates normally.
  */
-final class FallbackProvider implements AIProviderInterface
+final readonly class FallbackProvider implements AIProviderInterface
 {
     public function __construct(
-        private readonly AIProviderInterface $primary,
-        private readonly AIProviderInterface $fallback,
+        private AIProviderInterface $primary,
+        private AIProviderInterface $fallback,
     ) {
     }
 

@@ -16,14 +16,14 @@ namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
  * The two shipped vendors are fictional on purpose: publishing a canned risk
  * score for a real, named company would be indefensible in a book example.
  */
-final class FixtureScraper implements Scraper
+final readonly class FixtureScraper implements Scraper
 {
     /** Hostnames only — no slashes, no `..`, nothing that could escape the dir. */
-    private const SAFE_HOST = '/^[a-z0-9][a-z0-9.\-]*$/i';
+    private const string SAFE_HOST = '/^[a-z0-9][a-z0-9.\-]*$/i';
 
     public function __construct(
-        private readonly string $fixtureDir,
-        private readonly HtmlToMarkdown $renderer = new HtmlToMarkdown(),
+        private string $fixtureDir,
+        private HtmlToMarkdown $renderer = new HtmlToMarkdown(),
     ) {
     }
 

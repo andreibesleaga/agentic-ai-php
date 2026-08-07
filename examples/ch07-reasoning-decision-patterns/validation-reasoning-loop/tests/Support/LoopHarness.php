@@ -33,11 +33,11 @@ require_once __DIR__ . '/FixedClock.php';
  * it is procedural. Suppressed here, and only here, rather than pretending a
  * composition root can be decoupled from what it composes.
  */
-final class LoopHarness
+final readonly class LoopHarness
 {
-    public readonly ExperienceBuffer $buffer;
+    public ExperienceBuffer $buffer;
 
-    private readonly TempDir $temp;
+    private TempDir $temp;
 
     public function __construct(string $name = 'buffer.json')
     {

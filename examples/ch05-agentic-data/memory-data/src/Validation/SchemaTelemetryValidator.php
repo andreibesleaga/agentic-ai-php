@@ -13,9 +13,9 @@ namespace AgenticAi\Ch05\MemoryData\Validation;
  * runs (that is {@see FastTelemetryValidator}); it exists so the cheap lane has
  * something independent to be checked against.
  */
-final class SchemaTelemetryValidator implements TelemetryValidator
+final readonly class SchemaTelemetryValidator implements TelemetryValidator
 {
-    private readonly RuleChecker $checker;
+    private RuleChecker $checker;
 
     public function __construct()
     {

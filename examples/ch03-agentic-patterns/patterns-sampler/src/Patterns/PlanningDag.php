@@ -7,6 +7,7 @@ namespace AgenticAi\Ch03\PatternsSampler\Patterns;
 use AgenticAi\Ch03\PatternsSampler\Json;
 use AgenticAi\Ch03\PatternsSampler\Llm;
 use AgenticAi\Ch03\PatternsSampler\LlmRequest;
+use AgenticAi\Ch03\PatternsSampler\TraceLine;
 use AgenticAi\Ch03\PatternsSampler\Tracer;
 
 /**
@@ -24,16 +25,16 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * independent work concurrently when you can, but don't cling to a stale
  * plan) survives the sequential substitution; only wall-clock cost differs.
  */
-final class PlanningDag implements Pattern
+final readonly class PlanningDag implements Pattern
 {
-    private const PLANNER_SYSTEM = 'You are a trip planner. Emit a DAG of steps as JSON '
+    private const string PLANNER_SYSTEM = 'You are a trip planner. Emit a DAG of steps as JSON '
         . '{"steps":[{"id","deps","kind"}]}. kinds: flights, hotel, weather, itinerary-outdoor, itinerary-museum. '
         . 'The itinerary depends on flights, hotel and weather. If the weather is bad, prefer an indoor '
         . '(museum) itinerary.';
 
-    private const VALID_KINDS = ['flights', 'hotel', 'weather', 'itinerary-outdoor', 'itinerary-museum'];
+    private const array VALID_KINDS = ['flights', 'hotel', 'weather', 'itinerary-outdoor', 'itinerary-museum'];
 
-    public function __construct(private readonly bool $silent = false)
+    public function __construct(private bool $silent = false)
     {
     }
 
@@ -169,7 +170,7 @@ final class PlanningDag implements Pattern
         return $parsed['value'];
     }
 
-    /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{order:list<string>,replans:int,done:array<string,string>}} */
+    /** @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{order: list<string>, replans: int, done: array<string, string>}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);
@@ -211,7 +212,7 @@ final class PlanningDag implements Pattern
 
     /**
      * @param array{order:list<string>,replans:int,done:array<string,string>} $data
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{order:list<string>,replans:int,done:array<string,string>}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{order: list<string>, replans: int, done: array<string, string>}}
      */
     private static function result(Tracer $tracer, int $calls, array $data): array
     {

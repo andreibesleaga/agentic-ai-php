@@ -9,6 +9,7 @@ use AgenticAi\Ch13\PersonalAgent\Llm\ImageBlock;
 use AgenticAi\Ch13\PersonalAgent\Llm\LlmCallResult;
 use AgenticAi\Ch13\PersonalAgent\Llm\LlmClientFactory;
 use AgenticAi\Ch13\PersonalAgent\Llm\LlmMessage;
+use AgenticAi\Ch13\PersonalAgent\Llm\LlmProfile;
 use AgenticAi\Ch13\PersonalAgent\Llm\OfflineLlmClient;
 use AgenticAi\Ch13\PersonalAgent\Llm\SafeLlmClient;
 use AgenticAi\Ch13\PersonalAgent\Llm\SdkLlmClient;
@@ -280,7 +281,7 @@ final class SdkLlmClientTest extends TestCase
         return LlmMessage::fromUser([new TextBlock($text)]);
     }
 
-    private static function profile(): \AgenticAi\Ch13\PersonalAgent\Llm\LlmProfile
+    private static function profile(): LlmProfile
     {
         return RunConfig::forModel('claude-haiku-4-5')->profile;
     }

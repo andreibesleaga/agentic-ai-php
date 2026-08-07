@@ -14,12 +14,12 @@ namespace AgenticAi\Ch10\ArchetypeArena;
  * usage so the caller's `MetricsCollector` can account for the retry.
  * Mirrors TS `makeAgent()` / `Agent.ask()` (agent.ts).
  */
-final class Agent
+final readonly class Agent
 {
     private function __construct(
-        public readonly string $role,
-        private readonly string $systemPrompt,
-        private readonly Llm $llm,
+        public string $role,
+        private string $systemPrompt,
+        private Llm $llm,
     ) {
     }
 

@@ -23,7 +23,7 @@ use Psr\Http\Client\ClientInterface;
  * factory that built both in one method body would be the obvious place for
  * them to start sharing.
  */
-final class VerifierClientFactory
+final readonly class VerifierClientFactory
 {
     /**
      * Retries are off deliberately.
@@ -45,8 +45,8 @@ final class VerifierClientFactory
      *                                          without a network.
      */
     public function __construct(
-        private readonly Config $config = new Config(),
-        private readonly ?ClientInterface $transporter = null,
+        private Config $config = new Config(),
+        private ?ClientInterface $transporter = null,
     ) {
     }
 

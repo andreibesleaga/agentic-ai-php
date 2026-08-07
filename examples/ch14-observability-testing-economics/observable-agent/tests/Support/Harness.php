@@ -23,11 +23,11 @@ use AgenticAi\Ch14\ObservableAgent\Tracing\Tracer;
  * `InMemoryExporter` behaviour — which is what turns §14.9.1's acceptance
  * criterion (a) into an assertion about exported spans instead of about stdout.
  */
-final class Harness
+final readonly class Harness
 {
-    public readonly FixedClock $clock;
+    public FixedClock $clock;
 
-    public readonly Tracer $tracer;
+    public Tracer $tracer;
 
     public function __construct(float $startMs = FixedClock::START_MS, float $stepMs = 0.0)
     {

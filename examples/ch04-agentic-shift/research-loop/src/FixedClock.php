@@ -12,7 +12,7 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class FixedClock implements ClockInterface
 {
-    public const DEFAULT_INSTANT = '2026-01-15T09:41:07+00:00';
+    public const string DEFAULT_INSTANT = '2026-01-15T09:41:07+00:00';
 
     public function __construct(private \DateTimeImmutable $instant = new \DateTimeImmutable(self::DEFAULT_INSTANT))
     {

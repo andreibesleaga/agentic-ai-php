@@ -26,7 +26,7 @@ use AgenticAi\Ch14\ObservableAgent\Verification\Verifier;
  * And `now` arrives through an injected {@see \AgenticAi\Ch14\ObservableAgent\Clock},
  * so the wall-clock guard is tested by advancing a fake rather than by waiting.
  */
-final class Agent
+final readonly class Agent
 {
     public const string STOP_TOKEN = 'FINAL:';
 
@@ -35,10 +35,10 @@ final class Agent
     public const string REJECTED_PREFIX = 'verifier-rejected: ';
 
     public function __construct(
-        private readonly Planner $planner,
-        private readonly Verifier $verifier,
-        private readonly Guardrails $guards,
-        private readonly Tracer $tracer,
+        private Planner $planner,
+        private Verifier $verifier,
+        private Guardrails $guards,
+        private Tracer $tracer,
     ) {
     }
 

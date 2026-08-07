@@ -48,6 +48,7 @@ final class FixtureProvider extends FakeAIProvider
         parent::__construct();
     }
 
+    #[\Override]
     public function chat(Message ...$messages): Message
     {
         $callable = $this->callableTools();

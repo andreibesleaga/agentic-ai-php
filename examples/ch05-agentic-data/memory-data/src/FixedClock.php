@@ -13,11 +13,8 @@ namespace AgenticAi\Ch05\MemoryData;
  */
 final class FixedClock implements Clock
 {
-    private float $instant;
-
-    public function __construct(float $instant)
+    public function __construct(private float $instant)
     {
-        $this->instant = $instant;
     }
 
     public function nowMs(): float

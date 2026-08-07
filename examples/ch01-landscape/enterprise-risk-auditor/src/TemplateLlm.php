@@ -20,19 +20,19 @@ namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
  */
 final class TemplateLlm implements RiskLlm
 {
-    public const BASE_SCORE = 20;
+    public const int BASE_SCORE = 20;
 
-    public const GAP_WEIGHT = 12;
+    public const int GAP_WEIGHT = 12;
 
-    public const BREACH_PENALTY = 25;
+    public const int BREACH_PENALTY = 25;
 
-    public const MAX_SCORE = 100;
-
-    /** @var list<string> */
-    private const BREACH_TERMS = ['breach', 'leak', 'ransomware', 'exposed', 'incident'];
+    public const int MAX_SCORE = 100;
 
     /** @var list<string> */
-    private const NEGATIONS = ['no recent', 'no known', 'no reported', 'none found', 'no evidence'];
+    private const array BREACH_TERMS = ['breach', 'leak', 'ransomware', 'exposed', 'incident'];
+
+    /** @var list<string> */
+    private const array NEGATIONS = ['no recent', 'no known', 'no reported', 'none found', 'no evidence'];
 
     public function isLive(): bool
     {

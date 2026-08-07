@@ -11,6 +11,7 @@ use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Exception\ImageAnalysisExc
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Exception\MedicalImagingError;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Exception\MissingApiKeyException;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ExtractedFindings;
+use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageAnalysis;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageFormat;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageRef;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\PipelineState;
@@ -110,7 +111,7 @@ final class DomainValuesTest extends TestCase
 
     public function testAnAnalysedImageCarriesWhatTheParserFound(): void
     {
-        $analysis = \AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageAnalysis::analysed(
+        $analysis = ImageAnalysis::analysed(
             new ImageRef('/in/a.png', 'series_1'),
             FrozenClock::FIXED_NOW,
             new ExtractedFindings('RAW', 'CT', ['one', 'two'], 'plain english'),
@@ -127,7 +128,7 @@ final class DomainValuesTest extends TestCase
 
     public function testAFailedImageCarriesOnlyTheReason(): void
     {
-        $analysis = \AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageAnalysis::failed(
+        $analysis = ImageAnalysis::failed(
             new ImageRef('/in/a.png', 'series_1'),
             FrozenClock::FIXED_NOW,
             'disk on fire',

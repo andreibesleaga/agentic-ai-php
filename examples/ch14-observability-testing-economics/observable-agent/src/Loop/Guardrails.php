@@ -20,7 +20,7 @@ use AgenticAi\Ch14\ObservableAgent\Config;
  * A run that has blown both reports `budget-exhausted`, because that is the
  * cap the operator is billed for.
  */
-final class Guardrails
+final readonly class Guardrails
 {
     public const string BUDGET_EXHAUSTED = 'budget-exhausted';
 
@@ -29,8 +29,8 @@ final class Guardrails
     public const string ITERATION_CAP = 'iteration-cap';
 
     public function __construct(
-        private readonly Clock $clock,
-        private readonly Config $config = new Config(),
+        private Clock $clock,
+        private Config $config = new Config(),
     ) {
     }
 

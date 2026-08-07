@@ -21,15 +21,15 @@ namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
 final class HtmlToMarkdown
 {
     /** Tags whose entire contents are noise for a compliance read. */
-    private const DROP_ELEMENTS = '#<(script|style|head)\b[^>]*>.*?</\1>#is';
+    private const string DROP_ELEMENTS = '#<(script|style|head)\b[^>]*>.*?</\1>#is';
 
-    private const COMMENTS = '#<!--.*?-->#s';
+    private const string COMMENTS = '#<!--.*?-->#s';
 
     /** Heading tag => the markdown prefix it becomes. */
-    private const HEADINGS = ['h1' => '#', 'h2' => '##', 'h3' => '###', 'h4' => '####'];
+    private const array HEADINGS = ['h1' => '#', 'h2' => '##', 'h3' => '###', 'h4' => '####'];
 
     /** Everything else that ends a block of text. */
-    private const BLOCK_ELEMENTS = 'p|li|div|section|article|header|footer|main|tr|br';
+    private const string BLOCK_ELEMENTS = 'p|li|div|section|article|header|footer|main|tr|br';
 
     public function convert(string $html): string
     {

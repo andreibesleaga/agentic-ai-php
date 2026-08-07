@@ -37,7 +37,7 @@ final class VendoredBufferTest extends TestCase
         self::assertIsArray($files);
         self::assertNotEmpty($files, 'the ch06 source directory should not be empty');
 
-        return array_map('basename', $files);
+        return array_map(basename(...), $files);
     }
 
     public function testEveryChapter6SourceFileIsVendoredHere(): void

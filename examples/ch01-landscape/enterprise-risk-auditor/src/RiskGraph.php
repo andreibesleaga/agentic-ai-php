@@ -33,14 +33,14 @@ namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
  */
 final class RiskGraph
 {
-    public const END = '__end__';
+    public const string END = '__end__';
 
-    public const FINALIZE = 'finalize';
+    public const string FINALIZE = 'finalize';
 
-    public const REJECT = 'reject';
+    public const string REJECT = 'reject';
 
     /** The node after which the run halts, mirroring `interruptAfter`. */
-    public const INTERRUPT_AFTER = Nodes::APPROVAL_GATE;
+    public const string INTERRUPT_AFTER = Nodes::APPROVAL_GATE;
 
     /**
      * The checkpointer, i.e. LangGraph's `MemorySaver`. The TypeScript keeps one

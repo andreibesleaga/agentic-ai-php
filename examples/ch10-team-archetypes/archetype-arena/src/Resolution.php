@@ -14,14 +14,14 @@ namespace AgenticAi\Ch10\ArchetypeArena;
  *   as a sub-object instead of inlining its fields would invent structure
  *   the TS original doesn't have.
  */
-final class Resolution
+final readonly class Resolution
 {
     public function __construct(
-        public readonly string $ticketId,
-        public readonly string $category,
-        public readonly int $priority,
-        public readonly string $draftReply,
-        public readonly string $handledBy,
+        public string $ticketId,
+        public string $category,
+        public int $priority,
+        public string $draftReply,
+        public string $handledBy,
     ) {
     }
 

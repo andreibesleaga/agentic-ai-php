@@ -39,7 +39,7 @@ final readonly class AnalysisJson
             'findings' => $analysis->findings,
             'abnormalities' => $analysis->abnormalities === null
                 ? null
-                : array_map(fn (Abnormality $a): array => $this->abnormality($a), $analysis->abnormalities),
+                : array_map($this->abnormality(...), $analysis->abnormalities),
             'summary' => $analysis->summary,
             'rawResponse' => $analysis->rawResponse,
             'disclaimer' => $analysis->disclaimer,
@@ -53,7 +53,7 @@ final readonly class AnalysisJson
             'seriesCount' => $evolution->seriesCount,
             'seriesIds' => $evolution->seriesIds,
             'progression' => $evolution->progression->value,
-            'trends' => array_map(fn (TrendItem $t): array => $this->trend($t), $evolution->trends),
+            'trends' => array_map($this->trend(...), $evolution->trends),
             'forecastedEvolution' => $evolution->forecastedEvolution,
             'treatmentRecommendations' => $evolution->treatmentRecommendations,
             'combinedReport' => $evolution->combinedReport,

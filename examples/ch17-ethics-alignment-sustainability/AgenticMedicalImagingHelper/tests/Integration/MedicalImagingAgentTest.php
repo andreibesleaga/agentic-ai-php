@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Tests\Ch17\AgenticMedicalImagingHelper\Integration;
 
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\AnalysisStatus;
+use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageAnalysis;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageRef;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\PipelineState;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Port\ClinicalContextReader;
@@ -32,8 +33,8 @@ final class MedicalImagingAgentTest extends TestCase
 {
     private function contexts(?string $text = null): ClinicalContextReader
     {
-        return new class ($text) implements ClinicalContextReader {
-            public function __construct(private readonly ?string $text)
+        return new readonly class ($text) implements ClinicalContextReader {
+            public function __construct(private ?string $text)
             {
             }
 
@@ -94,7 +95,7 @@ final class MedicalImagingAgentTest extends TestCase
 
         self::assertSame(
             ['/in/a.png', '/in/b.png', '/in/c.png'],
-            array_map(static fn ($a): string => $a->imagePath, $final->imageResults),
+            array_map(static fn (ImageAnalysis $a): string => $a->imagePath, $final->imageResults),
         );
     }
 
@@ -170,7 +171,7 @@ final class MedicalImagingAgentTest extends TestCase
     public function testOneFailingImageDoesNotStopTheOthers(): void
     {
         $client = new FakeGeminiClient(
-            analyzeImageFn: fn (ImageRef $image) => Builders::analysis(
+            analyzeImageFn: fn (ImageRef $image): ImageAnalysis => Builders::analysis(
                 $image->imagePath,
                 $image->seriesId,
                 $image->imagePath === '/in/b.png' ? AnalysisStatus::Error : AnalysisStatus::Success,

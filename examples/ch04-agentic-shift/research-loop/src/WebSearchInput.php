@@ -16,7 +16,7 @@ use AgenticAi\Ch04\ResearchLoop\Exception\InvalidToolInputException;
 final readonly class WebSearchInput
 {
     /** Mirrors the TypeScript `z.string().min(3)`. */
-    public const MIN_QUERY_LENGTH = 3;
+    public const int MIN_QUERY_LENGTH = 3;
 
     public function __construct(public string $query)
     {

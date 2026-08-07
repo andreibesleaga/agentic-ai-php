@@ -8,9 +8,9 @@ namespace AgenticAi\Tests\Ch07\ValidationReasoningLoop\Support;
  * A throwaway directory under the system temp dir. Every buffer these tests
  * write lands here and nowhere near the repository tree.
  */
-final class TempDir
+final readonly class TempDir
 {
-    public readonly string $path;
+    public string $path;
 
     public function __construct(string $prefix = 'ch07-test-')
     {

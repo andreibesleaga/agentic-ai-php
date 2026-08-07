@@ -17,9 +17,9 @@ use GuzzleHttp\Client as GuzzleClient;
  */
 final readonly class ModelFactory
 {
-    public const KEY_VARS = ['GOOGLE_API_KEY', 'GEMINI_API_KEY'];
+    public const array KEY_VARS = ['GOOGLE_API_KEY', 'GEMINI_API_KEY'];
 
-    public const MODEL_VAR = 'GEMINI_MODEL';
+    public const string MODEL_VAR = 'GEMINI_MODEL';
 
     /** Guzzle defaults to no timeout at all; a book example must not hang. */
     private const int TIMEOUT_SECONDS = 60;

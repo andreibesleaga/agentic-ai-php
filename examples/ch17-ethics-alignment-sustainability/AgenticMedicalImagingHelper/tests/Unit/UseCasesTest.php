@@ -8,11 +8,13 @@ use AgenticAi\Ch17\AgenticMedicalImagingHelper\Application\AggregateSeries;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Application\AnalyzeEvolution;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Application\AnalyzeImage;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\AnalysisStatus;
+use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageAnalysis;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageRef;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\PipelineState;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Port\ClinicalContextReader;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ProgressionStatus;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Series;
+use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\SeriesSummary;
 use AgenticAi\Tests\Ch17\AgenticMedicalImagingHelper\Support\Builders;
 use AgenticAi\Tests\Ch17\AgenticMedicalImagingHelper\Support\FakeGeminiClient;
 use PHPUnit\Framework\TestCase;
@@ -64,7 +66,7 @@ final class UseCasesTest extends TestCase
     public function testAnalyzeImageReturnsAFailureAsDataRatherThanRaising(): void
     {
         $client = new FakeGeminiClient(
-            analyzeImageFn: fn (ImageRef $image) => Builders::analysis(
+            analyzeImageFn: fn (ImageRef $image): ImageAnalysis => Builders::analysis(
                 $image->imagePath,
                 $image->seriesId,
                 AnalysisStatus::Error,
@@ -173,7 +175,7 @@ final class UseCasesTest extends TestCase
         $summaries = (new AggregateSeries($client, $this->contexts()))($state);
 
         self::assertSame(['series_2', 'series_1'], array_map(
-            static fn ($s): string => $s->seriesId,
+            static fn (SeriesSummary $s): string => $s->seriesId,
             $summaries,
         ));
     }

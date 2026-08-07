@@ -8,6 +8,7 @@ use AgenticAi\Ch12\EnterpriseTelemetry\Billing;
 use AgenticAi\Ch12\EnterpriseTelemetry\OpenRouterSummarizer;
 use AgenticAi\Ch12\EnterpriseTelemetry\TelemetryFacts;
 use AgenticAi\Ch12\EnterpriseTelemetry\TemplateSummarizer;
+use OpenAI\Resources\Chat;
 use OpenAI\Responses\Chat\CreateResponse;
 use OpenAI\Testing\ClientFake;
 use PHPUnit\Framework\Attributes\Test;
@@ -69,7 +70,7 @@ final class OpenRouterSummarizerTest extends TestCase
 
         $this->summarizer($client)->summarize($this->facts());
 
-        $client->assertSent(\OpenAI\Resources\Chat::class, function (string $method, array $parameters): bool {
+        $client->assertSent(Chat::class, function (string $method, array $parameters): bool {
             self::assertSame('create', $method);
             self::assertSame(OpenRouterSummarizer::DEFAULT_MODEL, $parameters['model']);
             self::assertSame(80, $parameters['max_tokens']);

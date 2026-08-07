@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use AgenticAi\Ch03\PatternsSampler\LlmFactory;
+
 /**
  * Ch03 patterns-sampler runner.
  *
@@ -60,7 +62,7 @@ function runDemo(string $number, string $class): void
     echo "Demo {$number}\n";
     echo str_repeat('=', 72) . "\n";
 
-    $llm = \AgenticAi\Ch03\PatternsSampler\LlmFactory::make($class::script());
+    $llm = LlmFactory::make($class::script());
     echo '(mode: ' . ($llm->isLive() ? 'LIVE via OpenRouter' : 'offline MockLlm') . ")\n\n";
 
     $instance = new $class();

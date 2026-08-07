@@ -9,11 +9,11 @@ use AgenticAi\Ch15\ComplianceProxy\Domain\FirewallVerdict;
 use AgenticAi\Ch15\ComplianceProxy\Domain\SemanticFirewall;
 
 /** Returns the verdict a test chose, and records that it was consulted. */
-final class FakeFirewall implements SemanticFirewall
+final readonly class FakeFirewall implements SemanticFirewall
 {
     public function __construct(
-        private readonly FirewallVerdict $verdict,
-        private readonly ?CallLog $log = null,
+        private FirewallVerdict $verdict,
+        private ?CallLog $log = null,
     ) {
     }
 

@@ -21,24 +21,24 @@ use OpenAI\Factory;
  * keyless run produces. The audit degrades; it never crashes and never leaks a
  * provider error into the transcript.
  */
-final class OpenAiLlm implements RiskLlm
+final readonly class OpenAiLlm implements RiskLlm
 {
     /** The TypeScript original's model id. */
-    public const DEFAULT_MODEL = 'gpt-4o';
+    public const string DEFAULT_MODEL = 'gpt-4o';
 
     /** `lib/agent/nodes.ts`, character for character. */
-    public const SYSTEM_PROMPT = 'You are a Senior CISO Auditor. Evaluate the vendor risk and '
+    public const string SYSTEM_PROMPT = 'You are a Senior CISO Auditor. Evaluate the vendor risk and '
         . 'provide a numeric risk score between 0 and 100, where 100 is maximum risk.';
 
-    private const MAX_TOKENS = 512;
+    private const int MAX_TOKENS = 512;
 
-    private readonly ClientContract $client;
+    private ClientContract $client;
 
     public function __construct(
-        private readonly TemplateLlm $fallback,
+        private TemplateLlm $fallback,
         string $apiKey = '',
         ?ClientContract $client = null,
-        private readonly string $model = self::DEFAULT_MODEL,
+        private string $model = self::DEFAULT_MODEL,
     ) {
         $this->client = $client ?? (new Factory())->withApiKey($apiKey)->make();
     }

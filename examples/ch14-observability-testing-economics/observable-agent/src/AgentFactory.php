@@ -21,9 +21,9 @@ use AgenticAi\Ch14\ObservableAgent\Verification\Verifier;
  * types built from unrelated HTTP stacks, so there is nothing to accidentally
  * share.
  */
-final class AgentFactory
+final readonly class AgentFactory
 {
-    public function __construct(private readonly ClientFactory $clients = new ClientFactory())
+    public function __construct(private ClientFactory $clients = new ClientFactory())
     {
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AgenticAi\Tests\Ch17\AgenticMedicalImagingHelper\Integration;
 
+use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\AnalysisStatus;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ClinicalContext;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Disclaimer;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageRef;
@@ -148,7 +149,7 @@ final class GeminiAnalysisClientTest extends TestCase
             Builders::analysis(
                 '/in/b.png',
                 'series_1',
-                \AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\AnalysisStatus::Error,
+                AnalysisStatus::Error,
             ),
             Builders::analysis('/in/c.png', 'series_1'),
         ], null);
@@ -166,7 +167,7 @@ final class GeminiAnalysisClientTest extends TestCase
             Builders::analysis(
                 '/in/b.png',
                 'series_1',
-                \AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\AnalysisStatus::Error,
+                AnalysisStatus::Error,
             ),
         ], null);
 

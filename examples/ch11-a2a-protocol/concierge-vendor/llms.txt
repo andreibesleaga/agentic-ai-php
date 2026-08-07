@@ -1,0 +1,34 @@
+# concierge-vendor — an A2A protocol pair (PHP)
+
+> Two agents that only know each other through a wire protocol: a Concierge discovers a Vendor by its agent card, authenticates with a bearer token, and consumes a streamed task over JSON-RPC 2.0 + SSE. The point of the chapter is that neither agent shares a process, a language, or a type system with the other — only the contract.
+
+Chapter 11 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the mandated [`andreibesleaga/a2a-php`](https://packagist.org/packages/andreibesleaga/a2a-php) SDK (A2A spec v0.3.0), plus `openai-php/client` against OpenRouter for the optional live artifact text. Run with `php examples/ch11-a2a-protocol/concierge-vendor/bin/main.php`.
+
+## Docs
+- [README.md](README.md): what it demonstrates, simplifications vs the TypeScript version, run/test instructions, environment variables
+- [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture / risks
+- [../THEORY.md](../THEORY.md): the chapter idea, the pattern, and the TypeScript / Python / PHP comparison
+- [.env.example](.env.example): four variables, none required offline
+
+## Source
+- [src/VendorApp.php](src/VendorApp.php): the Vendor's protocol core — the SDK's `A2AProtocol_v030` and handler registry behind an array-in / array-out `handle()`, which is what makes the protocol testable without a socket
+- [src/InventoryAgentExecutor.php](src/InventoryAgentExecutor.php): the hand-written half — publishes WORKING → artifact-update → COMPLETED on the SDK's `ExecutionEventBus`
+- [src/VendorCard.php](src/VendorCard.php): the agent card served at `/.well-known/agent-card.json` — the document that makes discovery possible
+- [src/BearerAuth.php](src/BearerAuth.php): the request-level bearer gate; the SDK has none for send/stream, so this is ours
+- [src/ConciergeClient.php](src/ConciergeClient.php): discovery + `message/send` + `message/stream` from the client side
+- [src/BearerStreamingClient.php](src/BearerStreamingClient.php): a bearer-aware wrapper over the SDK's `StreamingClient` — neither SDK client sets an Authorization header
+- [src/SseFramer.php](src/SseFramer.php) + [src/StreamEventCollector.php](src/StreamEventCollector.php): frame splitting on `\n\n` and unwrapping the JSON-RPC envelope to reach `kind`
+- [src/Llm.php](src/Llm.php), [src/ChatCompleter.php](src/ChatCompleter.php), [src/OpenRouterCompleter.php](src/OpenRouterCompleter.php): the three-armed LLM seam — no key, key + success, key + failure, with the last two collapsing to the first's output
+- [src/VendorProcess.php](src/VendorProcess.php): boots `php -S` on an OS-assigned port and polls the agent card for readiness — no sleeps, nothing left listening
+- [bin/main.php](bin/main.php): one-command round trip; [bin/vendor.php](bin/vendor.php) and [bin/concierge.php](bin/concierge.php) are the two-terminal halves the TypeScript original uses
+
+## Tests
+- [tests/](tests/): in-process protocol tests through `VendorApp::handle()` — `message/send`, validation, the agent card, the 401 path — plus unit coverage of the framer, the collector, the executor and the LLM seam
+- [tests/E2ETest.php](tests/E2ETest.php): a real `php -S` via `proc_open` on an ephemeral port, agent-card readiness polling, the full `working → artifact-update → completed` SSE sequence
+- [tests/E2E/LiveSmokeTest.php](tests/E2E/LiveSmokeTest.php): `#[Group('live')]` — proves a real model wrote the artifact text, and that it did so *inside* the server process
+
+Run: `php examples/ch11-a2a-protocol/concierge-vendor/bin/main.php`
+Run tests: `php vendor/bin/phpunit --testsuite ch11` (69 tests, keyless, no network). Live: `./scripts/live.sh ch11`.
+
+## Cross-language note
+`VENDOR_BASE_URL` points the Concierge at any A2A vendor, including the **TypeScript** one — running each language's Concierge against the other's Vendor, and diffing the agent-card JSON and SSE bytes, is how this port's wire fidelity is verified rather than assumed.

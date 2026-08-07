@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\Request;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 
@@ -19,19 +20,19 @@ use Psr\Http\Message\RequestInterface;
  *
  * As with {@see FirecrawlScraper}, a failed call degrades to the offline twin.
  */
-final class TavilySearcher implements Searcher
+final readonly class TavilySearcher implements Searcher
 {
-    public const BASE_URL = 'https://api.tavily.com';
+    public const string BASE_URL = 'https://api.tavily.com';
 
-    private const TIMEOUT_SECONDS = 60;
+    private const int TIMEOUT_SECONDS = 60;
 
-    private readonly ClientInterface $http;
+    private ClientInterface $http;
 
     public function __construct(
-        private readonly string $apiKey,
-        private readonly Searcher $fallback,
+        private string $apiKey,
+        private Searcher $fallback,
         ?ClientInterface $http = null,
-        private readonly string $baseUrl = self::BASE_URL,
+        private string $baseUrl = self::BASE_URL,
     ) {
         $this->http = $http ?? new Client(['timeout' => self::TIMEOUT_SECONDS]);
     }
@@ -51,7 +52,7 @@ final class TavilySearcher implements Searcher
 
     private function buildRequest(string $query): RequestInterface
     {
-        return new \GuzzleHttp\Psr7\Request(
+        return new Request(
             'POST',
             $this->baseUrl . '/search',
             [

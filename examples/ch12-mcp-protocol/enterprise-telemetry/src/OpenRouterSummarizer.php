@@ -16,7 +16,7 @@ use OpenAI\Contracts\ClientContract;
  * "no usable sentence", and none of them is a reason for an MCP tool call to
  * come back as an error the model then has to reason about.
  */
-final class OpenRouterSummarizer implements TelemetrySummarizer
+final readonly class OpenRouterSummarizer implements TelemetrySummarizer
 {
     /** OpenAI-compatible base URL; the SDK appends `/chat/completions`. */
     public const string OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
@@ -26,9 +26,9 @@ final class OpenRouterSummarizer implements TelemetrySummarizer
     private const int MAX_TOKENS = 80;
 
     public function __construct(
-        private readonly ClientContract $sdk,
-        private readonly TelemetrySummarizer $fallback,
-        private readonly string $model = self::DEFAULT_MODEL,
+        private ClientContract $sdk,
+        private TelemetrySummarizer $fallback,
+        private string $model = self::DEFAULT_MODEL,
     ) {
     }
 

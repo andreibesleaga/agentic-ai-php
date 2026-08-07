@@ -16,14 +16,14 @@ use AgenticAi\Ch14\ObservableAgent\Tracing\Tracer;
  * Per §14.2.3, only metadata goes on the span: the model id, the iteration
  * number, and the token counts. Never the prompt, never the reply.
  */
-final class Planner
+final readonly class Planner
 {
     /** The per-call output cap, from the TypeScript original. */
     public const int MAX_OUTPUT_TOKENS = 1024;
 
     public function __construct(
-        private readonly AgentClient $client,
-        private readonly Tracer $tracer,
+        private AgentClient $client,
+        private Tracer $tracer,
     ) {
     }
 

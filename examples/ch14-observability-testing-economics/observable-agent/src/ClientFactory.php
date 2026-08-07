@@ -20,11 +20,11 @@ use AgenticAi\Ch14\ObservableAgent\Verification\VerifierClientFactory;
  * missing — which is why the whole example, and the whole suite, is green with
  * no credentials at all.
  */
-final class ClientFactory
+final readonly class ClientFactory
 {
-    private readonly VerifierClientFactory $verifiers;
+    private VerifierClientFactory $verifiers;
 
-    public function __construct(private readonly Config $config = new Config())
+    public function __construct(private Config $config = new Config())
     {
         $this->verifiers = new VerifierClientFactory($this->config);
     }

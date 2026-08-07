@@ -11,13 +11,13 @@ namespace AgenticAi\Ch10\ArchetypeArena;
  * instead of zod (§C.0/§C.4 — "manual validator" is the documented PHP
  * simplification for the zod boundary).
  */
-final class TicketResolution
+final readonly class TicketResolution
 {
     public function __construct(
-        public readonly string $ticketId,
-        public readonly string $category,
-        public readonly int $priority,
-        public readonly string $draftReply,
+        public string $ticketId,
+        public string $category,
+        public int $priority,
+        public string $draftReply,
     ) {
     }
 

@@ -7,6 +7,7 @@ namespace AgenticAi\Ch03\PatternsSampler\Patterns;
 use AgenticAi\Ch03\PatternsSampler\Json;
 use AgenticAi\Ch03\PatternsSampler\Llm;
 use AgenticAi\Ch03\PatternsSampler\LlmRequest;
+use AgenticAi\Ch03\PatternsSampler\TraceLine;
 use AgenticAi\Ch03\PatternsSampler\Tracer;
 
 /**
@@ -20,17 +21,17 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  *
  * Mock path: draft1 -> score 55 + notes -> draft2 -> score 92 -> return draft2.
  */
-final class Reflection implements Pattern
+final readonly class Reflection implements Pattern
 {
-    public const THRESHOLD = 85;
-    public const MAX_PASSES = 3;
-    public const CLICHES = ['game-changer', 'cutting-edge', 'revolutionary', 'seamless', 'buttery-smooth'];
+    public const int THRESHOLD = 85;
+    public const int MAX_PASSES = 3;
+    public const array CLICHES = ['game-changer', 'cutting-edge', 'revolutionary', 'seamless', 'buttery-smooth'];
 
-    private const GEN_SYSTEM = 'You write concise developer marketing copy. Write a 2-sentence product blurb. '
+    private const string GEN_SYSTEM = 'You write concise developer marketing copy. Write a 2-sentence product blurb. '
         . 'Return plain text only.';
-    private const TASK = 'Write a 2-sentence blurb for a new type-safe TypeScript ORM.';
+    private const string TASK = 'Write a 2-sentence blurb for a new type-safe TypeScript ORM.';
 
-    public function __construct(private readonly bool $silent = false)
+    public function __construct(private bool $silent = false)
     {
     }
 
@@ -118,7 +119,7 @@ final class Reflection implements Pattern
         return $best;
     }
 
-    /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,drafts:list<array{text:string,score:int}>,hitThreshold:bool}} */
+    /** @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{final: string, drafts: list<array{text: string, score: int}>, hitThreshold: bool}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);
@@ -145,7 +146,7 @@ final class Reflection implements Pattern
     /**
      * @param list<array{text:string,score:int}> $drafts
      * @param array{draft:string,score:int,notes:string,pass:int} $result
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,drafts:list<array{text:string,score:int}>,hitThreshold:bool}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{final: string, drafts: list<array{text: string, score: int}>, hitThreshold: bool}}
      */
     private static function accept(Tracer $tracer, int $calls, array $drafts, array $result): array
     {
@@ -158,7 +159,7 @@ final class Reflection implements Pattern
 
     /**
      * @param list<array{text:string,score:int}> $drafts
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,drafts:list<array{text:string,score:int}>,hitThreshold:bool}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{final: string, drafts: list<array{text: string, score: int}>, hitThreshold: bool}}
      */
     private static function fallBackToBest(Tracer $tracer, int $calls, array $drafts): array
     {
@@ -224,7 +225,7 @@ final class Reflection implements Pattern
 
     /**
      * @param array{final:string,drafts:list<array{text:string,score:int}>,hitThreshold:bool} $data
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,drafts:list<array{text:string,score:int}>,hitThreshold:bool}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{final: string, drafts: list<array{text: string, score: int}>, hitThreshold: bool}}
      */
     private static function result(Tracer $tracer, int $calls, string $summary, array $data): array
     {

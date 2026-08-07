@@ -6,6 +6,7 @@ namespace AgenticAi\Tests\Ch01\EnterpriseRiskAuditor\Integration;
 
 use AgenticAi\Ch01\EnterpriseRiskAuditor\OpenAiLlm;
 use AgenticAi\Ch01\EnterpriseRiskAuditor\TemplateLlm;
+use OpenAI\Resources\Chat;
 use OpenAI\Responses\Chat\CreateResponse;
 use OpenAI\Testing\ClientFake;
 use PHPUnit\Framework\Attributes\Test;
@@ -26,7 +27,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class OpenAiLlmTest extends TestCase
 {
-    private const GAP = 'MFA implementation not explicitly mentioned in security docs.';
+    private const string GAP = 'MFA implementation not explicitly mentioned in security docs.';
 
     private TemplateLlm $template;
 
@@ -68,7 +69,7 @@ final class OpenAiLlmTest extends TestCase
 
         $llm->summarize([self::GAP], 'Nothing reported.');
 
-        $client->assertSent(\OpenAI\Resources\Chat::class, function (string $method, array $parameters) use ($llm): bool {
+        $client->assertSent(Chat::class, function (string $method, array $parameters) use ($llm): bool {
             self::assertSame('create', $method);
             self::assertSame(OpenAiLlm::DEFAULT_MODEL, $parameters['model']);
             self::assertSame(OpenAiLlm::SYSTEM_PROMPT, $parameters['messages'][0]['content']);
@@ -88,9 +89,7 @@ final class OpenAiLlmTest extends TestCase
 
         (new OpenAiLlm($this->template, 'sk-test-not-used', $client, 'gpt-4o-mini'))->summarize([], null);
 
-        $client->assertSent(\OpenAI\Resources\Chat::class, static function (string $method, array $parameters): bool {
-            return $method === 'create' && $parameters['model'] === 'gpt-4o-mini';
-        });
+        $client->assertSent(Chat::class, static fn (string $method, array $parameters): bool => $method === 'create' && $parameters['model'] === 'gpt-4o-mini');
     }
 
     #[Test]

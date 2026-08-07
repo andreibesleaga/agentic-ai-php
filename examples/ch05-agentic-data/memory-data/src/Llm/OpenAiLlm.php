@@ -31,7 +31,7 @@ use OpenAI\Contracts\ClientContract;
  * The client is constructor-injected as `ClientContract`, so the tests drive
  * it with the SDK's own `ClientFake` and never open a socket.
  */
-final class OpenAiLlm implements Llm
+final readonly class OpenAiLlm implements Llm
 {
     public const string DEFAULT_CHAT_MODEL = 'gpt-4o-mini';
 
@@ -40,15 +40,15 @@ final class OpenAiLlm implements Llm
     private const string SYSTEM_PROMPT =
         'You are a research assistant. Reply with JSON matching the provided schema.';
 
-    private readonly ResearchBriefSchema $schema;
+    private ResearchBriefSchema $schema;
 
-    private readonly ResearchBriefValidator $validator;
+    private ResearchBriefValidator $validator;
 
     public function __construct(
-        private readonly ClientContract $client,
-        private readonly Llm $fallback,
-        private readonly string $chatModel = self::DEFAULT_CHAT_MODEL,
-        private readonly string $embeddingModel = self::DEFAULT_EMBEDDING_MODEL,
+        private ClientContract $client,
+        private Llm $fallback,
+        private string $chatModel = self::DEFAULT_CHAT_MODEL,
+        private string $embeddingModel = self::DEFAULT_EMBEDDING_MODEL,
     ) {
         $this->schema = new ResearchBriefSchema();
         $this->validator = new ResearchBriefValidator($this->schema);

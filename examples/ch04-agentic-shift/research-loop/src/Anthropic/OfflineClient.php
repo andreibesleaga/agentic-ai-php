@@ -14,12 +14,12 @@ namespace AgenticAi\Ch04\ResearchLoop\Anthropic;
  */
 final class OfflineClient implements MessagesClient
 {
-    public const QUERY = 'EU AI Act GPAI enforcement timeline';
+    public const string QUERY = 'EU AI Act GPAI enforcement timeline';
 
-    public const ANSWER = '[offline] Based on the search result above, the GPAI obligations phase in on a '
+    public const string ANSWER = '[offline] Based on the search result above, the GPAI obligations phase in on a '
         . 'staged timeline. This is a deterministic stand-in answer: set ANTHROPIC_API_KEY to get a real one.';
 
-    public const TOOL_USE_ID = 'toolu_offline_1';
+    public const string TOOL_USE_ID = 'toolu_offline_1';
 
     private int $turns = 0;
 

@@ -13,9 +13,9 @@ use AgenticAi\Ch05\MemoryData\Validation\ResearchBrief;
  * No clock, no randomness, no I/O — so the demo prints the same bytes on every
  * run and the vault tests can assert on real similarity numbers.
  */
-final class OfflineLlm implements Llm
+final readonly class OfflineLlm implements Llm
 {
-    private readonly PseudoEmbedding $embedding;
+    private PseudoEmbedding $embedding;
 
     public function __construct()
     {

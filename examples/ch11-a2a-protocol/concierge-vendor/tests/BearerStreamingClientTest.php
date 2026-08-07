@@ -49,7 +49,6 @@ final class BearerStreamingClientTest extends TestCase
 
     /**
      * @param  list<mixed> $transactions filled with the requests Guzzle sent
-     * @return Client
      */
     private static function clientReturning(Response $response, array &$transactions): Client
     {

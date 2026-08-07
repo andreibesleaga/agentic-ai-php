@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch07\ValidationReasoningLoop;
 
+use Random\Engine\Mt19937;
+use Random\IntervalBoundary;
+
 /**
  * PHP 8.2+'s `\Random\Randomizer`, with an optional seed.
  *
@@ -13,18 +16,18 @@ namespace AgenticAi\Ch07\ValidationReasoningLoop;
  */
 final readonly class NativeRandomizer implements Randomizer
 {
-    private readonly \Random\Randomizer $engine;
+    private \Random\Randomizer $engine;
 
     public function __construct(?int $seed = null)
     {
         $this->engine = new \Random\Randomizer(
-            $seed === null ? null : new \Random\Engine\Mt19937($seed),
+            $seed === null ? null : new Mt19937($seed),
         );
     }
 
     public function nextFloat(): float
     {
         // ClosedOpen == [0, 1), matching JavaScript's Math.random().
-        return $this->engine->getFloat(0.0, 1.0, \Random\IntervalBoundary::ClosedOpen);
+        return $this->engine->getFloat(0.0, 1.0, IntervalBoundary::ClosedOpen);
     }
 }

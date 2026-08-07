@@ -47,14 +47,14 @@ use Slim\Psr7\Factory\StreamFactory;
  * graph — it exists precisely to name every collaborator the composition root
  * names, so that a test never has to.
  */
-final class ProxyHarness
+final readonly class ProxyHarness
 {
     /** @param App<ContainerInterface|null> $app */
     private function __construct(
-        public readonly App $app,
-        public readonly StubUpstream $upstream,
-        public readonly FixedClock $clock,
-        public readonly string $auditLogFile,
+        public App $app,
+        public StubUpstream $upstream,
+        public FixedClock $clock,
+        public string $auditLogFile,
     ) {
     }
 

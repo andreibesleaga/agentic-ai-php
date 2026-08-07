@@ -116,8 +116,19 @@ same exact strings. `tests/Fixtures/policies.yml` is byte-identical to the TypeS
 `policies.yml` is byte-identical to the TypeScript original's — verified by `diff`, and by a test
 that loads both.
 
-There is no live tier: this example makes no LLM call of its own. It relays one, and the relay is
-exercised against the stub.
+A fifth live tier sits outside that count, excluded by the `live` group and skipped when its
+credentials are absent:
+
+```bash
+UPSTREAM_API_KEY=… JWT_SECRET=… php vendor/bin/phpunit --testsuite ch15 --group live
+```
+
+It builds the composition root's own stack — real config, real policy file, real Guzzle — and pushes
+one 16-token completion through the whole chain to the provider, then asserts what matters more than
+the answer: that the same prompt-injection and PII requests the offline tier blocks are **still
+blocked with the real provider wired in**, and that not one byte of them left the process. A
+recording tap on the PSR-18 client makes that an observation rather than an inference. The audit log
+goes to a temp directory, never into this tree.
 
 ## Environment variables
 

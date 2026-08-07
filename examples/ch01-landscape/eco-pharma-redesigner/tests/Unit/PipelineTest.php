@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AgenticAi\Tests\Ch01\EcoPharmaRedesigner\Unit;
 
+use AgenticAi\Ch01\EcoPharmaRedesigner\Gemini\GenerateRequest;
 use AgenticAi\Ch01\EcoPharmaRedesigner\Pipeline;
 use AgenticAi\Ch01\EcoPharmaRedesigner\Schema;
 use AgenticAi\Ch01\EcoPharmaRedesigner\VisionOutput;
@@ -24,18 +25,18 @@ require_once __DIR__ . '/../Fixtures.php';
  */
 final class PipelineTest extends TestCase
 {
-    private const VISION = [
+    private const array VISION = [
         'currentMaterials' => ['PVC', 'Foil'],
         'chemicalConstraints' => ['Moisture Barrier'],
     ];
 
-    private const ESG = [
+    private const array ESG = [
         'proposedAlternatives' => [
             ['material' => 'Molded Pulp', 'reasoning' => 'Eco', 'sustainabilityScore' => 9],
         ],
     ];
 
-    private const REPORT = [
+    private const array REPORT = [
         'originalState' => ['currentMaterials' => [], 'chemicalConstraints' => []],
         'rejectedProposals' => [
             ['material' => 'Molded Pulp', 'rejectionReason' => 'No moisture barrier'],
@@ -134,7 +135,7 @@ final class PipelineTest extends TestCase
         self::assertCount(3, $model->requests(), 'vision -> ESG -> auditor, exactly three calls');
         self::assertSame(
             [Schema::Vision, Schema::Esg, Schema::FinalReport],
-            array_map(static fn ($request) => $request->schema, $model->requests()),
+            array_map(static fn (GenerateRequest $request): Schema => $request->schema, $model->requests()),
         );
         self::assertSame('Alu-Alu', $report->approvedRedesign->material);
     }

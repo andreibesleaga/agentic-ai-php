@@ -6,6 +6,7 @@ namespace AgenticAi\Tests\Ch17\AgenticMedicalImagingHelper\Integration;
 
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageRef;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\GeminiAnalysisClient;
+use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\ImagePart;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\OfflineVisionModel;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\PromptLibrary;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\SafeVisionModel;
@@ -58,7 +59,7 @@ final class OfflineFallbackTest extends TestCase
             OfflineVisionModel::IMAGE_RESPONSE,
             $this->degraded()->generate(
                 PromptLibrary::IMAGE_ANALYSIS_PROMPT,
-                new \AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\ImagePart('bytes'),
+                new ImagePart('bytes'),
             ),
         );
     }
@@ -108,7 +109,7 @@ final class OfflineFallbackTest extends TestCase
 
             public function generate(
                 string $prompt,
-                ?\AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\ImagePart $image = null,
+                ?ImagePart $image = null,
             ): string {
                 throw new TypeError('Return value must be of type string, Generator returned');
             }

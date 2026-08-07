@@ -26,14 +26,14 @@ use AgenticAi\Ch10\ArchetypeArena\Trace;
  */
 final class Consensus
 {
-    private const GENERALIST_PROMPT = 'You are a generalist support agent. Independently resolve the ticket: '
+    private const string GENERALIST_PROMPT = 'You are a generalist support agent. Independently resolve the ticket: '
         . 'pick a category from {account, technical, billing, retention}, a priority 1..3, and draft a reply. '
         . 'Reply with JSON {ticketId, category, priority, draftReply}.';
 
-    private const MODERATOR_PROMPT = 'You are the moderator. The panel split three ways with no majority. '
+    private const string MODERATOR_PROMPT = 'You are the moderator. The panel split three ways with no majority. '
         . 'Pick the single best category from the candidates. Reply with JSON {category}.';
 
-    private const N_VOTERS = 3;
+    private const int N_VOTERS = 3;
 
     /**
      * Pure vote tally: a category wins only with a strict plurality; a full

@@ -12,11 +12,11 @@ use OpenAI\Factory as OpenAiFactory;
  * Mirrors TS `OpenRouterLlm` (llm.ts). Uses the `openai-php/client` package
  * already vendored at the repo root — no new dependency (§C.0 of the plan).
  */
-final class OpenRouterLlm implements Llm
+final readonly class OpenRouterLlm implements Llm
 {
-    public const BASE_URL = 'https://openrouter.ai/api/v1';
+    public const string BASE_URL = 'https://openrouter.ai/api/v1';
 
-    private readonly Client $client;
+    private Client $client;
 
     public function __construct(string $apiKey)
     {

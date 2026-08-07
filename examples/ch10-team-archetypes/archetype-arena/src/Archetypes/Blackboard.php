@@ -28,7 +28,7 @@ use AgenticAi\Ch10\ArchetypeArena\Trace;
  */
 final class Blackboard
 {
-    public const MAX_ROUNDS = 6;
+    public const int MAX_ROUNDS = 6;
 
     /** @param list<Ticket> $tickets */
     public static function run(Llm $llm, array $tickets, MetricsCollector $metrics): ArchetypeResult

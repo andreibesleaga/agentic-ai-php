@@ -26,13 +26,13 @@ use AgenticAi\Ch04\ResearchLoop\Anthropic\ToolUse;
  */
 final readonly class Loop
 {
-    public const CEILING_PROMPT = 'You have reached the iteration limit. Please give the best answer you can '
+    public const string CEILING_PROMPT = 'You have reached the iteration limit. Please give the best answer you can '
         . 'with the information gathered so far.';
 
     /** The TypeScript clips these two log lines at 120 and 100 characters. */
-    public const ANSWER_LOG_LIMIT = 120;
+    public const int ANSWER_LOG_LIMIT = 120;
 
-    public const OBSERVATION_LOG_LIMIT = 100;
+    public const int OBSERVATION_LOG_LIMIT = 100;
 
     public function __construct(
         private MessagesClient $client,
@@ -93,7 +93,7 @@ final readonly class Loop
 
             // Parallel tool calls in one turn each get their own tool_result,
             // and all of them travel back in a single user message.
-            $state->appendToolResults(array_map(fn (ToolUse $use): array => $this->act($use), $toolUses));
+            $state->appendToolResults(array_map($this->act(...), $toolUses));
             $state->advance();
             $this->store->save($state);
         }

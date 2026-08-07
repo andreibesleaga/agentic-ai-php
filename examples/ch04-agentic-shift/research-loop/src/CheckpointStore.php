@@ -101,7 +101,6 @@ final readonly class CheckpointStore
             throw new MalformedCheckpointException('Every checkpoint message needs a string "role".');
         }
 
-        /** @var mixed $content */
         $content = is_array($raw) ? ($raw['content'] ?? null) : null;
         if (is_string($content)) {
             return ['role' => $role, 'content' => $content];

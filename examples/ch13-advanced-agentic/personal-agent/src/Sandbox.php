@@ -75,7 +75,7 @@ final readonly class Sandbox
             throw SandboxViolation::forEmptyPath();
         }
 
-        $resolved = $this->physical(self::normalise($this->anchor($requested)));
+        $resolved = self::physical(self::normalise($this->anchor($requested)));
         if ($resolved !== $this->root && !str_starts_with($resolved, $this->root . '/')) {
             throw SandboxViolation::forPath($requested);
         }

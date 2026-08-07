@@ -12,6 +12,8 @@
 
 declare(strict_types=1);
 
+use Dotenv\Dotenv;
+
 require dirname(__DIR__, 4) . '/vendor/autoload.php';
 
 use AgenticAi\Ch10\ArchetypeArena\ArchetypeResult;
@@ -28,8 +30,8 @@ use AgenticAi\Ch10\ArchetypeArena\Trace;
 
 // Local dev convenience only: load .env if present and phpdotenv is available.
 $envDir = dirname(__DIR__);
-if (is_readable($envDir . '/.env') && class_exists(\Dotenv\Dotenv::class)) {
-    \Dotenv\Dotenv::createImmutable($envDir)->safeLoad();
+if (is_readable($envDir . '/.env') && class_exists(Dotenv::class)) {
+    Dotenv::createImmutable($envDir)->safeLoad();
 }
 
 /**

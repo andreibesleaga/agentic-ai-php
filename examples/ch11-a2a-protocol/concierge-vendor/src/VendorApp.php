@@ -22,11 +22,11 @@ use A2A\TaskManager;
  * no-op under the CLI SAPI, so streaming only produces bytes inside a real
  * `php -S` process. That is what `tests/E2ETest.php` boots.
  */
-final class VendorApp
+final readonly class VendorApp
 {
     private function __construct(
-        private readonly A2AProtocol_v030 $protocol,
-        private readonly AgentCard $card,
+        private A2AProtocol_v030 $protocol,
+        private AgentCard $card,
     ) {
     }
 

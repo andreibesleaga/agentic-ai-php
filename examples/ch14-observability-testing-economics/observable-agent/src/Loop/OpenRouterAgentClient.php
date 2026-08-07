@@ -18,11 +18,11 @@ use OpenAI\Contracts\ClientContract;
  * `verifier-rejected`), and letting a transport error escape would smuggle a
  * fifth, undeclared failure mode past them.
  */
-final class OpenRouterAgentClient implements AgentClient
+final readonly class OpenRouterAgentClient implements AgentClient
 {
     public function __construct(
-        private readonly ClientContract $sdk,
-        private readonly AgentClient $fallback,
+        private ClientContract $sdk,
+        private AgentClient $fallback,
     ) {
     }
 

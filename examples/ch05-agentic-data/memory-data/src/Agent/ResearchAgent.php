@@ -28,7 +28,7 @@ use AgenticAi\Ch05\MemoryData\Validation\TelemetryIngestor;
  * trusts the model, so a typo in `emit()` is caught by the same check that
  * catches a malformed event arriving from another service.
  */
-final class ResearchAgent
+final readonly class ResearchAgent
 {
     public const string AGENT_ID = 'research-agent-01';
 
@@ -41,13 +41,13 @@ final class ResearchAgent
      */
     private const string EVENT_NAMESPACE = '6b1f0d4e-6b0e-5f4a-9a2c-0d1a7f5c3b21';
 
-    private readonly OfflineBriefs $offlineBriefs;
+    private OfflineBriefs $offlineBriefs;
 
     public function __construct(
-        private readonly Llm $llm,
-        private readonly TopicIngestor $ingestor,
-        private readonly TelemetryIngestor $telemetry,
-        private readonly Clock $clock,
+        private Llm $llm,
+        private TopicIngestor $ingestor,
+        private TelemetryIngestor $telemetry,
+        private Clock $clock,
     ) {
         $this->offlineBriefs = new OfflineBriefs();
     }

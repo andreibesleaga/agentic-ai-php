@@ -22,11 +22,13 @@ final class QaGammaAgent extends Agent
         parent::__construct();
     }
 
+    #[\Override]
     protected function provider(): AIProviderInterface
     {
         return $this->aiProvider;
     }
 
+    #[\Override]
     protected function instructions(): string
     {
         return (string) new SystemPrompt(

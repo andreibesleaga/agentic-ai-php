@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace AgenticAi\Ch17\AgenticMedicalImagingHelper\Workflow\Nodes;
 
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\ImageRef;
-use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Series;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Workflow\Events\AnalyzeImageEvent;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Workflow\Events\ImageFanOut;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Workflow\PipelineStateBag;

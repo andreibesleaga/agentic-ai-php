@@ -7,6 +7,7 @@ namespace AgenticAi\Ch03\PatternsSampler\Patterns;
 use AgenticAi\Ch03\PatternsSampler\Json;
 use AgenticAi\Ch03\PatternsSampler\Llm;
 use AgenticAi\Ch03\PatternsSampler\LlmRequest;
+use AgenticAi\Ch03\PatternsSampler\TraceLine;
 use AgenticAi\Ch03\PatternsSampler\Tracer;
 
 /**
@@ -23,18 +24,18 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * handoff (billing->tech, rejected by the guard). A2A (Ch 11) is the
  * cross-org version of this same idea.
  */
-final class HandoffSwarm implements Pattern
+final readonly class HandoffSwarm implements Pattern
 {
-    public const AGENTS = ['sales', 'tech', 'billing'];
+    public const array AGENTS = ['sales', 'tech', 'billing'];
 
-    private const TURNS = [
+    private const array TURNS = [
         'What does the Pro plan cost per month?',
         'Our integration throws error E401 from your SDK.',
         'I was charged twice this month for my subscription -- refund the duplicate.',
         'Is this refund policy actually a technical limitation of your API?',
     ];
 
-    public function __construct(private readonly bool $silent = false)
+    public function __construct(private bool $silent = false)
     {
     }
 
@@ -112,7 +113,7 @@ final class HandoffSwarm implements Pattern
      */
     private static function readHandoff(array $value): array
     {
-        $handoff = array_key_exists('handoff', $value) ? $value['handoff'] : null;
+        $handoff = $value['handoff'] ?? null;
         if ($handoff === null) {
             return ['ok' => true, 'value' => null];
         }
@@ -123,7 +124,7 @@ final class HandoffSwarm implements Pattern
         return ['ok' => false];
     }
 
-    /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{history:list<string>,transcript:list<array{turn:int,agent:string,reply:string}>,blockedAttempts:int,finalAgent:string}} */
+    /** @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{history: list<string>, transcript: list<array{turn: int, agent: string, reply: string}>, blockedAttempts: int, finalAgent: string}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);
@@ -156,7 +157,7 @@ final class HandoffSwarm implements Pattern
 
     /**
      * @param array{history:list<string>,transcript:list<array{turn:int,agent:string,reply:string}>,blockedAttempts:int,finalAgent:string} $data
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{history:list<string>,transcript:list<array{turn:int,agent:string,reply:string}>,blockedAttempts:int,finalAgent:string}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{history: list<string>, transcript: list<array{turn: int, agent: string, reply: string}>, blockedAttempts: int, finalAgent: string}}
      */
     private static function result(Tracer $tracer, int $calls, array $data): array
     {

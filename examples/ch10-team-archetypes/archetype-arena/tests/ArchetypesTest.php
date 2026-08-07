@@ -11,6 +11,7 @@ use AgenticAi\Ch10\ArchetypeArena\Archetypes\RoundRobin;
 use AgenticAi\Ch10\ArchetypeArena\FixedClock;
 use AgenticAi\Ch10\ArchetypeArena\MetricsCollector;
 use AgenticAi\Ch10\ArchetypeArena\MockLlm;
+use AgenticAi\Ch10\ArchetypeArena\Resolution;
 use AgenticAi\Ch10\ArchetypeArena\Ticket;
 use AgenticAi\Ch10\ArchetypeArena\Tickets;
 use PHPUnit\Framework\TestCase;
@@ -93,7 +94,7 @@ final class ArchetypesTest extends TestCase
 
         self::assertSame(
             ['worker-1', 'worker-2', 'worker-3', 'worker-1'],
-            array_map(static fn ($r) => $r->handledBy, $result->resolutions),
+            array_map(static fn (Resolution $r): string => $r->handledBy, $result->resolutions),
         );
         self::assertSame(0, $result->metrics->coordCalls, 'dispatch has no LLM in it — zero coordination calls');
     }
@@ -142,8 +143,8 @@ final class ArchetypesTest extends TestCase
     }
 
     /**
-     * @param list<\AgenticAi\Ch10\ArchetypeArena\Resolution> $resolutions
-     * @return array<string, \AgenticAi\Ch10\ArchetypeArena\Resolution>
+     * @param list<Resolution> $resolutions
+     * @return array<string, Resolution>
      */
     private static function indexById(array $resolutions): array
     {

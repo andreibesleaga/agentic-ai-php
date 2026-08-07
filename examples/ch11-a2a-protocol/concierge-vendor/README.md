@@ -15,38 +15,60 @@ An A2A protocol pair built on the mandated [`andreibesleaga/a2a-php`](https://pa
 - One worker per connection under `php -S` — no ReactPHP or event loop; the SDK's `SSEStreamer` no-ops under the CLI SAPI, so stream tests run against a real `php -S` process.
 - PHPUnit boots `php -S` via `proc_open` and polls the agent-card URL for readiness (no sleeps) before running the client and killing the server.
 
-## Status
+## Run offline
 
-Scaffold only — no implementation yet. This README documents the intended
-shape, mirroring the TypeScript original chapter example.
-
-## Run offline (pending implementation)
+The default — no keys, no fixed port, nothing left listening:
 
 ```bash
-# from the repo root, once implemented:
-php examples/ch11-a2a-protocol/concierge-vendor/src/main.php
+php examples/ch11-a2a-protocol/concierge-vendor/bin/main.php
+php examples/ch11-a2a-protocol/concierge-vendor/bin/main.php SKU-99
 ```
 
-No API keys required — the offline-deterministic fallback path runs by
-default (see the root README's Conventions section).
+`bin/main.php` boots a Vendor on an OS-assigned port, runs the Concierge
+against it, and shuts it down — one command for the whole A2A round trip.
+The TypeScript original expects two terminals, and both halves are still here
+if you want them:
 
-## Run live (pending implementation)
+```bash
+# terminal 1 — the -d flag is not optional; a buffer in front of PHP holds
+# every SSE frame until the response ends, and message/stream stops streaming
+php -S 127.0.0.1:8080 -d output_buffering=0 examples/ch11-a2a-protocol/concierge-vendor/bin/vendor.php
+
+# terminal 2
+php examples/ch11-a2a-protocol/concierge-vendor/bin/concierge.php SKU-42
+```
+
+`VENDOR_BASE_URL` points the Concierge anywhere — including at the **TypeScript**
+Vendor, which is how the cross-language wire check is run.
+
+## Run live (env vars)
 
 ```bash
 cp examples/ch11-a2a-protocol/concierge-vendor/.env.example examples/ch11-a2a-protocol/concierge-vendor/.env
-# fill in real keys, then:
-php examples/ch11-a2a-protocol/concierge-vendor/src/main.php
+$EDITOR examples/ch11-a2a-protocol/concierge-vendor/.env   # set OPENROUTER_API_KEY
+php examples/ch11-a2a-protocol/concierge-vendor/bin/main.php
 ```
 
-## Test (pending implementation)
+With a key set, the artifact text is model-written; without one — or if the
+call fails — it is the same deterministic template, so the demo never crashes
+and never leaks a provider error.
+
+## Test
 
 ```bash
-vendor/bin/phpunit --testsuite ch11
+php vendor/bin/phpunit --testsuite ch11          # 69 tests, keyless, no network
+./scripts/live.sh ch11                           # 2 live tests against OpenRouter
 ```
 
-Live tests (tagged `@group live`) are excluded by default; run them
-explicitly with `vendor/bin/phpunit --group live` once real keys are set in
-a local `.env`.
+The suite is two-tier: in-process tests drive `VendorApp::handle()` array-in /
+array-out, and the end-to-end tests spawn a real `php -S` through `proc_open` on
+an **OS-assigned port**, poll the agent-card URL for readiness (never `sleep`),
+assert the 401 path and the full `working → artifact-update → completed` SSE
+sequence, then kill the server. The SDK's `SSEStreamer` no-ops under the CLI
+SAPI, which is why streaming is only ever tested against a real server process.
+
+Live tests carry `#[Group('live')]` and are excluded by default; they skip
+cleanly when `OPENROUTER_API_KEY` is absent rather than failing.
 
 ## Environment variables
 

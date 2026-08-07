@@ -12,11 +12,11 @@ namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
  * target for the live client. The canned copy is written about fictional
  * vendors and is phrased as reporting, not as a verdict.
  */
-final class FixtureSearcher implements Searcher
+final readonly class FixtureSearcher implements Searcher
 {
-    private const DEFAULT_KEY = 'default';
+    private const string DEFAULT_KEY = 'default';
 
-    public function __construct(private readonly string $fixtureDir)
+    public function __construct(private string $fixtureDir)
     {
     }
 

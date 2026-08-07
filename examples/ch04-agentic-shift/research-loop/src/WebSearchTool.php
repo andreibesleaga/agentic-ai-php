@@ -16,14 +16,14 @@ use AgenticAi\Ch04\ResearchLoop\Exception\InvalidToolInputException;
  */
 final readonly class WebSearchTool
 {
-    public const NAME = 'web_search';
+    public const string NAME = 'web_search';
 
-    public const DESCRIPTION = 'Search the web for a short factual answer. Use a specific, focused query.';
+    public const string DESCRIPTION = 'Search the web for a short factual answer. Use a specific, focused query.';
 
-    public const QUERY_DESCRIPTION = 'The search query (3+ characters).';
+    public const string QUERY_DESCRIPTION = 'The search query (3+ characters).';
 
     /** The TypeScript original sleeps 120 ms to make the demo feel real. */
-    public const LATENCY_MICROSECONDS = 120_000;
+    public const int LATENCY_MICROSECONDS = 120_000;
 
     /** @param int $latencyMicroseconds simulated network latency; tests pass 0 so the suite never sleeps */
     public function __construct(private int $latencyMicroseconds = self::LATENCY_MICROSECONDS)

@@ -7,6 +7,7 @@ namespace AgenticAi\Ch03\PatternsSampler\Patterns;
 use AgenticAi\Ch03\PatternsSampler\Json;
 use AgenticAi\Ch03\PatternsSampler\Llm;
 use AgenticAi\Ch03\PatternsSampler\LlmRequest;
+use AgenticAi\Ch03\PatternsSampler\TraceLine;
 use AgenticAi\Ch03\PatternsSampler\Tracer;
 
 /**
@@ -19,16 +20,16 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * delegation going down and reports coming up: the debuggability argument for
  * going vertical first.
  */
-final class SupervisorTeam implements Pattern
+final readonly class SupervisorTeam implements Pattern
 {
-    private const RESEARCHER_SYSTEM = 'You are a researcher. Gather key facts about the topic. '
+    private const string RESEARCHER_SYSTEM = 'You are a researcher. Gather key facts about the topic. '
         . 'Reply ONLY JSON {"facts":string[]} with 3 facts.';
-    private const WRITER_SYSTEM = 'You are a writer. Turn the given facts into exactly 3 crisp bullets. '
+    private const string WRITER_SYSTEM = 'You are a writer. Turn the given facts into exactly 3 crisp bullets. '
         . 'Reply ONLY JSON {"bullets":string[]}.';
-    private const EDITOR_SYSTEM = 'You are an editor. Tighten each bullet to one sentence, keep exactly 3. '
+    private const string EDITOR_SYSTEM = 'You are an editor. Tighten each bullet to one sentence, keep exactly 3. '
         . 'Reply ONLY JSON {"bullets":string[]}.';
 
-    public function __construct(private readonly bool $silent = false)
+    public function __construct(private bool $silent = false)
     {
     }
 
@@ -109,7 +110,7 @@ final class SupervisorTeam implements Pattern
         );
     }
 
-    /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{bullets:list<string>,rolesCalled:list<string>}} */
+    /** @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{bullets: list<string>, rolesCalled: list<string>}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);
@@ -161,7 +162,7 @@ final class SupervisorTeam implements Pattern
     /**
      * @param list<string> $rolesCalled
      * @param list<string> $bullets
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{bullets:list<string>,rolesCalled:list<string>}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{bullets: list<string>, rolesCalled: list<string>}}
      */
     private static function result(Tracer $tracer, array $rolesCalled, array $bullets): array
     {

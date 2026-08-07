@@ -18,7 +18,7 @@ namespace AgenticAi\Ch10\ArchetypeArena;
 final class MetricsCollector
 {
     /** The only two `$kind` values `record()` distinguishes; anything else is treated as `resolve`. */
-    private const KIND_COORD = 'coord';
+    private const string KIND_COORD = 'coord';
 
     private float $startedAt = 0.0;
     private float $endedAt = 0.0;

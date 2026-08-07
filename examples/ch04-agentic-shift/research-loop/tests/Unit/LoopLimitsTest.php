@@ -41,7 +41,7 @@ final class LoopLimitsTest extends TestCase
     protected function setUp(): void
     {
         $this->temp = new TempDir();
-        $this->dir = $this->temp->make(static::class . $this->name());
+        $this->dir = $this->temp->make(self::class . $this->name());
         $this->store = new CheckpointStore($this->dir);
         $this->canned = new CannedMessages();
         $this->trace = new RecordedTrace();

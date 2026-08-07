@@ -98,7 +98,6 @@ final readonly class PairingFile
     }
 
     /**
-     * @param  mixed               $raw
      * @return array<string, true>
      */
     private static function decodeApproved(mixed $raw): array
@@ -118,7 +117,6 @@ final readonly class PairingFile
     }
 
     /**
-     * @param  mixed                         $raw
      * @return array<string, PendingPairing>
      */
     private static function decodePending(mixed $raw): array

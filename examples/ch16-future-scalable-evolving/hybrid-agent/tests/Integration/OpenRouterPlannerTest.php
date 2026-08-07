@@ -8,6 +8,7 @@ use AgenticAi\Ch16\HybridAgent\OfflinePlanner;
 use AgenticAi\Ch16\HybridAgent\OpenRouterPlanner;
 use AgenticAi\Ch16\HybridAgent\PlannerFactory;
 use AgenticAi\Ch16\HybridAgent\PlannerSettings;
+use OpenAI\Resources\Chat;
 use OpenAI\Responses\Chat\CreateResponse;
 use OpenAI\Testing\ClientFake;
 use PHPUnit\Framework\Attributes\Test;
@@ -73,7 +74,7 @@ final class OpenRouterPlannerTest extends TestCase
 
         $this->planner($client)->propose('list files', [['rejected' => 'schema']]);
 
-        $client->assertSent(\OpenAI\Resources\Chat::class, function (string $method, array $parameters): bool {
+        $client->assertSent(Chat::class, function (string $method, array $parameters): bool {
             self::assertSame('create', $method);
             self::assertSame(OpenRouterPlanner::DEFAULT_MODEL, $parameters['model']);
             self::assertSame(1_024, $parameters['max_tokens']);

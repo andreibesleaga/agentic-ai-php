@@ -7,6 +7,7 @@ namespace AgenticAi\Ch03\PatternsSampler\Patterns;
 use AgenticAi\Ch03\PatternsSampler\Json;
 use AgenticAi\Ch03\PatternsSampler\Llm;
 use AgenticAi\Ch03\PatternsSampler\LlmRequest;
+use AgenticAi\Ch03\PatternsSampler\TraceLine;
 use AgenticAi\Ch03\PatternsSampler\Tracer;
 
 /**
@@ -21,14 +22,14 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * is fed back (digital common sense), the retry is valid, and the final
  * answer is returned. This boundary is exactly what MCP standardises in Ch12.
  */
-final class ToolUse implements Pattern
+final readonly class ToolUse implements Pattern
 {
-    private const SYSTEM = 'Answer the question using tools. Tools: '
+    private const string SYSTEM = 'Answer the question using tools. Tools: '
         . "convert_units({weeks:number})->seconds, calculator({a:number,b:number,op:'+|-|*|/'}). "
         . 'Reply ONLY JSON: {"kind":"tool","tool":name,"args":{...}} or {"kind":"final","answer":string}. '
         . 'If a tool returns an error, correct the args and try again.';
 
-    public function __construct(private readonly bool $silent = false)
+    public function __construct(private bool $silent = false)
     {
     }
 
@@ -156,7 +157,7 @@ final class ToolUse implements Pattern
         return ['ok' => true, 'value' => ['kind' => 'final', 'answer' => $value['answer']]];
     }
 
-    /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{answer:string,sawError:bool,toolCalls:int}} */
+    /** @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{answer: string, sawError: bool, toolCalls: int}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);
@@ -235,7 +236,7 @@ final class ToolUse implements Pattern
 
     /**
      * @param array{answer:string,sawError:bool,toolCalls:int} $data
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{answer:string,sawError:bool,toolCalls:int}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{answer: string, sawError: bool, toolCalls: int}}
      */
     private static function result(Tracer $tracer, int $calls, array $data): array
     {

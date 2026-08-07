@@ -7,6 +7,7 @@ namespace AgenticAi\Ch03\PatternsSampler\Patterns;
 use AgenticAi\Ch03\PatternsSampler\Json;
 use AgenticAi\Ch03\PatternsSampler\Llm;
 use AgenticAi\Ch03\PatternsSampler\LlmRequest;
+use AgenticAi\Ch03\PatternsSampler\TraceLine;
 use AgenticAi\Ch03\PatternsSampler\Tracer;
 
 /**
@@ -21,14 +22,14 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  * The loop ends when isDone() sees no dirty cells. Skip "learn" and the agent
  * would keep repeating its mistakes -- the whole point of the pattern.
  */
-final class FiveStepLoop implements Pattern
+final readonly class FiveStepLoop implements Pattern
 {
-    private const SYSTEM = 'You control a 1-D robot vacuum. Reply ONLY with JSON '
+    private const string SYSTEM = 'You control a 1-D robot vacuum. Reply ONLY with JSON '
         . '{"action":"left|right|clean|done"}. Clean dirty cells; say done when the corridor is clean.';
 
-    private const VALID_ACTIONS = ['left', 'right', 'clean', 'done'];
+    private const array VALID_ACTIONS = ['left', 'right', 'clean', 'done'];
 
-    public function __construct(private readonly bool $silent = false)
+    public function __construct(private bool $silent = false)
     {
     }
 
@@ -121,7 +122,7 @@ final class FiveStepLoop implements Pattern
         return ['ok' => true, 'value' => ['action' => $value['action']]];
     }
 
-    /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{env:array{pos:int,dirty:list<bool>},iterations:int,clean:bool}} */
+    /** @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{env: array{pos: int, dirty: list<bool>}, iterations: int, clean: bool}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);

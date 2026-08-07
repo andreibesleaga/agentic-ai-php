@@ -14,7 +14,7 @@ use OpenAI\Contracts\ClientContract;
  * `llm.ts` posts to `https://openrouter.ai/api/v1/chat/completions` with bare
  * `fetch`; the model default and `max_tokens` below are its literals.
  */
-final class OpenRouterCompleter implements ChatCompleter
+final readonly class OpenRouterCompleter implements ChatCompleter
 {
     /** Same default model `llm.ts` uses. */
     public const string DEFAULT_MODEL = 'anthropic/claude-haiku-4.5';
@@ -24,11 +24,11 @@ final class OpenRouterCompleter implements ChatCompleter
     /** `max_tokens: 60` — verbatim from llm.ts. */
     private const int MAX_TOKENS = 60;
 
-    private readonly ClientContract $client;
+    private ClientContract $client;
 
     public function __construct(
         string $apiKey,
-        private readonly string $model = self::DEFAULT_MODEL,
+        private string $model = self::DEFAULT_MODEL,
         ?ClientContract $client = null,
     ) {
         $this->client = $client ?? OpenAI::factory()

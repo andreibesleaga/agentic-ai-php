@@ -8,6 +8,7 @@ use AgenticAi\Ch03\PatternsSampler\Json;
 use AgenticAi\Ch03\PatternsSampler\Llm;
 use AgenticAi\Ch03\PatternsSampler\LlmRequest;
 use AgenticAi\Ch03\PatternsSampler\Models;
+use AgenticAi\Ch03\PatternsSampler\TraceLine;
 use AgenticAi\Ch03\PatternsSampler\Tracer;
 
 /**
@@ -23,18 +24,18 @@ use AgenticAi\Ch03\PatternsSampler\Tracer;
  *
  * Mock path: scores 60 -> 78 -> 90 (accept).
  */
-final class EvaluatorOptimizer implements Pattern
+final readonly class EvaluatorOptimizer implements Pattern
 {
-    public const THRESHOLD = 85;
-    public const MAX_ROUNDS = 5;
+    public const int THRESHOLD = 85;
+    public const int MAX_ROUNDS = 5;
 
-    private const GEN_SYSTEM = 'You are a punchy copywriter. Write ONE tagline for sparkling water aimed at '
+    private const string GEN_SYSTEM = 'You are a punchy copywriter. Write ONE tagline for sparkling water aimed at '
         . 'programmers. Return plain text only.';
-    private const EVAL_SYSTEM = 'You are a strict tagline evaluator. Score 0-100 against the rubric: '
+    private const string EVAL_SYSTEM = 'You are a strict tagline evaluator. Score 0-100 against the rubric: '
         . '<= 8 words, mentions coding, has humor. Reply ONLY JSON '
         . '{"score":number,"rubric":{"concise":bool,"mentionsCoding":bool,"humor":bool},"notes":string}.';
 
-    public function __construct(private readonly bool $silent = false)
+    public function __construct(private bool $silent = false)
     {
     }
 
@@ -145,7 +146,7 @@ final class EvaluatorOptimizer implements Pattern
         ];
     }
 
-    /** @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool}} */
+    /** @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{final: string, attempts: list<array{text: string, score: int}>, accepted: bool, stoppedOnOscillation: bool}} */
     public function run(Llm $llm): array
     {
         $tracer = new Tracer($this->silent);
@@ -198,7 +199,7 @@ final class EvaluatorOptimizer implements Pattern
     /**
      * @param list<array{text:string,score:int}> $attempts
      * @param array{draft:string,score:int,notes:string,round:int} $outcome
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{final: string, attempts: list<array{text: string, score: int}>, accepted: bool, stoppedOnOscillation: bool}}
      */
     private static function accept(Tracer $tracer, int $calls, array $attempts, array $outcome): array
     {
@@ -211,7 +212,7 @@ final class EvaluatorOptimizer implements Pattern
 
     /**
      * @param list<array{text:string,score:int}> $attempts
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{final: string, attempts: list<array{text: string, score: int}>, accepted: bool, stoppedOnOscillation: bool}}
      */
     private static function fallBackToBest(Tracer $tracer, int $calls, array $attempts, bool $stoppedOnOscillation): array
     {
@@ -286,7 +287,7 @@ final class EvaluatorOptimizer implements Pattern
 
     /**
      * @param array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool} $data
-     * @return array{title:string,summary:string,lines:list<\AgenticAi\Ch03\PatternsSampler\TraceLine>,calls:int,data:array{final:string,attempts:list<array{text:string,score:int}>,accepted:bool,stoppedOnOscillation:bool}}
+     * @return array{title: string, summary: string, lines: list<TraceLine>, calls: int, data: array{final: string, attempts: list<array{text: string, score: int}>, accepted: bool, stoppedOnOscillation: bool}}
      */
     private static function result(Tracer $tracer, int $calls, string $summary, array $data): array
     {

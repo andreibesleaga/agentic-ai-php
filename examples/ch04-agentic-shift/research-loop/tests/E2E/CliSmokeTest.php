@@ -24,7 +24,7 @@ final class CliSmokeTest extends TestCase
     protected function setUp(): void
     {
         $this->temp = new TempDir();
-        $this->dir = $this->temp->make(static::class . $this->name());
+        $this->dir = $this->temp->make(self::class . $this->name());
     }
 
     protected function tearDown(): void

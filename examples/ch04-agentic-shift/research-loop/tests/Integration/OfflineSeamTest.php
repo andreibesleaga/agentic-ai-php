@@ -42,7 +42,7 @@ final class OfflineSeamTest extends TestCase
     protected function setUp(): void
     {
         $this->temp = new TempDir();
-        $this->dir = $this->temp->make(static::class . $this->name());
+        $this->dir = $this->temp->make(self::class . $this->name());
         $existing = getenv(ClientFactory::API_KEY_VAR);
         $this->previousKey = $existing === false ? null : $existing;
         putenv(ClientFactory::API_KEY_VAR);

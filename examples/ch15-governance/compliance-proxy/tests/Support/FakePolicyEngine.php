@@ -10,11 +10,11 @@ use AgenticAi\Ch15\ComplianceProxy\Domain\PolicyEngine;
 use AgenticAi\Ch15\ComplianceProxy\Domain\PolicyResult;
 
 /** Returns the policy verdict a test chose, and records that it was consulted. */
-final class FakePolicyEngine implements PolicyEngine
+final readonly class FakePolicyEngine implements PolicyEngine
 {
     public function __construct(
-        private readonly PolicyResult $result,
-        private readonly ?CallLog $log = null,
+        private PolicyResult $result,
+        private ?CallLog $log = null,
     ) {
     }
 

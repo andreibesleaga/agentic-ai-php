@@ -30,7 +30,7 @@ use Gemini\Responses\GenerativeModel\GenerateContentResponse;
 final readonly class GeminiModel implements StructuredModel
 {
     /** The TypeScript original's model: `google('gemini-2.5-flash-lite')`. */
-    public const DEFAULT_MODEL = 'gemini-2.5-flash-lite';
+    public const string DEFAULT_MODEL = 'gemini-2.5-flash-lite';
 
     public function __construct(
         private ClientContract $client,

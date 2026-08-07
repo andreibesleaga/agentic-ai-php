@@ -13,16 +13,16 @@ namespace AgenticAi\Ch10\ArchetypeArena;
  *
  * @template T
  */
-final class AskResult
+final readonly class AskResult
 {
     /**
      * @param T $value
      */
     public function __construct(
-        public readonly mixed $value,
-        public readonly Usage $usage,
+        public mixed $value,
+        public Usage $usage,
         /** 1 normally, 2 when the first parse failed and the retry succeeded. */
-        public readonly int $calls,
+        public int $calls,
     ) {
     }
 }

@@ -26,20 +26,20 @@ namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
  * answer rather than a smell. Splitting it into per-seam factories would spread
  * the same names over more files without making anything easier to read.
  */
-final class AuditFactory
+final readonly class AuditFactory
 {
-    public const OPENAI_KEY = 'OPENAI_API_KEY';
+    public const string OPENAI_KEY = 'OPENAI_API_KEY';
 
-    public const OPENAI_MODEL = 'OPENAI_MODEL';
+    public const string OPENAI_MODEL = 'OPENAI_MODEL';
 
-    public const TAVILY_KEY = 'TAVILY_API_KEY';
+    public const string TAVILY_KEY = 'TAVILY_API_KEY';
 
-    public const FIRECRAWL_KEY = 'FIRECRAWL_API_KEY';
+    public const string FIRECRAWL_KEY = 'FIRECRAWL_API_KEY';
 
     /** @param array<string, string> $env */
     public function __construct(
-        private readonly array $env,
-        private readonly string $fixtureDir,
+        private array $env,
+        private string $fixtureDir,
     ) {
     }
 

@@ -14,6 +14,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * The official Anthropic SDK wired to a Guzzle mock handler, with a middleware
@@ -41,7 +42,7 @@ final class MockedAnthropic
     /** The production lane over that SDK, with the offline fallback attached. */
     public readonly AnthropicVerifierClient $lane;
 
-    /** @param list<\Psr\Http\Message\ResponseInterface|\Throwable> $queue */
+    /** @param list<ResponseInterface|\Throwable> $queue */
     public function __construct(array $queue, string $apiKey = 'sk-or-test')
     {
         // `new HandlerStack` rather than `HandlerStack::create()`: no default

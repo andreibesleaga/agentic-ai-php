@@ -13,19 +13,19 @@ namespace AgenticAi\Ch10\ArchetypeArena;
  *   (e.g. a TokenUsage/CallCounts split) would invent structure the TS
  *   original doesn't have, which the porting brief forbids.
  */
-final class Metrics
+final readonly class Metrics
 {
     public function __construct(
-        public readonly string $archetype,
-        public readonly float $wallMs,
-        public readonly int $llmCalls,
-        public readonly int $coordCalls,
+        public string $archetype,
+        public float $wallMs,
+        public int $llmCalls,
+        public int $coordCalls,
         /** llmCalls - coordCalls: calls that produced a candidate draftReply. */
-        public readonly int $resolveCalls,
-        public readonly int $promptTokens,
-        public readonly int $completionTokens,
-        public readonly int $totalTokens,
-        public readonly int $ticketsResolved,
+        public int $resolveCalls,
+        public int $promptTokens,
+        public int $completionTokens,
+        public int $totalTokens,
+        public int $ticketsResolved,
     ) {
     }
 }

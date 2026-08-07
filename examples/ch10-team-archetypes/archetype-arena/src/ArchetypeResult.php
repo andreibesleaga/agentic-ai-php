@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Ch10\ArchetypeArena;
 
 /** The shape every archetype run returns. Mirrors TS `ArchetypeResult` (archetype.ts). */
-final class ArchetypeResult
+final readonly class ArchetypeResult
 {
     /**
      * @param list<Resolution> $resolutions
@@ -13,10 +13,10 @@ final class ArchetypeResult
      *   blackboard hard-stop produces these).
      */
     public function __construct(
-        public readonly string $name,
-        public readonly array $resolutions,
-        public readonly array $unclaimed,
-        public readonly Metrics $metrics,
+        public string $name,
+        public array $resolutions,
+        public array $unclaimed,
+        public Metrics $metrics,
     ) {
     }
 }

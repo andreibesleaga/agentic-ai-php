@@ -19,15 +19,15 @@ require_once __DIR__ . '/RecordingOutput.php';
  * The offline pipeline, wired exactly as `bin/main.php` wires it — one place, so
  * a test never asserts against a differently-assembled board.
  */
-final class PipelineHarness
+final readonly class PipelineHarness
 {
     public const string SAMPLES_DIR = __DIR__ . '/../../samples';
 
-    public readonly ProviderFactory $providers;
+    public ProviderFactory $providers;
 
-    public readonly RecordingOutput $output;
+    public RecordingOutput $output;
 
-    public readonly EtlWorkflowFactory $workflows;
+    public EtlWorkflowFactory $workflows;
 
     /**
      * @param array<string, string> $env

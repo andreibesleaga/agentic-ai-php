@@ -27,7 +27,7 @@ final class ComplianceCheck
      *
      * @var list<string>
      */
-    public const INTERNAL_SECURITY_POLICIES = [
+    public const array INTERNAL_SECURITY_POLICIES = [
         'Must support MFA (Multi-Factor Authentication)',
         'Must have SOC2 Type II or ISO 27001 certification',
         'Must use AES-256 encryption for data at rest',
@@ -42,7 +42,7 @@ final class ComplianceCheck
      *
      * @var list<array{policy: string, evidence: list<string>, caseSensitive: bool, gap: string}>
      */
-    private const RULES = [
+    private const array RULES = [
         [
             'policy' => self::INTERNAL_SECURITY_POLICIES[0],
             'evidence' => ['mfa', 'multi-factor'],

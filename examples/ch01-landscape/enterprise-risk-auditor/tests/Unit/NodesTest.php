@@ -36,9 +36,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class NodesTest extends TestCase
 {
-    private const SUMMARY = 'Risk Score: 72. The vendor has moderate exposure due to unclear MFA documentation.';
+    private const string SUMMARY = 'Risk Score: 72. The vendor has moderate exposure due to unclear MFA documentation.';
 
-    private const GAP = 'MFA implementation not explicitly mentioned in security docs.';
+    private const string GAP = 'MFA implementation not explicitly mentioned in security docs.';
 
     private RecordingLlm $llm;
 

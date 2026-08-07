@@ -84,6 +84,6 @@ final readonly class Step
 
         $keys = array_keys($value);
 
-        return $keys === array_values(array_filter($keys, 'is_string'));
+        return $keys === array_values(array_filter($keys, is_string(...)));
     }
 }

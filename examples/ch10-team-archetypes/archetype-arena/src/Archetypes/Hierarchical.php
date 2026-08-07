@@ -28,14 +28,14 @@ use AgenticAi\Ch10\ArchetypeArena\Trace;
 final class Hierarchical
 {
     /** category => the specialist role that owns it. */
-    private const SPECIALIST_ROLE = [
+    private const array SPECIALIST_ROLE = [
         'account' => 'account-specialist',
         'technical' => 'tech-specialist',
         'billing' => 'billing-specialist',
         'retention' => 'retention-specialist',
     ];
 
-    private const SPECIALIST_PROMPT = [
+    private const array SPECIALIST_PROMPT = [
         'account' => 'You are the ACCOUNT specialist. Resolve login/password/access tickets. '
             . 'Reply with JSON {ticketId, category, priority, draftReply}.',
         'technical' => 'You are the TECHNICAL specialist. Diagnose API/500/stack-trace tickets. '
@@ -46,11 +46,11 @@ final class Hierarchical
             . 'Reply with JSON {ticketId, category, priority, draftReply}.',
     ];
 
-    private const SUPERVISOR_PROMPT = 'You are the SUPERVISOR of a support team. Classify the ticket into '
+    private const string SUPERVISOR_PROMPT = 'You are the SUPERVISOR of a support team. Classify the ticket into '
         . 'one of {account, technical, billing, retention} and set priority 1 (highest)..3. '
         . 'Reply with JSON {category, priority}.';
 
-    private const QA_PROMPT = 'You are the SUPERVISOR doing a QA pass on a drafted reply. '
+    private const string QA_PROMPT = 'You are the SUPERVISOR doing a QA pass on a drafted reply. '
         . 'Reply with JSON {approved: boolean, notes?: string}.';
 
     /** @param list<Ticket> $tickets */

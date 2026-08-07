@@ -10,6 +10,7 @@ use AgenticAi\Ch01\EcoPharmaRedesigner\Gemini\GenerateRequest;
 use AgenticAi\Ch01\EcoPharmaRedesigner\Gemini\ModelFactory;
 use AgenticAi\Ch01\EcoPharmaRedesigner\Gemini\SafeModel;
 use AgenticAi\Ch01\EcoPharmaRedesigner\Pipeline;
+use AgenticAi\Ch01\EcoPharmaRedesigner\RejectedProposal;
 use AgenticAi\Ch01\EcoPharmaRedesigner\Schema;
 use AgenticAi\Tests\Ch01\EcoPharmaRedesigner\FailingModel;
 use AgenticAi\Tests\Ch01\EcoPharmaRedesigner\Fixtures;
@@ -130,7 +131,7 @@ final class OfflineSeamTest extends TestCase
         // Pulp and PP are rejected on the moisture barrier; Alu-Alu survives.
         self::assertCount(3, $proposals->proposedAlternatives);
         self::assertSame(['Molded Pulp', 'Mono-material PP blister'], array_map(
-            static fn ($rejected): string => $rejected->material,
+            static fn (RejectedProposal $rejected): string => $rejected->material,
             $report->rejectedProposals,
         ));
         self::assertContains($report->approvedRedesign->material, $proposals->materials());

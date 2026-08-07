@@ -16,10 +16,10 @@ namespace AgenticAi\Ch10\ArchetypeArena;
 final class Tickets
 {
     /** The four canonical categories a resolution can be filed under. */
-    public const CATEGORIES = ['account', 'technical', 'billing', 'retention'];
+    public const array CATEGORIES = ['account', 'technical', 'billing', 'retention'];
 
     /** "Ground-truth" category per ticket — used by trace/notes, not asserts. */
-    public const EXPECTED_CATEGORY = [
+    public const array EXPECTED_CATEGORY = [
         'T1' => 'account',
         'T2' => 'technical',
         'T3' => 'billing',

@@ -25,14 +25,15 @@ use AgenticAi\Ch17\AgenticMedicalImagingHelper\Cli\Console;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\VisionModelFactory;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\IsoTimestamp;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\SystemClock;
+use Dotenv\Dotenv;
 
 require_once __DIR__ . '/../../../../vendor/autoload.php';
 
 // Local dev convenience only: load this example's .env if one exists. The
 // offline path needs neither the file nor the package.
 $envDir = __DIR__ . '/..';
-if (is_readable($envDir . '/.env') && class_exists(Dotenv\Dotenv::class)) {
-    Dotenv\Dotenv::createUnsafeImmutable($envDir)->safeLoad();
+if (is_readable($envDir . '/.env') && class_exists(Dotenv::class)) {
+    Dotenv::createUnsafeImmutable($envDir)->safeLoad();
 }
 
 $application = new Application(

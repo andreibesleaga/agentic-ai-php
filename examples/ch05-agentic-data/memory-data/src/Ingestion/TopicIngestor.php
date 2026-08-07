@@ -16,9 +16,9 @@ use AgenticAi\Ch05\MemoryData\Clock;
  * {@see NormalizedIngestionResult} shape, and nothing downstream knows or
  * cares which one ran.
  */
-final class TopicIngestor
+final readonly class TopicIngestor
 {
-    public function __construct(private readonly Clock $clock)
+    public function __construct(private Clock $clock)
     {
     }
 

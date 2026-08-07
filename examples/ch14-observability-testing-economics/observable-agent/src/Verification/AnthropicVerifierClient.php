@@ -28,14 +28,14 @@ use Anthropic\Messages\TextBlock;
  * "we could not check this" is not the same claim as "we checked it and it
  * was fine".
  */
-final class AnthropicVerifierClient implements VerifierClient
+final readonly class AnthropicVerifierClient implements VerifierClient
 {
     /** The verifier's per-call output cap, from the TypeScript original. */
     public const int MAX_TOKENS = 200;
 
     public function __construct(
-        private readonly AnthropicSdk $sdk,
-        private readonly VerifierClient $fallback,
+        private AnthropicSdk $sdk,
+        private VerifierClient $fallback,
     ) {
     }
 

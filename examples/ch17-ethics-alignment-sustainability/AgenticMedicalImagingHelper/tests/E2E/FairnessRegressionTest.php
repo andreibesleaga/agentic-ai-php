@@ -14,6 +14,7 @@ use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\Port\ClinicalContextReader
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Domain\SeriesSummary;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\FileClinicalContextReader;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\FileScanner;
+use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\OfflineVisionModel;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\ReportWriter;
 use AgenticAi\Ch17\AgenticMedicalImagingHelper\Workflow\MedicalImagingAgent;
 use AgenticAi\Tests\Ch17\AgenticMedicalImagingHelper\Support\Builders;
@@ -189,8 +190,8 @@ final class FairnessRegressionTest extends TestCase
     {
         $rules = new FairnessRules();
         $state = $this->runWith(
-            \AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\OfflineVisionModel::IMAGE_RESPONSE,
-            \AgenticAi\Ch17\AgenticMedicalImagingHelper\Infrastructure\Gemini\OfflineVisionModel::SERIES_RESPONSE,
+            OfflineVisionModel::IMAGE_RESPONSE,
+            OfflineVisionModel::SERIES_RESPONSE,
         );
 
         self::assertTrue($rules->assess((string) $state->imageResults[0]->rawResponse)->isClean());

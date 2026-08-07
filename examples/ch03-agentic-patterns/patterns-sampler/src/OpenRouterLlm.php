@@ -11,11 +11,11 @@ use OpenAI\Client;
  * Wraps `openai-php/client`, pointed at OpenRouter. Returns real token usage.
  * `jsonMode` maps to `response_format: {type: "json_object"}`.
  */
-final class OpenRouterLlm implements Llm
+final readonly class OpenRouterLlm implements Llm
 {
-    private const BASE_URI = 'openrouter.ai/api/v1';
+    private const string BASE_URI = 'openrouter.ai/api/v1';
 
-    private readonly Client $client;
+    private Client $client;
 
     public function __construct(?string $apiKey = null)
     {
