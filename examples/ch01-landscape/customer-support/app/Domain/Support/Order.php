@@ -18,6 +18,11 @@ namespace App\Domain\Support;
  */
 final readonly class Order
 {
+    /**
+     * @SuppressWarnings("PHPMD.ExcessiveParameterList") — the order record, field for field
+     * with the TypeScript original's denormalised row; a value object is what the parameter
+     * limit exists to encourage.
+     */
     public function __construct(
         public int $id,
         public CustomerId $customerId,

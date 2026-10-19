@@ -1,0 +1,4 @@
+# GitHub's language detector treats every path under examples/ as documentation
+# and leaves it out of the language statistics, so this all-PHP repository was
+# reported as "Shell" (only scripts/ was counted). The examples are the code.
+examples/** linguist-documentation=false

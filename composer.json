@@ -16,7 +16,7 @@
         "firebase/php-jwt": "^7.0",
         "google-gemini-php/client": "^2.7",
         "guzzlehttp/guzzle": "^7.9",
-        "mcp/sdk": "0.7.0",
+        "mcp/sdk": "0.7.1",
         "neuron-core/neuron-ai": "^3.15",
         "open-telemetry/sdk": "^1.15",
         "openai-php/client": "^0.20",

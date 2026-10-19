@@ -28,6 +28,14 @@ use Tests\TestCase;
  * Every test here runs with all provider keys blanked (see `phpunit.xml`), so
  * the live arm is exercised through `Agent::fake()` — laravel/ai's own offline
  * fake — and never over a socket.
+ *
+ * @SuppressWarnings("PHPMD.DepthOfInheritance") — Laravel feature tests extend
+ * Tests\TestCase, which extends the framework TestCase, which extends PHPUnit's; the depth
+ * is the framework's, not this example's.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects") — a test that exercises both routing
+ * arms wires the example's whole object graph by construction; the limit is enforced
+ * without exception on app/.
  */
 final class SupervisorRoutingTest extends TestCase
 {

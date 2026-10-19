@@ -34,7 +34,7 @@ final class MedicalImagingAgentTest extends TestCase
     private function contexts(?string $text = null): ClinicalContextReader
     {
         return new class ($text) implements ClinicalContextReader {
-            public function __construct(private ?string $text)
+            public function __construct(private readonly ?string $text)
             {
             }
 

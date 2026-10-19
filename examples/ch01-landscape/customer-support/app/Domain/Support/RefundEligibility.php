@@ -9,6 +9,10 @@ namespace App\Domain\Support;
  */
 final readonly class RefundEligibility
 {
+    /**
+     * @SuppressWarnings("PHPMD.ExcessiveParameterList") — the check_refund_eligibility
+     * tool's return contract, field for field; the record is the lesson.
+     */
     public function __construct(
         public int $orderId,
         public bool $eligible,

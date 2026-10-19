@@ -14,6 +14,10 @@ use Tests\TestCase;
 /**
  * The one tool the specialist agents may call, exercised directly against the
  * seeded SQLite database — no model, no provider, no network.
+ *
+ * @SuppressWarnings("PHPMD.DepthOfInheritance") — Laravel feature tests extend
+ * Tests\TestCase, which extends the framework TestCase, which extends PHPUnit's; the depth
+ * is the framework's, not this example's.
  */
 final class OrderLookupToolTest extends TestCase
 {

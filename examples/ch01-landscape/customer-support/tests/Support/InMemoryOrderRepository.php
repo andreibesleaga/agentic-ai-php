@@ -32,6 +32,11 @@ final class InMemoryOrderRepository implements OrderRepository
         );
     }
 
+    /**
+     * @SuppressWarnings("PHPMD.ExcessiveParameterList") — a test-fixture builder whose
+     * arguments are one sample order's columns, read in a single line per order; an options
+     * object would make the fixture table harder to read.
+     */
     public static function order(
         int $id,
         string $customerId,

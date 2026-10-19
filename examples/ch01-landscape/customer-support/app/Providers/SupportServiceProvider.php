@@ -35,6 +35,9 @@ use Psr\Clock\ClockInterface;
  * provider key is configured, `Router` and `Phraser` resolve to the pure
  * keyword router and the null phraser, so no laravel/ai object is ever
  * constructed and no socket can be opened.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects") — the composition root names every
+ * class it wires by construction; the coupling limit is enforced on every class it wires.
  */
 final class SupportServiceProvider extends ServiceProvider
 {

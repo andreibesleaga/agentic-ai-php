@@ -18,6 +18,10 @@ use Tests\TestCase;
  * The whole turn is asserted as data (`Transcript::lines()`), which is why the
  * end-to-end expectation below is a literal block rather than a pile of
  * `expectsOutputToContain` calls.
+ *
+ * @SuppressWarnings("PHPMD.DepthOfInheritance") — Laravel feature tests extend
+ * Tests\TestCase, which extends the framework TestCase, which extends PHPUnit's; the depth
+ * is the framework's, not this example's.
  */
 final class SupportCommandTest extends TestCase
 {

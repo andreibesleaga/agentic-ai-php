@@ -20,6 +20,11 @@ use DateTimeImmutable;
  */
 final readonly class Approval
 {
+    /**
+     * @SuppressWarnings("PHPMD.ExcessiveParameterList") — this is the approval row as
+     * stored, one field per column, as in the TypeScript original; grouping columns into
+     * sub-objects would change the record the chapter walks through and buy nothing.
+     */
     public function __construct(
         public ?int $id,
         public CustomerId $customerId,
@@ -32,6 +37,11 @@ final readonly class Approval
     ) {
     }
 
+    /**
+     * @SuppressWarnings("PHPMD.ExcessiveParameterList") — the named constructor takes
+     * exactly the facts a worker knows when it asks for a decision; the state and
+     * timestamps it fills in itself.
+     */
     public static function pending(
         CustomerId $customerId,
         int $orderId,

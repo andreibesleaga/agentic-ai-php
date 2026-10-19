@@ -19,6 +19,10 @@ use Tests\TestCase;
 /**
  * The hand-rolled human-in-the-loop, end to end: an eligible refund becomes a
  * row, and only a person turns that row into a decision.
+ *
+ * @SuppressWarnings("PHPMD.DepthOfInheritance") — Laravel feature tests extend
+ * Tests\TestCase, which extends the framework TestCase, which extends PHPUnit's; the depth
+ * is the framework's, not this example's.
  */
 final class ApprovalFlowTest extends TestCase
 {
