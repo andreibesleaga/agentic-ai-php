@@ -1,7 +1,7 @@
 # Agentic AI PHP
 
 > **This repository is the experimental PHP translation of the companion code for the
-> Wiley book _Agentic AI Architectures: Multi-Agent System Patterns with TypeScript_
+> Wiley book [_Agentic AI Architectures: Multi-Agent System Patterns with TypeScript_](https://agenticaiarchitectures.com)
 > (Andrei Besleaga, 2026).**
 >
 > The canonical, print-locked source is
