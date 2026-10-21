@@ -109,6 +109,14 @@ complexity limits, Rector drift detection, tests).
 | php-cs-fixer | PSR-12 + `@PHP83Migration` | run over `examples/` |
 | Rector | drift detector | `--dry-run` only; a suggested rewrite means the code has drifted from the idioms this repo teaches |
 
+The two lockfiles — the root `composer.lock` and the nested
+`examples/ch01-landscape/customer-support/composer.lock` — are the reproducible
+surface of this repo: `composer install` (what CI runs) is the supported way to
+set it up and gives you exactly the dependency set these examples were verified
+against. `composer update` moves that set and is not something a reader needs to
+run. `main` is frozen to the book, like the TypeScript repo; later fixes land on
+the `updates` branch.
+
 ## Differences from the TypeScript original
 
 See **[KNOWN-DIFFERENCES.md](./KNOWN-DIFFERENCES.md)** for the repo-wide divergences, the
