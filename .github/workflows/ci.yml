@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, updates]
   pull_request:
-    branches: [main]
+    branches: [main, updates]
   # Weekly re-run on an unchanged tree: `composer audit` reads the advisory
   # database at run time, so a frozen lockfile can go red without a commit.
   schedule:
@@ -157,3 +157,7 @@ jobs:
           fi
           composer install --no-interaction --no-progress --prefer-dist
           php artisan test
+
+      - name: Composer audit (nested Laravel lock)
+        working-directory: examples/ch01-landscape/customer-support
+        run: composer audit --no-interaction
