@@ -111,7 +111,7 @@
     },
     "scripts-descriptions": {
         "test": "Run the full offline test suite (keyless; the `live` group is excluded).",
-        "check": "Everything CI runs: code style, PHPStan level 9, PHPMD complexity, Rector drift, tests.",
+        "check": "Code style, PHPStan level 9, PHPMD complexity, Rector drift, tests. CI also runs composer validate, a syntax check, the smoke run, composer audit and the nested Laravel app's tests.",
         "mutate": "Mutation testing (Infection, a dev dependency). The real quality bar: MSI >= 85% on Domain/Application.",
         "smoke": "Run every example's CLI entry point with all API keys unset; each must exit 0."
     }
