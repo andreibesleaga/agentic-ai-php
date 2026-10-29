@@ -27,8 +27,8 @@ precedes the policy engine, so an injection attempt never reaches the rules; and
 "record" are separate methods precisely so no future branch can return without an audit entry.
 
 `Domain/CircuitBreaker.php`, `Infrastructure/PiiDetector.php` and `Domain/SemanticFirewall.php` (with
-`Infrastructure/HeuristicFirewall.php`) stay **hand-rolled on purpose**: each is about ten lines, and
-those ten lines are the lesson — a dependency that hid them would teach nothing. The firewall is
+`Infrastructure/HeuristicFirewall.php`) stay **hand-rolled on purpose**: each is one short class (11 to
+70 lines), and those lines are the lesson — a dependency that hid them would teach nothing. The firewall is
 heuristics, not a model: cheap, deterministic, explainable in the audit log, reviewable by a human,
 and a *first* gate rather than a complete one.
 
