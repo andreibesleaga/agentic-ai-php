@@ -34,7 +34,7 @@ final readonly class AgentPhraser implements Phraser
         try {
             $text = trim($this->agentFor($domain)->prompt($facts, model: $this->model)->text);
         } catch (Throwable) {
-            // Arm three of the §7.1 offline-fallback seam. The broad catch is
+            // Arm three of the offline-fallback seam. The broad catch is
             // deliberate: an expired key, a dropped connection, a quota or a
             // rate limit must all degrade to the templated wording rather than
             // crash the turn or leak a provider error into the transcript.

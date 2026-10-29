@@ -14,7 +14,7 @@ use AgenticAi\Ch15\ComplianceProxy\Domain\Clock;
  * runs at `onRequest` — before the token has been verified — and therefore falls
  * back to the client IP in practice.
  *
- * Hand-written for the same reason as the breaker (Appendix E.10):
+ * Hand-written for the same reason as the breaker:
  * `symfony/rate-limiter` 8.x requires PHP ≥ 8.4.1 while this repository's floor
  * is 8.3, and the twenty lines below *are* the sliding window the chapter
  * describes. In-process state only — see the README's production notes for what

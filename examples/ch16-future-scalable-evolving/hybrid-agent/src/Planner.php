@@ -9,7 +9,7 @@ namespace AgenticAi\Ch16\HybridAgent;
  *
  * Named `Planner` rather than `LlmClient` because that is what the collaborator
  * *is*: the offline implementation is a planner and never touches a provider,
- * and the orchestrator genuinely cannot tell the two apart. That is the §7.1
+ * and the orchestrator genuinely cannot tell the two apart. That is the
  * offline-fallback seam — no key means a deterministic plan, not a disabled
  * feature.
  */

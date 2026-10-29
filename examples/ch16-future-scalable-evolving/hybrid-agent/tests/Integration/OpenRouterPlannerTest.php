@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The live arm of the §7.1 seam, run offline.
+ * The live arm of the offline-fallback seam, run offline.
  *
  * `openai-php/client` ships a `ClientFake`, so the real `propose()` code runs —
  * prompt building, usage accounting, JSON decoding, and above all arm 3: a key

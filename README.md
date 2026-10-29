@@ -135,7 +135,7 @@ composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
 (cd examples/ch01-landscape/customer-support && composer install && php artisan test)   # the nested Laravel app
 ```
 
-CI (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main`, weekly
+CI (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main` and `updates`, weekly
 (Mondays 06:30 UTC) and on manual dispatch, with every provider key set to empty:
 PHPUnit and the smoke run on PHP 8.3 and 8.4 (8.5 advisory, allowed to fail);
 PHPStan, PHPMD, php-cs-fixer, Rector and `composer audit` on 8.3; and

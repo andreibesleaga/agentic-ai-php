@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Ch16\HybridAgent;
 
 /**
- * Arm 1 of the §7.1 seam: the deterministic planner.
+ * Arm 1 of the offline-fallback seam: the deterministic planner.
  *
  * Always the same two-step plan — one typed MCP tool call plus one sandboxed
  * command — so a keyless run exercises *both* dispatch arms of the orchestrator

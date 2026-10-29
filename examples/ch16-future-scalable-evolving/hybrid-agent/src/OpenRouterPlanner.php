@@ -8,7 +8,7 @@ use OpenAI\Contracts\ClientContract;
 use OpenAI\Responses\Chat\CreateResponse;
 
 /**
- * Arms 2 and 3 of the §7.1 seam: `openai-php/client` pointed at OpenRouter, in
+ * Arms 2 and 3 of the offline-fallback seam: `openai-php/client` pointed at OpenRouter, in
  * JSON-object mode, degrading to {@see OfflinePlanner} on any failure.
  *
  * The prompt, the model id, the 1024-token cap and the tool catalogue line are

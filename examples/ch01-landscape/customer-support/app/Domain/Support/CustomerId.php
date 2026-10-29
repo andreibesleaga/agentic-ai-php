@@ -9,7 +9,7 @@ namespace App\Domain\Support;
  *
  * Deliberately a value object and not a `Customer` entity: the seed data the
  * TypeScript original ships carries no customer attribute other than this id,
- * so an entity would be a one-field ceremony (Appendix E.0). If a real customer
+ * so an entity would be a one-field ceremony. If a real customer
  * record ever appears, this is the type that grows into its identity.
  */
 final readonly class CustomerId implements \Stringable

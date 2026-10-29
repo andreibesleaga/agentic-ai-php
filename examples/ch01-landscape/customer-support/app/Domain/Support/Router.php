@@ -7,7 +7,7 @@ namespace App\Domain\Support;
 /**
  * The routing seam.
  *
- * Two implementations, and that is the §7.1 offline-fallback invariant made
+ * Two implementations, and that is the offline-fallback invariant made
  * concrete rather than decoration:
  *
  *  - {@see KeywordRouter} — pure, deterministic, no network. Bound when no

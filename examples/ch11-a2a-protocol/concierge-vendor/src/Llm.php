@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Ch11\ConciergeVendor;
 
 /**
- * Port of `src/llm.ts` — the canonical offline-fallback seam (§7.1).
+ * Port of `src/llm.ts` — the canonical offline-fallback seam.
  *
  * Three arms, all reachable in tests without a key:
  *  1. no `OPENROUTER_API_KEY`  → {@see templateSummary()}, no network at all;

@@ -19,7 +19,7 @@ use AgenticAi\Ch15\ComplianceProxy\Domain\SemanticFirewall;
  *
  * Heuristics, not a model: cheap, deterministic, explainable in the audit log
  * and reviewable by a human — the point is a *first* gate, not a complete one.
- * Deliberately hand-written (Appendix E.10); a classifier here would move the
+ * Deliberately hand-written; a classifier here would move the
  * lesson out of the reader's sight and add a network call to a guard that must
  * answer before the upstream socket opens.
  */

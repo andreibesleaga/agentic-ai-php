@@ -12,7 +12,7 @@ use AgenticAi\Ch15\ComplianceProxy\Domain\PiiMatch;
  *
  * The patterns are *not* hard-coded here — they come from the `pii:` section of
  * `policies.yml`, so adding a passport-number rule is a policy edit rather than
- * a code change. Kept hand-written (Appendix E.10): a detection library would
+ * a code change. Kept hand-written: a detection library would
  * hide the mechanism Chapter 15 is teaching, and the rules a reader can read are
  * the rules a reviewer can sign off.
  */
