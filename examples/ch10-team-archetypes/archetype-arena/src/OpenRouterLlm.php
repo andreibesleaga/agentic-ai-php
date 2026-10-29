@@ -10,7 +10,7 @@ use OpenAI\Factory as OpenAiFactory;
 /**
  * Live LLM: `openai-php/client` pointed at OpenRouter's OpenAI-compatible API.
  * Mirrors TS `OpenRouterLlm` (llm.ts). Uses the `openai-php/client` package
- * already vendored at the repo root — no new dependency (§C.0 of the plan).
+ * already vendored at the repo root — no new dependency.
  */
 final readonly class OpenRouterLlm implements Llm
 {

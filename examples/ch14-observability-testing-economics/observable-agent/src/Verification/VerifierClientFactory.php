@@ -12,7 +12,7 @@ use Psr\Http\Client\ClientInterface;
 /**
  * Builds the verifier's half of the two-client split (§14.6.2).
  *
- * Two arms of the §7.1 seam are decided here — no key means
+ * Two arms of the offline-fallback seam are decided here — no key means
  * {@see OfflineVerifierClient}, a key means the official `anthropic-ai/sdk`
  * pointed at OpenRouter's Anthropic-shaped surface. The third arm (a key that
  * *fails*) lives in {@see AnthropicVerifierClient}, because it can only be

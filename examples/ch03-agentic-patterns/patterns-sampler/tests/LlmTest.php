@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The offline-determinism seam: MockLlm queue semantics, LlmFactory selection,
- * and the manual JSON validators that stand in for a schema library (§C.0).
+ * and the manual JSON validators that stand in for a schema library.
  */
 final class LlmTest extends TestCase
 {
@@ -114,7 +114,7 @@ final class LlmTest extends TestCase
     public function testPatternValidatorRejectsBadShapeWithTypedError(): void
     {
         // FiveStepLoop::parseAction is a representative hand-written validator
-        // (the manual substitute for a zod schema, §C.0/§5).
+        // (the manual substitute for a zod schema).
         $result = FiveStepLoop::parseAction('{"action":"jump"}');
 
         self::assertFalse($result['ok']);

@@ -11,7 +11,7 @@ use AgenticAi\Ch08\MultiAgentEtl\Llm\ProviderFactory;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The §7.1 seam, arm by arm. Arm 3 (a live call that fails) is
+ * The offline-fallback seam, arm by arm. Arm 3 (a live call that fails) is
  * {@see FallbackProviderTest}'s job.
  */
 final class ProviderFactoryTest extends TestCase

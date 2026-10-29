@@ -22,10 +22,10 @@ use OpenTelemetry\SDK\Trace\TracerProvider;
  * export path — so the only thing this file adds is *wiring*, plus the two
  * things a book example needs that the SDK's defaults do not give it.
  *
- * **1. The clock is injected, and the SDK is told the time.** Appendix E's
- * determinism rule says time arrives through a {@see Clock}; OTel PHP's own way
+ * **1. The clock is injected, and the SDK is told the time.** This
+ * repository's determinism rule says time arrives through a {@see Clock}; OTel PHP's own way
  * to redirect its clock is `OpenTelemetry\API\Common\Time\Clock::setDefault()`,
- * which is global mutable state and is exactly what Appendix E.2 forbids. It is
+ * which is global mutable state and is exactly what this repository forbids. It is
  * not needed: every timestamp the SDK takes can be supplied explicitly —
  * `SpanBuilderInterface::setStartTimestamp()`, `SpanInterface::addEvent(…,
  * $timestamp)` and `SpanInterface::end($endEpochNanos)`. This class passes all

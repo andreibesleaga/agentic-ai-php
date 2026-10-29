@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  *
  *     OPENROUTER_API_KEY=… php vendor/bin/phpunit --group live --testsuite ch11
  *
- * **What makes these assertions live-only.** Both keyless arms of the §7.1 seam —
+ * **What makes these assertions live-only.** Both keyless arms of the offline-fallback seam —
  * no key, and a key whose call throws — return {@see Llm::templateSummary()}
  * *verbatim*. So "the text is not that template" cannot be satisfied by the
  * offline fallback, by a dead key, or by a network that is down: the only way to

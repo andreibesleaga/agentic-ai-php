@@ -8,7 +8,7 @@ namespace AgenticAi\Ch15\ComplianceProxy\Domain;
  * The breaker's two states.
  *
  * The TypeScript original tracks this as a bare `opened` boolean. A backed enum
- * is the PHP 8.1+ spelling of a state machine (Appendix E.2) and it makes the
+ * is the PHP 8.1+ spelling of a state machine and it makes the
  * one transition rule — "open while the failures inside the window reach the
  * threshold" — readable at the call site.
  *

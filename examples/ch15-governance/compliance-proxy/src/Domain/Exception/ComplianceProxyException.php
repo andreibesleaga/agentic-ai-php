@@ -9,7 +9,7 @@ use Throwable;
 /**
  * Marker for every error this example raises on purpose.
  *
- * One marker per example (Appendix E.2) means a caller can write a single
+ * One marker per example means a caller can write a single
  * `catch (ComplianceProxyException $e)` and know it is catching *our* failures
  * rather than swallowing a genuine bug from somewhere else.
  *

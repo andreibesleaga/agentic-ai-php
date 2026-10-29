@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Ch11\ConciergeVendor;
 
 /**
- * The one seam between this example and a language model (§7.1).
+ * The one seam between this example and a language model.
  *
  * `llm.ts` calls OpenRouter with bare `fetch`; here the call sits behind an
  * interface so all three arms of the offline-fallback invariant — no key, live
