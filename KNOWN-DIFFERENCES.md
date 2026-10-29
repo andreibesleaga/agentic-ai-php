@@ -17,9 +17,10 @@ to be worth knowing before you compare a PHP file to its TypeScript sibling.
   present, and to the *same* output when a key is present but the call fails. Several TypeScript
   examples simply exit with an error when a key is missing. Where that changed an exit code it is
   noted in the example's README.
-- **Dependencies are lower bounds, not exact pins** — except pre-1.0 packages, which are held to
-  one release line because they rename things between patch releases (`mcp/sdk` exactly at
-  `0.7.1`, `anthropic-ai/sdk` at `^0.40.0`, which Composer reads as 0.40.x only). The TypeScript
+- **Dependencies are lower bounds, not exact pins** — except `mcp/sdk`, which is pre-1.0 and held
+  to one release line because it renames things between patch releases (exactly `0.7.1`), and
+  `anthropic-ai/sdk`, held at `^0.40.0` (Composer reads that as 0.40.x only) because its 1.0.0
+  release of 2026-10-21 is a major version not adopted yet. The TypeScript
   repo pins everything exactly so the printed listings stay reproducible; this replica is not
   print-referenced, so `composer.json` declares floors and `composer.lock` pins the verified
   resolution.

@@ -1,6 +1,6 @@
 # concierge-vendor
 
-Chapter 11 — Agent-to-Agent (A2A) Protocol. PHP replica of
+Chapter 11 — Agent2Agent (A2A) Protocol. PHP replica of
 [`ch11-a2a-protocol/concierge-vendor`](https://github.com/andreibesleaga/agentic-ai-architectures/tree/main/examples/ch11-a2a-protocol) in the
 [TypeScript original](https://github.com/andreibesleaga/agentic-ai-architectures).
 
