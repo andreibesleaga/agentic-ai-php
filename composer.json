@@ -95,7 +95,7 @@
         "test:cov": "XDEBUG_MODE=coverage phpunit --coverage-text --coverage-html build/coverage",
         "lint": "php-cs-fixer fix --dry-run --diff",
         "lint:fix": "php-cs-fixer fix",
-        "stan": "phpstan analyse --no-progress",
+        "stan": "phpstan analyse --no-progress --memory-limit=1G",
         "md": "./scripts/phpmd.sh",
         "rector": "rector process --dry-run",
         "mutate": "php ~/.local/bin/infection.phar --threads=max --no-interaction",
