@@ -38,7 +38,7 @@ and the code are known to disagree.
 
 The TypeScript original runs **two validation libraries on purpose** — zod at
 the LLM edge, valibot on the telemetry firehose — because the two boundaries
-have genuinely different economics. PHP has neither library, and the port plan's
+have genuinely different economics. PHP has neither library, and this port's
 documented choice is a hand-written validator rather than a new dependency. The
 *duality* is what carries the lesson, so it survives:
 
@@ -165,7 +165,7 @@ RUN_LIVE_TESTS=1 OPENAI_API_KEY=sk-... \
 100 % line and branch coverage — every method, every guard, both arms of the
 zero-norm branch and of the dimension-mismatch throw. Everything above it is
 covered too — `OpenAiLlm` included, because `openai-php/client` ships its own
-`ClientFake`, so the live lane is exercised without a socket. The one deliberate
+`ClientFake`, so the live lane is exercised without a socket. The deliberate
 exception is the `\LogicException` guards in `Values`, which are
 unreachable-by-construction invariant checks rather than error paths. Chasing
 those would produce tests that assert a mock was called. Measured with
@@ -178,7 +178,7 @@ and `TelemetryIngestor` (23 of 24).
 
 - **No zod, no valibot — a hand-written schema kernel instead.** `Rule`,
   `RuleType`, `Bounds` and `RuleChecker` are about forty lines together and
-  cover exactly the checks this chapter needs. That is the port plan's
+  cover exactly the checks this chapter needs. That is this port's
   documented choice: the boundary is the lesson, not the size of the library
   guarding it. The *duality* the TypeScript original demonstrates is preserved
   (see the table above) rather than reduced to a single validator, and the

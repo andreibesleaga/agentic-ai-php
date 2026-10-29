@@ -144,8 +144,8 @@ cannot hydrate does to the seam).
   maintained community client `google-gemini-php/client`, calling `:generateContent` directly rather
   than through a provider-abstraction layer. Same model (`gemini-2.5-flash-lite`), same prompts, same
   output JSON — one less abstraction layer.
-- **Validation.** Hand-written validators replace zod, per the plan's "manual validator per schema"
-  choice. Field names stay camelCase on the wire so the printed report is byte-comparable with the
+- **Validation.** Hand-written validators replace zod, following this port's "manual validator per
+  schema" choice. Field names stay camelCase on the wire so the printed report is byte-comparable with the
   TypeScript one. `sustainabilityScore` is a `float` because zod's `z.number()` is not integer-only;
   a whole number still serialises as `9`, matching `JSON.stringify`.
 - **The model seam is a constructor argument, not a module import.** The TypeScript test patches the
@@ -165,7 +165,7 @@ cannot hydrate does to the seam).
   cannot raise in a normal run. `json_encode` indents with four spaces where `JSON.stringify(…, 2)`
   uses two — PHP has no indent option; the content is identical.
 - **No DDD.** This is a three-call chain with five value objects, not a bounded context. Dressing it
-  up as one would be cargo cult; the plan reserves tactical DDD for ch01 `customer-support`, ch15 and
+  up as one would be cargo cult; this port keeps tactical DDD for ch01 `customer-support`, ch15 and
   ch17.
 - **Architecture diagrams** are not duplicated here; `docs/PRODUCT.md` links to the TypeScript
   original's `docs/` (the architecture is unchanged, but those diagrams name the Bun/Vercel stack).

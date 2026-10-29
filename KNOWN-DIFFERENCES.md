@@ -108,14 +108,13 @@ wraps the call would let these escape.
   it is a teaching example of what *not* to ship. Do not copy it into anything real.
 - **Chapter 15 hand-rolls its circuit breaker, PII detector and semantic firewall.** Those primitives
   *are* the chapter's lesson. (`symfony/rate-limiter` was also ruled out on the PHP 8.4.1 floor.)
-- **Chapter 1's HTML→Markdown converter is hand-written.** `league/html-to-markdown` is three years
-  stale and needs `ext-dom` + `ext-xml`, which are absent here and in CI — and **Python hand-rolls it
-  too**, so adopting it would *create* a three-way asymmetry rather than remove one.
+- **Chapter 1's HTML→Markdown converter is hand-written.** **Python hand-rolls it too**, so adopting
+  `league/html-to-markdown` would *create* a three-way asymmetry rather than remove one.
 - **Chapter 9 is excluded** from both ports: a 28.8k-LOC infrastructure-heavy distributed-actor
   platform. `examples/ch09-distributed-actor-model/README.md` explains what it demonstrates and links
   to the TypeScript repo.
 
-## Two notes that read as drift unless stated
+## A note that reads as drift unless stated
 
 - **ch02's example goes beyond its upstream original.** In the TypeScript repo,
   `ch02-environment` is a monorepo / devcontainer setup whose only runnable part is a small
@@ -123,12 +122,6 @@ wraps the call would let these escape.
   turned it into an `agent-console` CLI that actually checks the machine, because a chapter about
   your environment is better taught by a probe you can run than by a directory layout you read. It
   is a port that grew on purpose, not a port that drifted.
-
-- **Most examples define their own `Clock` interface rather than using PSR-20.** Appendix E.4 of the
-  plan states PSR-20 flatly, and ch04 does use it. The others (ch03, ch05, ch07, ch10, ch14) do not,
-  for a concrete reason: PSR-20's `now()` returns a `DateTimeImmutable`, which cannot express the
-  **monotonic millisecond durations** those examples measure. Using a wall-clock type to time a
-  latency would be wrong even though it would satisfy the standard. Where PSR-20 fits, it is used.
 
 ## Verified equivalences
 
@@ -156,8 +149,3 @@ composer smoke       # every CLI entry point exits 0 with all keys unset
 composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
 ./scripts/live.sh    # the `live` group against real providers (keys required)
 ```
-
----
-
-A full three-way comparison of all 18 examples across TypeScript, Python and PHP — with every
-difference classified as intentional-and-documented or not — lives in `BOOK/PARITY-MATRIX.md`.

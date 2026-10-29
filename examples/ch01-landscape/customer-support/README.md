@@ -73,7 +73,7 @@ app/
 
 ## Sub-agents as tools — why this chapter got Laravel
 
-The reason the porting plan put Laravel on Chapter 1 rather than on a protocol chapter is eight
+The reason this port puts Laravel on Chapter 1 rather than on a protocol chapter is eight
 lines long:
 
 ```php
