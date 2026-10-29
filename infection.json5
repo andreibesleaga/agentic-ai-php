@@ -11,9 +11,8 @@
 // pure Domain/Application code. Infrastructure adapters are excluded — mutating
 // a Guzzle wrapper mostly proves that the HTTP client was mocked.
 //
-// Run:  php ~/.local/bin/infection.phar --threads=max
-// (installed as a PHAR on purpose: Infection's own dependencies conflict with
-// this project's, which is exactly the case the PHAR distribution exists for.)
+// Run:  composer mutate   (vendor/bin/infection --threads=max; Infection is a
+// dev dependency in composer.json)
 {
     "$schema": "vendor/infection/infection/resources/schema.json",
     "source": {

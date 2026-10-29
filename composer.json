@@ -28,6 +28,7 @@
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.64",
+        "infection/infection": "^0.35",
         "phpmd/phpmd": "^2.15",
         "phpstan/phpstan": "^2.1",
         "phpunit/phpunit": "^11.0",
@@ -83,7 +84,8 @@
         "optimize-autoloader": true,
         "allow-plugins": {
             "tbachert/spi": true,
-            "php-http/discovery": false
+            "php-http/discovery": false,
+            "infection/extension-installer": false
         }
     },
     "minimum-stability": "stable",
@@ -97,7 +99,7 @@
         "stan": "phpstan analyse --no-progress --memory-limit=1G",
         "md": "./scripts/phpmd.sh",
         "rector": "rector process --dry-run",
-        "mutate": "php ~/.local/bin/infection.phar --threads=max --no-interaction",
+        "mutate": "infection --threads=max --no-interaction",
         "smoke": "./scripts/smoke.sh",
         "check": [
             "@lint",
@@ -110,7 +112,7 @@
     "scripts-descriptions": {
         "test": "Run the full offline test suite (keyless; the `live` group is excluded).",
         "check": "Everything CI runs: code style, PHPStan level 9, PHPMD complexity, Rector drift, tests.",
-        "mutate": "Mutation testing (Infection PHAR). The real quality bar: MSI >= 85% on Domain/Application.",
+        "mutate": "Mutation testing (Infection, a dev dependency). The real quality bar: MSI >= 85% on Domain/Application.",
         "smoke": "Run every example's CLI entry point with all API keys unset; each must exit 0."
     }
 }

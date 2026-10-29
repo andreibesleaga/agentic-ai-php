@@ -229,7 +229,7 @@ This repo's bar is **MSI ≥ 85 %** on the pure logic, configured in
 
 ```bash
 # from the repo root
-composer mutate            # php ~/.local/bin/infection.phar --threads=max
+composer mutate            # vendor/bin/infection --threads=max
 ```
 
 Why this example is a good place to see it work: the guardrails are
