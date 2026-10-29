@@ -150,7 +150,7 @@ Everything else is the same code.
 php vendor/bin/phpunit --testsuite ch05
 ```
 
-146 tests, fully offline and deterministic: every timestamp comes from a
+147 tests, fully offline and deterministic: every timestamp comes from a
 `FixedClock`, every vector from the seeded `PseudoEmbedding`, every model reply
 from a scripted double. Nothing reads the wall clock, the network, or a
 random number generator.
@@ -168,10 +168,11 @@ covered too — `OpenAiLlm` included, because `openai-php/client` ships its own
 `ClientFake`, so the live lane is exercised without a socket. The one deliberate
 exception is the `\LogicException` guards in `Values`, which are
 unreachable-by-construction invariant checks rather than error paths. Chasing
-those would produce tests that assert a mock was called. Note that this
-machine's PHP build ships neither
-Xdebug nor PCOV, so the numbers above are not machine-verified here — run
-`composer test:cov` on a box with a coverage driver.
+those would produce tests that assert a mock was called. Measured with
+Xdebug path coverage (`--testsuite ch05 --coverage-text --path-coverage`):
+every class in `src/Memory/` at 100 % of lines and branches; every other
+class at 100 % of lines except `Values`, `SchemaTelemetryValidator` (25 of 26)
+and `TelemetryIngestor` (23 of 24).
 
 ## Simplifications vs the TypeScript version
 

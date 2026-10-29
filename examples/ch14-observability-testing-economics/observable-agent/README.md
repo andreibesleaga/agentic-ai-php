@@ -93,8 +93,8 @@ SDK, and it is already a root dependency of this repo. It is adopted here
 *behind* `Verification\VerifierClient` rather than in place of it — the port is
 the offline-fallback seam (§7.1), not an HTTP mock, so the verdict parser never
 sees an SDK type and the three arms (no key → stub, key → real call, key that
-fails → the same stub) stay where they are. Ch04 vendors a micro-client instead,
-deliberately, because there the wire protocol *is* the lesson; here it is
+fails → the same stub) stay where they are. Ch04 uses the same official SDK,
+behind its own `MessagesClient` seam; in both places the wire protocol is
 plumbing, so the maintained library wins.
 
 ## Observability in PHP — the real OpenTelemetry SDK
@@ -359,14 +359,16 @@ RUN_LIVE_TESTS=1 OPENROUTER_API_KEY=sk-or-... \
 composer mutate
 ```
 
-**Coverage.** The pure logic — `Loop/` and `Verification/Verifier.php` and
-`Tracing/` — is fully covered, including both arms of every guard and all four
-verdict shapes. `OpenRouterAgentClient` and the two factories are thin wiring
+**Coverage.** The pure logic — `Loop/` and `Verification/Verifier.php` — is
+fully covered, including both arms of every guard and all four verdict shapes.
+`OpenRouterAgentClient` and the two factories are thin wiring
 and are covered only through their behaviour (offline/live selection, and the
 fallback arm), which is the point Appendix E makes about not chasing 100 % on
-adapters. Note that this machine's PHP build ships neither Xdebug nor PCOV, so
-those figures are not machine-verified here — run `composer test:cov` on a box
-with a coverage driver.
+adapters. Measured with Xdebug path coverage (`--testsuite ch14
+--coverage-text --path-coverage`): every `Loop/` class except
+`OpenRouterAgentClient`, and every `Verification/` class, at 100 % of lines
+and branches; in `Tracing/`, `Span` at 100 %, `Tracer` at 18 of 19 lines,
+`ConsoleSpanExporter` at 33 of 35 branches and `SpanStatus` at 7 of 9.
 
 ## Simplifications vs the TypeScript version
 

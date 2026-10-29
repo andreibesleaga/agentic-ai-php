@@ -35,7 +35,7 @@ Around those two branches:
 
 The MCP half is built on the **official PHP MCP SDK**
 ([`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk) — a Symfony / PHP Foundation / MCP
-maintainer collaboration), pinned to **0.7.0**:
+maintainer collaboration), pinned to **0.7.1**:
 
 | Concern | `mcp/sdk` API used here |
 | ------- | ----------------------- |
@@ -227,7 +227,7 @@ OPENROUTER_API_KEY=sk-or-… php vendor/bin/phpunit --group live --testsuite ch1
 - **The seeder runs on every request, not once at process start.** It is a single `COUNT(*)` once the
   table has rows, and it removes the "did you remember to run the seeder" step that the TypeScript
   needs a separate script for.
-- **Twenty-odd small files in `src/` where TypeScript has eight.** PSR-4 is one class per file, so
+- **Thirty small files in `src/` where TypeScript has eight.** PSR-4 is one class per file, so
   every value object, enum and seam gets its own. The files a reader follows from the book — the
   loop, the schema, the sandbox, the tool — are still four files.
 - **`docs/` images are not carried over.** All three name TypeScript identifiers or draw the

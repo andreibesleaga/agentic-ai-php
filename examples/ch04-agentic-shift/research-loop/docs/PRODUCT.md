@@ -9,8 +9,9 @@
 A minimal autonomous ReAct loop — Think → Act → Observe — built on the Anthropic Messages API with
 file-based checkpointing. It demonstrates the **agentic shift** itself: a fixed classical pipeline
 replaced by a model-driven loop that decides when to call tools, when to stop, and how to recover
-after a crash. About 200 lines of PHP across `Loop.php` (~120), `WebSearchTool.php`,
-`Checkpoint*.php`, plus a thin `Anthropic/` adapter over the official `anthropic-ai/sdk`.
+after a crash. About 460 lines of PHP (about 280 without comments and blank lines) across
+`Loop.php` (~140), `WebSearchTool.php`, `Checkpoint*.php`, plus a thin `Anthropic/` adapter over the
+official `anthropic-ai/sdk`.
 
 ## 2. PRD — Product Requirements
 

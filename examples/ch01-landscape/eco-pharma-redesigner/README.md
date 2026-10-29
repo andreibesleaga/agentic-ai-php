@@ -46,6 +46,7 @@ src/
 ├── VisionOutput.php  # the contracts — port of schemas.ts (camelCase on the wire)
 ├── EsgOutput.php · Proposal.php · FinalReport.php · RejectedProposal.php · ApprovedRedesign.php
 ├── DotEnv.php        # minimal .env reader (the TS `import 'dotenv/config'`)
+├── Exception/        # EcoPharmaError marker + InvalidAnalysisException, MalformedResponseException
 └── Gemini/           # the LLM seam and its three implementations — see below
 fixtures/
 ├── blister_pack.png  # 1.2 kB packaging photo, sent as the inline image part

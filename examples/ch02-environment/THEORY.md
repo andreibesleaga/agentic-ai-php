@@ -23,7 +23,7 @@ calls.
 
 | | TypeScript (original) | Python | PHP (this repo) |
 | --- | --- | --- | --- |
-| Shape | pnpm + Turborepo workspace; the app is `apps/agent-console` | one script pair, `src/environment_report.py` + `src/main.py` | one CLI, `src/` (13 small classes) + `bin/main.php` |
+| Shape | pnpm + Turborepo workspace; the app is `apps/agent-console` | one script pair, `src/environment_report.py` + `src/main.py` | one CLI, `src/` (12 small classes) + `bin/main.php` |
 | Dependencies | none at runtime (tsx / vitest only) | stdlib only (`urllib`, `shutil.which`) | stdlib only — the Composer autoloader and nothing else |
 | Interpreter check | `scripts/check-prereqs.sh` (shell) | `PYTHON_FLOOR = (3, 11)` in `environment_report.py` | `ToolchainChecks` — floor 8.3 |
 | Toolchain check | shell: `pnpm --version`, `docker info` | `uv` on `PATH` via `shutil.which` | Composer on `PATH` via `PathBinaryLocator`, plus `json`/`mbstring`/`curl` |

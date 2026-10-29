@@ -144,7 +144,7 @@ whole thing runs with zero network calls.
 5. *As a test author, I want the whole thing exercisable with no key so that CI
    never depends on a live model.*
    - Given the narrow client interfaces and `tests/Support/`, when
-     `php vendor/bin/phpunit --testsuite ch14` runs, 86 tests covering every
+     `php vendor/bin/phpunit --testsuite ch14` runs, 89 tests covering every
      guard boundary, the breaker, all four verdict shapes, the span tree and
      all three arms of the offline-fallback invariant pass with zero network
      calls in under a second.

@@ -125,7 +125,7 @@ php examples/ch04-agentic-shift/research-loop/bin/main.php
 | `ANTHROPIC_API_KEY` | Presence of this is what flips the loop live. | unset → deterministic client |
 | `MODEL` / `ANTHROPIC_MODEL` | Overrides the model id (`ANTHROPIC_MODEL` wins). | `claude-sonnet-4-6` (the TS model) |
 | `THREAD_ID` | Resume a previous session. | generated per run |
-| `CHECKPOINT_DIR` | Where checkpoint files are written. | `./checkpoints` |
+| `CHECKPOINT_DIR` | Where checkpoint files are written. | this example's `checkpoints/` |
 | `RUN_LIVE_TESTS` | Opt-in for the `@group live` smoke test. | unset → skipped |
 
 Key set but the call fails? The loop degrades to the **same** deterministic trace instead of
@@ -134,11 +134,11 @@ crashing, and never leaks the provider's error (`SafeClient`; tested).
 ## Test
 
 ```bash
-php vendor/bin/phpunit --testsuite ch04                     # 92 tests, keyless, no network
+php vendor/bin/phpunit --testsuite ch04                     # 95 tests, keyless, no network
 RUN_LIVE_TESTS=1 ANTHROPIC_API_KEY=... php vendor/bin/phpunit --group live
 ```
 
-92 offline tests: 73 unit, 17 integration, 2 end-to-end at the process boundary, plus the live smoke
+95 offline tests: 73 unit, 20 integration, 2 end-to-end at the process boundary, plus the live smoke
 test (excluded by default). `tests/Unit/Loop*Test.php` carries the case-for-case translation of
 `tests/loop.test.ts`; `WebSearch*Test` translates `tests/tools.test.ts`; `CheckpointStoreTest`
 translates `tests/checkpoint.test.ts`. Every temp artifact goes to a temp directory, never the repo

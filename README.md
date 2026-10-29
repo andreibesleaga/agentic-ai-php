@@ -18,7 +18,7 @@
 
 Every example sits in its own folder under [`examples/`](./examples/), keyed to
 the chapter it accompanies, using **exactly** the same directory names as the
-TypeScript original. Each chapter has a README that explains what the example
+TypeScript original. Each example has a README that explains what it
 teaches and how to run it. Chapters 3 and 10 began as pattern dictionaries and
 now also ship runnable samplers, deliberately framework-free so the
 coordination logic stays visible. Chapter 9 (`kaiban-distributed`, a 28.8k-LOC distributed actor
@@ -101,12 +101,12 @@ complexity limits, Rector drift detection, tests).
 
 | Tool | Version | Notes |
 | ---- | ------- | ----- |
-| PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI |
+| PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI (8.5 advisory) |
 | Composer | latest 2.x | one root `composer.json`; the sole exception is Ch 1 `customer-support`, a nested Laravel app with its own manifest |
 | PHPUnit | ^11 | one `<testsuite>` per chapter; `live` group excluded by default |
 | PHPStan | **level 9** | run over `examples/`; forces every `mixed` from a wire or file to be narrowed before use |
-| PHPMD | complexity ruleset | cyclomatic ≤ 8, methods ≤ 30 lines, via `./scripts/phpmd.sh` |
-| php-cs-fixer | PSR-12 + `@PHP83Migration` | run over `examples/` |
+| PHPMD | complexity ruleset | cyclomatic < 8, methods < 30 lines, via `./scripts/phpmd.sh` |
+| php-cs-fixer | PSR-12 + five rules | strict types, short arrays, ordered and no unused imports, trailing commas; run over `examples/` |
 | Rector | drift detector | `--dry-run` only; a suggested rewrite means the code has drifted from the idioms this repo teaches |
 
 The two lockfiles — the root `composer.lock` and the nested
@@ -122,7 +122,8 @@ the `updates` branch.
 See **[KNOWN-DIFFERENCES.md](./KNOWN-DIFFERENCES.md)** for the repo-wide divergences, the
 provider-SDK situation, the libraries with no PHP equivalent, and the cross-language equivalences
 that were verified rather than assumed. Each example additionally carries its own
-*Simplifications vs the TypeScript version* section, and each chapter a short `THEORY.md`.
+*Simplifications vs the TypeScript version* section, and each chapter folder except
+`ch11-a2a-protocol` and `ch14-observability-testing-economics` a short `THEORY.md`.
 
 ## Verifying this repo
 
@@ -131,7 +132,14 @@ composer test        # full offline suite — keyless, no network
 composer smoke       # every CLI entry point exits 0 with all API keys unset
 composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
 ./scripts/live.sh    # the `live` group against real providers (keys required)
+(cd examples/ch01-landscape/customer-support && composer install && php artisan test)   # the nested Laravel app
 ```
+
+CI (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main`, weekly
+(Mondays 06:30 UTC) and on manual dispatch, with every provider key set to empty:
+PHPUnit and the smoke run on PHP 8.3 and 8.4 (8.5 advisory, allowed to fail);
+PHPStan, PHPMD, php-cs-fixer, Rector and `composer audit` on 8.3; and
+`php artisan test` for the nested Laravel app.
 
 ## License
 

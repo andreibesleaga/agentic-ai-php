@@ -36,7 +36,7 @@ apologises instead of the session dying. `tests/Unit/SandboxTest.php` is where a
 | | TypeScript (original) | Python | PHP (this repo) |
 | --- | --- | --- | --- |
 | Model SDK | `@anthropic-ai/sdk` | `anthropic` | **`anthropic-ai/sdk` 0.40** (official) |
-| MCP | `@modelcontextprotocol/sdk` | `mcp` (FastMCP) | **`mcp/sdk` 0.7.0** (official) |
+| MCP | `@modelcontextprotocol/sdk` | `mcp` (FastMCP) | **`mcp/sdk` 0.7.1** (official) |
 | Filesystem server | **none — spawns `@modelcontextprotocol/server-filesystem` via `bunx`** | its own, `fs_mcp.py` (2 tools) | its own, `FsCapabilities` (**3 tools**: read / list / write) |
 | Containment | in someone else's npm package | `Path.resolve()` + `is_relative_to` | lexical `..` collapse **then** `realpath()` + separator-aware prefix |
 | In-band refusal | `{ isError: true }` from the server | exception → `isError` | `throw new ToolCallException` — and only that type |

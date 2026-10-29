@@ -17,11 +17,12 @@ to be worth knowing before you compare a PHP file to its TypeScript sibling.
   present, and to the *same* output when a key is present but the call fails. Several TypeScript
   examples simply exit with an error when a key is missing. Where that changed an exit code it is
   noted in the example's README.
-- **Dependencies are lower bounds, not exact pins** — except pre-1.0 packages, which are pinned
-  exactly because they rename things between patch releases (`mcp/sdk` at `0.7.0`,
-  `anthropic-ai/sdk` at `^0.40.0`). The TypeScript repo pins everything exactly so the printed
-  listings stay reproducible; this replica is not print-referenced, so `composer.json` declares
-  floors and `composer.lock` pins the verified resolution.
+- **Dependencies are lower bounds, not exact pins** — except pre-1.0 packages, which are held to
+  one release line because they rename things between patch releases (`mcp/sdk` exactly at
+  `0.7.1`, `anthropic-ai/sdk` at `^0.40.0`, which Composer reads as 0.40.x only). The TypeScript
+  repo pins everything exactly so the printed listings stay reproducible; this replica is not
+  print-referenced, so `composer.json` declares floors and `composer.lock` pins the verified
+  resolution.
 - **Frontends are not ported.** No Next.js, React or CopilotKit anywhere. Chapter 1's
   `customer-support` becomes a CLI-first Laravel app and `enterprise-risk-auditor` a sequential CLI
   pipeline; both keep the agent logic and drop the delivery stack.
@@ -116,11 +117,12 @@ wraps the call would let these escape.
 
 ## Two notes that read as drift unless stated
 
-- **ch02's example has no upstream original.** In the TypeScript repo, `ch02-environment` is a
-  monorepo / devcontainer setup rather than a runnable example. Both replicas invented a runnable
-  `agent-console` CLI for it, because a chapter about your environment is better taught by a probe
-  you can run than by a directory layout you read. It is a port with no original, not a port that
-  drifted.
+- **ch02's example goes beyond its upstream original.** In the TypeScript repo,
+  `ch02-environment` is a monorepo / devcontainer setup whose only runnable part is a small
+  `apps/agent-console` that renders already-resolved settings and checks nothing. Both replicas
+  turned it into an `agent-console` CLI that actually checks the machine, because a chapter about
+  your environment is better taught by a probe you can run than by a directory layout you read. It
+  is a port that grew on purpose, not a port that drifted.
 
 - **Most examples define their own `Clock` interface rather than using PSR-20.** Appendix E.4 of the
   plan states PSR-20 flatly, and ch04 does use it. The others (ch03, ch05, ch07, ch10, ch14) do not,

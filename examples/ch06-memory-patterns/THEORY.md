@@ -29,7 +29,7 @@ copy of this whole module rather than importing it, so each example stays self-c
 | Record validation | `zod` `ExperienceSchema` | `pydantic` `Experience(BaseModel)` | hand-written `ExperienceValidator` |
 | Dependencies | `zod` | `pydantic` (a repo-root dep) | **none** — the autoloader only |
 | Randomness | `Math.random()` inline in `sample()` | injectable `random.Random` | injected `Randomizer`; tests script the draws with `SequenceRandomizer` |
-| Layout | one file | one file | eleven files (PSR-4: one class each) |
+| Layout | one file | one file | ten files (PSR-4: one class each) |
 | Failure types | whatever the runtime throws | `pydantic.ValidationError` | `InvalidExperienceException` / `CorruptBufferFileException` behind one marker interface |
 | Mutation | spread over the stored record | in place | `Experience` is `final readonly`; `withPriority()` returns a new record |
 | Empty-buffer guard | `sample()` returns `-1` | identical | identical |
