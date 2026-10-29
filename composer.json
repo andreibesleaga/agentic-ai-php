@@ -90,7 +90,6 @@
     "prefer-stable": true,
     "scripts": {
         "test": "phpunit",
-        "test:unit": "phpunit --testsuite unit",
         "test:live": "phpunit --group live",
         "test:cov": "XDEBUG_MODE=coverage phpunit --coverage-text --coverage-html build/coverage",
         "lint": "php-cs-fixer fix --dry-run --diff",
