@@ -1,7 +1,7 @@
 # Agentic AI PHP
 
 > **This repository is the experimental PHP translation of the companion code for the
-> Wiley book [_Agentic AI Architectures: Multi-Agent System Patterns with TypeScript_](https://agenticaiarchitectures.com)
+> Wiley book [_Agentic AI Architectures: Multi-Agent System Patterns with TypeScript_](https://agenticsystempatterns.com)
 > (Andrei Besleaga, 2026).**
 >
 > The canonical, print-locked source is
@@ -101,12 +101,12 @@ complexity limits, Rector drift detection, tests).
 
 | Tool | Version | Notes |
 | ---- | ------- | ----- |
-| PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI (8.5 advisory) |
+| PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI (8.5 advisory); tested on 8.3.29; 8.3.6 crashes in one ch13 test |
 | Composer | latest 2.x | one root `composer.json`; the sole exception is Ch 1 `customer-support`, a nested Laravel app with its own manifest |
 | PHPUnit | ^11 | one `<testsuite>` per chapter; `live` group excluded by default |
 | PHPStan | **level 9** | run over `examples/`; forces every `mixed` from a wire or file to be narrowed before use |
 | PHPMD | complexity ruleset | cyclomatic < 8, methods < 30 lines, via `./scripts/phpmd.sh` |
-| php-cs-fixer | PSR-12 + five rules | strict types, short arrays, ordered and no unused imports, trailing commas; run over `examples/` |
+| php-cs-fixer | PSR-12 + five rules | strict types, short arrays, ordered and no unused imports, trailing commas; run over `examples/` except the nested Laravel app |
 | Rector | drift detector | `--dry-run` only; a suggested rewrite means the code has drifted from the idioms this repo teaches |
 
 The two lockfiles — the root `composer.lock` and the nested
