@@ -99,7 +99,7 @@ whole thing runs with zero network calls.
   clock; the wall-clock guardrail test drives a `FixedClock` that jumps. The
   same injected clock stamps the OpenTelemetry spans — passed explicitly to
   `setStartTimestamp()` / `addEvent()` / `end()`, never through the SDK's global
-  `Clock::setDefault()`, which is the static mutable state Appendix E.2 forbids.
+  `Clock::setDefault()`, which is the static mutable state this repo's rules forbid.
 - **No new dependency.** `openai-php/client`, `anthropic-ai/sdk`,
   `guzzlehttp/guzzle` and `open-telemetry/sdk` are all already root
   dependencies, and none of this needs a PECL extension. OTLP export would need

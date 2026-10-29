@@ -214,8 +214,8 @@ LLM-only task claiming.
   per-archetype validators) instead of a schema library — the same "typed
   error fed back to the model on retry" behaviour (`Agent::ask()`), just
   without a validation dependency. This mirrors the rest of this repo's
-  documented zod → manual-validator substitution (§5 of the replication
-  plan).
+  documented zod → manual-validator substitution (see
+  [`KNOWN-DIFFERENCES.md`](../../../KNOWN-DIFFERENCES.md)).
 - **No framework.** Same as the TypeScript original: no LangGraph/Agents-SDK/
   NeuronAI equivalent — the chapter's whole point is that these four
   archetypes are plain control flow over one visible LLM call each; a

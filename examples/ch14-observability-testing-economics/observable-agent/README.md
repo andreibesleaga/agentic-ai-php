@@ -91,7 +91,7 @@ whatever `model` names, including non-Claude models, which is how
 Both SDKs are the **official** ones: `anthropic-ai/sdk` is Anthropic's own PHP
 SDK, and it is already a root dependency of this repo. It is adopted here
 *behind* `Verification\VerifierClient` rather than in place of it — the port is
-the offline-fallback seam (§7.1), not an HTTP mock, so the verdict parser never
+the offline-fallback seam, not an HTTP mock, so the verdict parser never
 sees an SDK type and the three arms (no key → stub, key → real call, key that
 fails → the same stub) stay where they are. Ch04 uses the same official SDK,
 behind its own `MessagesClient` seam; in both places the wire protocol is
@@ -116,10 +116,10 @@ call from the other side.
 Two things a book example needs that the SDK's defaults do not give it, and how
 each is solved without reaching for global state:
 
-**1. The clock is injected — without `Clock::setDefault()`.** Appendix E's
+**1. The clock is injected — without `Clock::setDefault()`.** This repo's
 determinism rule says time arrives through an injected `Clock`. OTel PHP's own
 way to redirect its clock is `OpenTelemetry\API\Common\Time\Clock::setDefault()`,
-which is static mutable state — precisely what Appendix E.2 forbids, and a
+which is static mutable state — precisely what this repo's rules forbid, and a
 landmine in a test suite besides (one test's fake clock leaks into every later
 test). It is also unnecessary: **every timestamp the SDK takes can be passed
 explicitly.**
@@ -363,7 +363,7 @@ composer mutate
 fully covered, including both arms of every guard and all four verdict shapes.
 `OpenRouterAgentClient` and the two factories are thin wiring
 and are covered only through their behaviour (offline/live selection, and the
-fallback arm), which is the point Appendix E makes about not chasing 100 % on
+fallback arm), because this repo deliberately does not chase 100 % on
 adapters. Measured with Xdebug path coverage (`--testsuite ch14
 --coverage-text --path-coverage`): every `Loop/` class except
 `OpenRouterAgentClient`, and every `Verification/` class, at 100 % of lines
@@ -409,7 +409,7 @@ and branches; in `Tracing/`, `Span` at 100 %, `Tracer` at 18 of 19 lines,
   one pass.
 - **`anthropic-ai/sdk` instead of `@anthropic-ai/sdk`** — the official SDK on
   both sides, so this is a translation rather than a simplification. It sits
-  behind `Verification\VerifierClient` (the §7.1 seam), which the TypeScript
+  behind `Verification\VerifierClient` (the offline-fallback seam), which the TypeScript
   original does not have because it has no offline lane to fall back to. The
   one thing the port must not lose is the *split* described above, and it is if
   anything stronger here than in the original, because PHP's type system can

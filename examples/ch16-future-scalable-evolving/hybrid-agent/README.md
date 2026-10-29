@@ -31,7 +31,7 @@ Around those two branches:
 | Reflection on exhaustion (§16.7.1 d) | [`src/ReflectionWriter.php`](./src/ReflectionWriter.php) — one JSONL line, append-only |
 | Localized data (§16.7.7) | [`src/OrdersCapabilities.php`](./src/OrdersCapabilities.php) — `query_orders` over PDO SQLite |
 | Sandbox (§16.7) | [`src/LocalSandbox.php`](./src/LocalSandbox.php) — **deliberately unsafe; read the warning below** |
-| Offline-fallback seam (§7.1) | [`src/OfflinePlanner.php`](./src/OfflinePlanner.php) / [`src/OpenRouterPlanner.php`](./src/OpenRouterPlanner.php) |
+| Offline-fallback seam | [`src/OfflinePlanner.php`](./src/OfflinePlanner.php) / [`src/OpenRouterPlanner.php`](./src/OpenRouterPlanner.php) |
 
 The MCP half is built on the **official PHP MCP SDK**
 ([`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk) — a Symfony / PHP Foundation / MCP

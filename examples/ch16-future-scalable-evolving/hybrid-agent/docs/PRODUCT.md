@@ -129,7 +129,7 @@ the chapter claims.
 | SQLite seed | `OrdersSeeder` — 50 rows, 3 customers, fixed 2026-01-01 base date |
 | Reflection on exhaustion (§16.4 / §6.4) | `Reflection` + `ReflectionWriter`, PSR-20 clock |
 | Caps (§16.7.1 c) | `RunLimits`, enforced at the top of each iteration |
-| Offline-fallback seam (§7.1) | `Planner` / `OfflinePlanner` / `OpenRouterPlanner` / `PlannerFactory` |
+| Offline-fallback seam | `Planner` / `OfflinePlanner` / `OpenRouterPlanner` / `PlannerFactory` |
 
 ## 7. Risks and decisions
 

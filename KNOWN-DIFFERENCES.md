@@ -156,8 +156,3 @@ composer smoke       # every CLI entry point exits 0 with all keys unset
 composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
 ./scripts/live.sh    # the `live` group against real providers (keys required)
 ```
-
----
-
-A full three-way comparison of all 18 examples across TypeScript, Python and PHP — with every
-difference classified as intentional-and-documented or not — lives in `BOOK/PARITY-MATRIX.md`.

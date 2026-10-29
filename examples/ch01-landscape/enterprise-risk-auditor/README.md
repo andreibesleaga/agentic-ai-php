@@ -152,8 +152,7 @@ fixtures and templates) in the keyless suite; none of them is stubbed away.
   exactly those observable properties in about sixty lines: an ordered node map, one
   `VendorRiskState::withDelta()` reducer, an interrupt point, a checkpoint array, and
   `updateState()` + `invoke(null)` to resume. There is no LangGraph for PHP, and at four sequential
-  nodes a framework would hide the lesson. (§6 of the port plan specifies a sequential CLI pipeline
-  here.)
+  nodes a framework would hide the lesson. (This port is a sequential CLI pipeline by design.)
 - **No Tavily/Firecrawl SDKs.** Both APIs are called directly with Guzzle — `POST /search` with
   `{"query", "search_depth": "advanced"}` and `POST /v1/scrape` with `{"url", "formats":
   ["markdown"]}`, bearer auth on both. Same endpoints, same parameters, one fewer dependency, and
