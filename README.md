@@ -144,5 +144,6 @@ PHPStan, PHPMD, php-cs-fixer, Rector and `composer audit` on 8.3; and
 ## License
 
 MIT — see [LICENSE](./LICENSE). Same copyright holder as the TypeScript
-original; some sub-projects may carry their own LICENSE that overrides this
-one for the code in that folder.
+original. Unlike the TypeScript repository, no folder here carries its own
+LICENSE: the MIT licence covers everything, including the
+`AgenticMedicalImagingHelper` port.
