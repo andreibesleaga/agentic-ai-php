@@ -15,13 +15,15 @@
 # `php -S` router) have no `bin/main.php` to run to completion; those are
 # smoke-tested by their own e2e suites, which spawn the process, poll it for
 # readiness and shut it down. This script deliberately does not try to run them.
+# The nested Laravel app (it has an `artisan` file) is skipped too: its suite
+# runs through `php artisan test` in its own directory.
 #
 # Usage:
 #   ./scripts/smoke.sh            # all examples
 #   ./scripts/smoke.sh ch11 ch12  # only examples whose path matches a filter
 #
 # Exit status: 0 if every entry point exited 0, 1 otherwise; 2 if it could not
-# run at all (a silent "everything passed" from a missing binary is worse than
+# run at all or no entry point matched the filters (a silent "everything passed" from a missing binary is worse than
 # a loud failure — see scripts/phpmd.sh for the same lesson learned the hard way).
 
 set -uo pipefail
@@ -71,6 +73,12 @@ for example in $(find examples -mindepth 2 -maxdepth 2 -type d | sort); do
   fi
 
   entry="$example/bin/main.php"
+  if [ -f "$example/artisan" ]; then
+    printf '%-58s skipped (nested Laravel app — tested by php artisan test in its directory)\n' "$label"
+    skipped=$((skipped + 1))
+    skipped_examples+=("$label")
+    continue
+  fi
   if [ ! -f "$entry" ]; then
     printf '%-58s skipped (no bin/main.php — server example, covered by its e2e suite)\n' "$label"
     skipped=$((skipped + 1))
@@ -101,8 +109,13 @@ for example in $(find examples -mindepth 2 -maxdepth 2 -type d | sort); do
 done
 
 echo
+if [ $((pass + fail)) -eq 0 ]; then
+  echo 'smoke: no entry point matched.' >&2
+  exit 2
+fi
+
 if [ "$skipped" -gt 0 ]; then
-  echo "smoke: ${skipped} server example(s) skipped (no CLI entry point):"
+  echo "smoke: ${skipped} example(s) skipped (no bin/main.php):"
   for label in "${skipped_examples[@]}"; do echo "  - ${label}"; done
   echo
 fi
