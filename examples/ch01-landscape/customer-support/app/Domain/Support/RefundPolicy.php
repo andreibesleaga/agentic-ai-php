@@ -10,7 +10,7 @@ namespace App\Domain\Support;
  * The TypeScript rule, verbatim: only a delivered order refunds, and it refunds
  * in full. Keeping it here — rather than inside the billing worker — is what
  * lets the same decision be asserted in a unit test and reused by the
- * `order_lookup` tool the live agent calls.
+ * `lookup_order` tool the live agent calls.
  */
 final class RefundPolicy
 {

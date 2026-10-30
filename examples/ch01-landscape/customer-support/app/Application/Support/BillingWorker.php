@@ -46,7 +46,7 @@ final readonly class BillingWorker implements Worker
     {
         $found = $this->orders->forCustomer($ticket->customerId);
         $calls = [new ToolCall(
-            'lookup_orders',
+            ToolCall::LOOKUP_ORDER,
             ['client_id' => $ticket->customerId->value],
             sprintf('%d order(s)', count($found)),
         )];

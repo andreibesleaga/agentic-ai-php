@@ -25,6 +25,20 @@ use PHPUnit\Framework\TestCase;
  */
 final class ArchetypesTest extends TestCase
 {
+    /**
+     * The archetypes print their trace as they run (that is the demo). Swallow
+     * it here so it does not land in the PHPUnit progress output.
+     */
+    protected function setUp(): void
+    {
+        ob_start();
+    }
+
+    protected function tearDown(): void
+    {
+        ob_end_clean();
+    }
+
     // --- Consensus: vote tally --------------------------------------------------
 
     public function testTallyVotePicksStrictPlurality(): void

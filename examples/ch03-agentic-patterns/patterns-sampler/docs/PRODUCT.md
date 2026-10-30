@@ -22,6 +22,7 @@ The PRD lives in [`../README.md`](../README.md): the pattern → class → scena
 - `src/Llm.php` + `LlmRequest.php` / `LlmResponse.php` — the seam interface and value objects.
 - `src/OpenRouterLlm.php` — real calls via `openai-php/client` pointed at OpenRouter.
 - `src/MockLlm.php` — ordered script queue, deterministic, zero randomness.
+- `src/FallbackLlm.php` — key set but a live call fails: one stderr line, then the demo's script from that call on.
 - `src/LlmFactory.php` — env-driven selection (`OPENROUTER_API_KEY` present → live, else mock).
 - `src/Clock.php` / `RealClock.php` / `FixedClock.php` — injectable clock (no wall-clock in pattern logic or tests).
 - `src/TraceLine.php` / `Tracer.php` — the numbered, aligned trace printer.
@@ -47,7 +48,7 @@ The PRD lives in [`../README.md`](../README.md): the pattern → class → scena
    - Given `bin/main.php 06`, when the mock script runs scores 60 → 78 → 90, then the pattern accepts the round-3 draft once its score crosses `THRESHOLD = 85` and reports the round and score.
 
 3. *As a developer with an OpenRouter key, I want the identical demo code to run against real models so that I can validate pattern behavior beyond the scripted mock.*
-   - Given `.env` sets `OPENROUTER_API_KEY`, when any demo runs, then `LlmFactory::make()` returns `OpenRouterLlm` instead of `MockLlm` with no changes to any pattern class, and `bin/main.php` prints `LIVE via OpenRouter` instead of `offline MockLlm`.
+   - Given `.env` sets `OPENROUTER_API_KEY`, when any demo runs, then `LlmFactory::make()` returns `OpenRouterLlm` (behind `FallbackLlm`) instead of `MockLlm` with no changes to any pattern class, and `bin/main.php` prints `LIVE via OpenRouter` instead of `offline MockLlm`.
 
 4. *As a test author, I want offline tests to be deterministic so that CI never flakes on network or timing.*
    - Given `php vendor/bin/phpunit --testsuite ch03` from the repo root, when the suite runs, then every assertion is driven by `MockLlm`'s ordered script and `FixedClock` — no network call, no wall-clock read — in `LlmTest.php` or `PatternsTest.php`; `tests/E2E/SmokeTest.php` is tagged `#[Group('live')]` and excluded by `phpunit.xml`'s default group exclusion.
@@ -80,10 +81,10 @@ Identical shape to the TypeScript original — same `Llm` seam, same eight patte
 | Evaluator-Optimizer (§3.4.1) | `src/Patterns/EvaluatorOptimizer.php` — separate generator/evaluator tiers, threshold + oscillation guard |
 | Dynamic Routing (§3.4.2) | `src/Patterns/DynamicRouting.php` — cheap classifier routes to small/mid/frontier tiers |
 | Handoff / Swarm (§3.4.3) | `src/Patterns/HandoffSwarm.php` — sales → tech → billing chain, ping-pong guard |
-| The Llm seam (§3.1 design note) | `src/Llm.php`, `LlmRequest.php`, `LlmResponse.php`, `OpenRouterLlm.php`, `MockLlm.php`, `LlmFactory.php` |
+| The Llm seam (§3.1 design note) | `src/Llm.php`, `LlmRequest.php`, `LlmResponse.php`, `OpenRouterLlm.php`, `MockLlm.php`, `FallbackLlm.php`, `LlmFactory.php` |
 | Trace + clock | `src/TraceLine.php`, `Tracer.php`, `Clock.php`, `RealClock.php`, `FixedClock.php` |
 | CLI entry point | `bin/main.php` |
-| Acceptance harness | `tests/LlmTest.php` (seam), `tests/PatternsTest.php` (per-pattern invariant), `tests/E2E/SmokeTest.php` (opt-in live, `#[Group('live')]`) |
+| Acceptance harness | `tests/LlmTest.php` (seam), `tests/FallbackLlmTest.php` (failed live call), `tests/PatternsTest.php` (per-pattern invariant), `tests/E2E/CliTest.php` (CLI keyless and with failing calls), `tests/E2E/SmokeTest.php` (opt-in live, `#[Group('live')]`) |
 
 ## 7. Summary
 
@@ -92,6 +93,6 @@ This port carries the same eight-pattern, one-seam shape as the TypeScript origi
 ## 8. References
 
 - Manuscript: Ch3 §3.2 (Five-Step Loop), §3.3 (Reflection, Tool Use & ACI, Planning, Multi-Agent), §3.4 (Evaluator-Optimizer, Dynamic Routing, Handoff/Swarm).
-- Code: `src/{Llm,LlmRequest,LlmResponse,OpenRouterLlm,MockLlm,LlmFactory,Clock,RealClock,FixedClock,TraceLine,Tracer}.php`; `src/Patterns/*.php`; `bin/main.php`; `tests/`.
+- Code: `src/{Llm,LlmRequest,LlmResponse,OpenRouterLlm,MockLlm,FallbackLlm,LlmFactory,Clock,RealClock,FixedClock,TraceLine,Tracer}.php`; `src/Patterns/*.php`; `bin/main.php`; `tests/`.
 - External: `openai-php/client` (repo root), OpenRouter gateway (`google/gemini-2.5-{flash,flash-lite,pro}`).
 - Cross-chapter: Ch11 (A2A is the cross-org version of Handoff/Swarm), Ch12 (MCP standardises the ACI boundary Tool Use previews); the TypeScript original at `agentic-ai-architectures/examples/ch03-agentic-patterns/patterns-sampler` is the reference implementation this port mirrors.

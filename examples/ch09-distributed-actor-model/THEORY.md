@@ -17,7 +17,7 @@ The TypeScript original, `kaiban-distributed`, is the **Global Research Swarm**:
 fanning out to competing searcher actors over Redis/BullMQ (or Kafka), a writer fanning results
 back in, a reviewer applying governance checks, an editor gating on a human decision, and a live
 React Kanban board — plus Docker Compose, Kubernetes manifests with HPA on queue depth, socket.io
-and OpenTelemetry. At roughly **299 files / 28,800 LOC** it is a distributed *platform*, not a
+and OpenTelemetry. It is a distributed *platform* (its size is in the README), not a
 teaching-scale example, and porting it would mean re-implementing a broker-backed actor runtime
 from scratch. Both replicas skip it for the same reason.
 

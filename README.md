@@ -21,7 +21,7 @@ the chapter it accompanies, using **exactly** the same directory names as the
 TypeScript original. Each example has a README that explains what it
 teaches and how to run it. Chapters 3 and 10 began as pattern dictionaries and
 now also ship runnable samplers, deliberately framework-free so the
-coordination logic stays visible. Chapter 9 (`kaiban-distributed`, a 28.8k-LOC distributed actor
+coordination logic stays visible. Chapter 9 (`kaiban-distributed`, a distributed actor
 platform) is excluded — see its README for why.
 
 ## Quick map
@@ -71,20 +71,14 @@ complexity limits, Rector drift detection, tests).
   endpoint are tagged `@group live` and excluded by `phpunit.xml`'s
   `<exclude>` — run them explicitly with `--group live` once real keys are in
   place (most suites also need `RUN_LIVE_TESTS=1`; each example's README says which).
+- **Each example reads only its own `.env`.** Copy that example's
+  `.env.example` to `.env` in the same folder; there is no root `.env`.
 - **`declare(strict_types=1);` everywhere.** Every PHP file in every example
   opens with it.
-- **Official provider SDKs, behind a seam.** Anthropic publishes an official
-  PHP SDK (`anthropic-ai/sdk`) and it is what these examples use, matching the
-  TypeScript repo's `@anthropic-ai/sdk` and the Python repo's `anthropic`.
-  There is no *official Google* PHP SDK; the maintained community client
-  `google-gemini-php/client` is used instead, and the alternatives are listed
-  in [`awesome-ai-php`](https://github.com/andreibesleaga/awesome-ai-php).
-  OpenRouter is OpenAI-wire-compatible, so it is reached through
-  `openai-php/client` with a custom base URI — the same approach the Python
-  port takes. In every case the SDK sits behind a small per-example client
-  *interface*: that interface is the offline-fallback seam described above,
-  not a mock of HTTP, which is why the whole suite runs keyless without ever
-  opening a socket.
+- **Official provider SDKs, behind a seam.** Each provider is reached through
+  a maintained PHP SDK (the official one where it exists) behind a small
+  per-example client interface, the offline-fallback seam described above; see
+  [KNOWN-DIFFERENCES → Provider SDKs](./KNOWN-DIFFERENCES.md#provider-sdks).
 - **Mandated PHP AI libraries**: Ch 11
   uses the author's own [`andreibesleaga/a2a-php`](https://packagist.org/packages/andreibesleaga/a2a-php)
   A2A SDK; Ch 8 uses [NeuronAI](https://www.neuron-ai.dev/)
@@ -103,12 +97,12 @@ complexity limits, Rector drift detection, tests).
 | ---- | ------- | ----- |
 | PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI (8.5 advisory); tested on 8.3.29; 8.3.6 crashes in one ch13 test |
 | Composer | latest 2.x | one root `composer.json`; the sole exception is Ch 1 `customer-support`, a nested Laravel app with its own manifest |
-| PHPUnit | ^11 | one `<testsuite>` per chapter; `live` group excluded by default |
+| PHPUnit | 11.5.56 | one `<testsuite>` per chapter; `live` group excluded by default |
 | PHPStan | **level 9** | run over `examples/`; forces every `mixed` from a wire or file to be narrowed before use |
 | PHPMD | complexity ruleset | cyclomatic < 8, methods < 30 lines, via `./scripts/phpmd.sh` |
 | php-cs-fixer | PSR-12 + five rules | strict types, short arrays, ordered and no unused imports, trailing commas; run over `examples/` except the nested Laravel app |
 | Rector | drift detector | `--dry-run` only; a suggested rewrite means the code has drifted from the idioms this repo teaches |
-| Infection | ^0.35 | mutation testing via `composer mutate`; `infection.json5` sets MSI >= 85 % and covered MSI >= 90 %; not part of `composer check` or CI |
+| Infection | 0.35.8 | mutation testing via `composer mutate`; `infection.json5` sets MSI >= 85 % and covered MSI >= 90 %; not part of `composer check` or CI |
 
 The two lockfiles — the root `composer.lock` and the nested
 `examples/ch01-landscape/customer-support/composer.lock` — are the reproducible
@@ -126,6 +120,18 @@ that were verified rather than assumed. Each example additionally carries its ow
 *Simplifications vs the TypeScript version* section, and each chapter folder except
 `ch11-a2a-protocol` and `ch14-observability-testing-economics` a short `THEORY.md`.
 
+## Install
+
+You need PHP 8.3 or later with the `curl`, `gd`, `mbstring` and `pdo_sqlite` extensions, and
+Composer 2:
+
+```bash
+git clone --branch updates https://github.com/andreibesleaga/agentic-ai-php.git
+cd agentic-ai-php
+composer install                                                        # every example except the nested app
+(cd examples/ch01-landscape/customer-support && composer install)      # the nested Laravel app
+```
+
 ## Verifying this repo
 
 ```bash
@@ -137,11 +143,14 @@ composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
 ```
 
 CI (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main` and `updates`, weekly
-(Mondays 06:30 UTC) and on manual dispatch, with every provider key set to empty:
+(Mondays 06:30 UTC) on `main`, plus a weekly audit of both `updates` lockfiles, and on manual
+dispatch, with every provider key set to empty:
 PHPUnit and the smoke run on PHP 8.3 and 8.4 (8.5 advisory, allowed to fail);
 PHPStan, PHPMD, php-cs-fixer, Rector and `composer audit` on 8.3; and
-`php artisan test` for the nested Laravel app. The test job also runs `composer validate --strict`
-and a syntax check of every example file; the nested app's lockfile gets its own `composer audit`.
+`php artisan test`, Larastan and Pint for the nested Laravel app. The test job also runs
+`composer validate --strict --no-check-all` (the manifests pin exact versions on purpose) and a
+syntax check of every example file; the nested app's manifest and lockfile get their own
+`composer validate` and `composer audit`.
 
 ## License
 

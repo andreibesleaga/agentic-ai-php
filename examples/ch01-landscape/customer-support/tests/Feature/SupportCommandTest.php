@@ -72,7 +72,7 @@ final class SupportCommandTest extends TestCase
             '',
             '[Supervisor] route: technical (confidence 0.80, via keywords - matched cracked, screen)',
             "[Supervisor] I'll connect you to our Technical specialist...",
-            "[Technical Specialist] tool lookup_orders(client_id='CLT-003') -> 2 order(s)",
+            "[Technical Specialist] tool lookup_order(client_id='CLT-003') -> 2 order(s)",
             "[Technical Specialist] I've logged a replace for your AirBook Laptop 13\" (order #6). "
                 ."Our earliest technician slot is 09:00-11:00 — tell me a day and I'll book it.",
             '[Technical Specialist] action: Identified device: LAP-AIR-13',

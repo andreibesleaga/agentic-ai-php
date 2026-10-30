@@ -17,13 +17,13 @@ to be worth knowing before you compare a PHP file to its TypeScript sibling.
   present, and to the *same* output when a key is present but the call fails. Several TypeScript
   examples simply exit with an error when a key is missing. Where that changed an exit code it is
   noted in the example's README.
-- **Dependencies are lower bounds, not exact pins** — except `mcp/sdk`, which is pre-1.0 and held
-  to one release line because it renames things between patch releases (exactly `0.7.1`), and
-  `anthropic-ai/sdk`, held at `^0.40.0` (Composer reads that as 0.40.x only) because its 1.0.0
-  release of 2026-10-21 is a major version not adopted yet. The TypeScript
-  repo pins everything exactly so the printed listings stay reproducible; this replica is not
-  print-referenced, so `composer.json` declares floors and `composer.lock` pins the verified
-  resolution.
+- **Dependencies are pinned exactly**, like the TypeScript `package.json` files: every `require`
+  and `require-dev` entry in both `composer.json` files names the version its `composer.lock`
+  holds; only the PHP platform constraint stays a range (`^8.3`). Two pins also have a reason of
+  their own: `mcp/sdk` (`0.7.1`) is pre-1.0 and renames things between patch releases, and
+  `anthropic-ai/sdk` (`0.40.0`) stays below its 1.0.0 release of 2026-10-21, a major version not
+  adopted yet. Composer's `validate --strict` warns about exact pins, so CI runs it with
+  `--no-check-all`.
 - **Frontends are not ported.** No Next.js, React or CopilotKit anywhere. Chapter 1's
   `customer-support` becomes a CLI-first Laravel app and `enterprise-risk-auditor` a sequential CLI
   pipeline; both keep the agent logic and drop the delivery stack.
@@ -42,9 +42,7 @@ to be worth knowing before you compare a PHP file to its TypeScript sibling.
 
 ## Provider SDKs
 
-The plan this port was built from originally asserted that no official PHP SDKs existed and that each
-example should vendor a hand-written micro-client. **That premise was wrong and has been corrected.**
-The current position:
+Each provider is reached through a maintained PHP SDK — the official one where it exists:
 
 | Provider | PHP client used | Status |
 |---|---|---|
@@ -113,9 +111,9 @@ wraps the call would let these escape.
   *are* the chapter's lesson. (`symfony/rate-limiter` was also ruled out on the PHP 8.4.1 floor.)
 - **Chapter 1's HTML→Markdown converter is hand-written.** **Python hand-rolls it too**, so adopting
   `league/html-to-markdown` would *create* a three-way asymmetry rather than remove one.
-- **Chapter 9 is excluded** from both ports: a 28.8k-LOC infrastructure-heavy distributed-actor
-  platform. `examples/ch09-distributed-actor-model/README.md` explains what it demonstrates and links
-  to the TypeScript repo.
+- **Chapter 9 is excluded** from both ports: a distributed actor platform.
+  `examples/ch09-distributed-actor-model/README.md` explains what it demonstrates, gives its size
+  and links to the TypeScript repo.
 
 ## A note that reads as drift unless stated
 
@@ -146,9 +144,4 @@ bugs in the past and are re-run rather than assumed:
 
 ## Verification you can re-run yourself
 
-```bash
-composer test        # full offline suite, keyless
-composer smoke       # every CLI entry point exits 0 with all keys unset
-composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
-./scripts/live.sh    # the `live` group; reads keys from the .env files of a TypeScript-repo checkout (TS_REPO=<path>), exits 2 without it
-```
+See [README → Verifying this repo](./README.md#verifying-this-repo).

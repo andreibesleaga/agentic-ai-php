@@ -60,7 +60,7 @@ cost, round-robin → throughput, blackboard → emergent fit with a hard
 termination stop) and how to extend the run into the full §10.5 protocol.
 
 The LLM seam (`src/Llm.php` + `LlmRequest`/`LlmResponse`/`Usage`,
-`OpenRouterLlm`, `MockLlm`, `LlmFactory`, `Trace`/`Clock`/`SystemClock`/
+`OpenRouterLlm`, `MockLlm`, `FallbackLlm`, `LlmFactory`, `Trace`/`Clock`/`SystemClock`/
 `FixedClock`) is a self-contained, vendored copy — same shape and philosophy
 as the rest of this repo's cross-chapter vendoring convention (ch07's copy
 of the ch06 experience buffer). It adds **zero new dependencies**:
@@ -75,6 +75,7 @@ src/
 ├── LlmRequest.php / LlmResponse.php / Usage.php
 ├── MockLlm.php                   # offline, scripted, deterministic
 ├── OpenRouterLlm.php             # live, openai-php/client against OpenRouter
+├── FallbackLlm.php               # key set but a call fails -> one stderr line, then the script
 ├── LlmFactory.php                # offline/live selection point
 ├── Agent.php / AskResult.php     # the one call+parse+retry-once primitive
 ├── Tickets.php / Ticket.php / TicketResolution.php / Resolution.php
@@ -94,6 +95,8 @@ tests/
 ├── MetricsTest.php
 ├── ArchetypesTest.php
 ├── CompareTest.php
+├── FallbackLlmTest.php            # a failed live call continues from the matching script entry
+├── E2E/CliTest.php                # bin/main.php keyless, and with a key whose calls fail
 └── E2E/SmokeTest.php              # #[Group('live')] — hierarchical over T1, live
 ```
 
@@ -122,11 +125,14 @@ php bin/main.php blackboard
 
 ### Run live
 
-Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` (repo root or this
-directory — either is picked up if `vlucas/phpdotenv` is installed and the
+Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` (in this
+directory; it is picked up if `vlucas/phpdotenv` is installed and the
 file is readable). Then run the same commands above; `bin/main.php` prints
 `LIVE (OpenRouter)` instead of `offline (MockLlm)` and every LLM call goes to
-`google/gemini-2.5-flash` (override via `OPENROUTER_MODEL*`).
+`google/gemini-2.5-flash` (override via `OPENROUTER_MODEL*`). If a live call
+fails (a bad key, no network), the run prints `live call failed (<exception
+class>); continuing offline` on stderr and finishes from its script, so it
+still exits 0.
 
 ## Tests
 
@@ -179,7 +185,7 @@ LLM-only task claiming.
   is the control flow wired around that primitive. See `src/Agent.php` +
   `src/Archetypes/*.php`.
 - **The LLM seam as an offline/live switch** — `LlmFactory` picks `MockLlm`
-  or `OpenRouterLlm` from one env var; every archetype's `run()` call shape
+  or `OpenRouterLlm` (behind `FallbackLlm`) from one env var; every archetype's `run()` call shape
   is identical either way. See `src/LlmFactory.php`.
 - **Coordination cost made measurable** — `MetricsCollector::record()` tags
   every call as coordination or resolution, so the trade-offs §10.1 names in

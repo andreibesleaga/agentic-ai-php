@@ -10,9 +10,10 @@ The kanban multi-agent ETL rebuilt on the mandated [NeuronAI](https://www.neuron
 
 ## Simplifications vs the TypeScript version
 
-- KaibanJS has no PHP equivalent — instead of the previously planned from-scratch mini framework, this replica showcases NeuronAI's Workflow/Node/Event orchestration and its built-in HITL interrupt/resume, which map 1:1 onto the chapter's kanban lesson. The ASCII board render is a thin presenter over `WorkflowState`.
+- KaibanJS has no PHP equivalent — this replica showcases NeuronAI's Workflow/Node/Event orchestration and its built-in HITL interrupt/resume, which map 1:1 onto the chapter's kanban lesson. The ASCII board render is a thin presenter over `WorkflowState`.
 - Package-name note: NeuronAI lives at `neuron-core/neuron-ai` on Packagist (the old `inspector-apm/neuron-ai` name is abandoned after an org rename). It hard-depends on `inspector-apm/inspector-php` (observability client) — inert without `INSPECTOR_INGESTION_KEY`.
 - No PdfSearch/Firecrawl tools — two NeuronAI `Tool`s read local fixtures (`samples/invoice.txt`, `samples/historical_pricing.csv`) instead.
+- `playground_code.js` (the listing that runs in the KaibanJS web Playground) is not ported — it is JavaScript for that browser sandbox; `src/` carries the same team as a CLI.
 - Offline mode uses NeuronAI's own `FakeAIProvider` test double (seeded with deterministic parses of the fixtures) so the reconciliation test always passes keyless; live mode swaps in the real OpenAI provider. This demonstrates board mechanics, not extraction quality — stated plainly, matching the book's own framing.
 
 ## Product design

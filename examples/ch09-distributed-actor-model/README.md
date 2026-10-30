@@ -16,7 +16,7 @@ for scaled deployment.
 
 ## Why it isn't ported here
 
-At **~299 files / ~28,800 LOC**, `kaiban-distributed` is an infrastructure-heavy
+At **297 files / ~28,800 TS/JS lines at `v1.0.0-print`**, `kaiban-distributed` is an infrastructure-heavy
 distributed platform (Redis, BullMQ, Kafka, socket.io, Express, OpenTelemetry,
 a React board UI, Docker Compose, Kubernetes manifests) — not a
 teaching-scale example. Porting it to PHP would mean re-implementing a

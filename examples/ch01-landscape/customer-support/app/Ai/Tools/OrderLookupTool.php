@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ai\Tools;
 
+use App\Application\Support\ToolCall;
 use App\Domain\Support\CustomerId;
 use App\Domain\Support\InvalidCustomerId;
 use App\Domain\Support\Order;
@@ -29,7 +30,7 @@ use Laravel\Ai\Tools\Request;
  */
 final readonly class OrderLookupTool implements Tool
 {
-    public const string NAME = 'order_lookup';
+    public const string NAME = ToolCall::LOOKUP_ORDER;
 
     public const string NO_ORDERS = 'This customer has no orders on file.';
 

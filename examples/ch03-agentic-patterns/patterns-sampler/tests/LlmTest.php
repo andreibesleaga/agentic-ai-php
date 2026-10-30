@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace AgenticAi\Tests\Ch03\PatternsSampler;
 
+use AgenticAi\Ch03\PatternsSampler\FallbackLlm;
 use AgenticAi\Ch03\PatternsSampler\Json;
 use AgenticAi\Ch03\PatternsSampler\LlmFactory;
 use AgenticAi\Ch03\PatternsSampler\LlmRequest;
 use AgenticAi\Ch03\PatternsSampler\MockLlm;
-use AgenticAi\Ch03\PatternsSampler\OpenRouterLlm;
 use AgenticAi\Ch03\PatternsSampler\Patterns\FiveStepLoop;
 use PHPUnit\Framework\TestCase;
 
@@ -66,14 +66,14 @@ final class LlmTest extends TestCase
         }
     }
 
-    public function testFactoryPicksOpenRouterWithApiKey(): void
+    public function testFactoryPicksTheLiveClientBehindTheFallbackWithApiKey(): void
     {
         $previous = getenv('OPENROUTER_API_KEY');
         putenv('OPENROUTER_API_KEY=test-key');
 
         try {
             $llm = LlmFactory::make(['unused']);
-            self::assertInstanceOf(OpenRouterLlm::class, $llm);
+            self::assertInstanceOf(FallbackLlm::class, $llm);
             self::assertTrue($llm->isLive());
         } finally {
             self::restoreOpenRouterApiKey($previous);

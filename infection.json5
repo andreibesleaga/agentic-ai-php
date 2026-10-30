@@ -7,9 +7,7 @@
 // actually check. The MSI (Mutation Score Indicator) is therefore a much harder
 // number to game than a coverage percentage.
 //
-// The bar: MSI >= 85% on the
-// pure Domain/Application code. Infrastructure adapters are excluded — mutating
-// a Guzzle wrapper mostly proves that the HTTP client was mocked.
+// The bar: MSI >= 85% and covered MSI >= 90% (minMsi and minCoveredMsi below).
 //
 // Run:  composer mutate   (vendor/bin/infection --threads=max; Infection is a
 // dev dependency in composer.json)
@@ -22,8 +20,8 @@
         "excludes": [
             // Entry points and wiring: no logic worth mutating.
             "*/bin",
-            // Vendored provider clients are thin HTTP shims over a third-party
-            // API; their behaviour is pinned by contract tests, not mutation.
+            // ch15's HTTP adapter layer (Slim app, JWT, proxy handler) is
+            // integration-tested, not mutated.
             "*/src/Infrastructure/Http",
             // The nested Laravel app runs its own suite via `artisan test`.
             "ch01-landscape/customer-support/app"
@@ -39,10 +37,12 @@
     "testFramework": "phpunit",
     // NOTE: no --testsuite filter here. There is no "unit" suite in phpunit.xml
     // (suites are ch01..ch17), and a full-repo mutation run re-executes the
-    // whole 1,732-test suite per mutant — hours of wall clock. The practical
+    // whole test suite per mutant — hours of wall clock. The practical
     // pattern is a per-example run scoping BOTH the source and the suite, e.g.:
     //   source.directories = [".../ch15-.../src/Domain", ".../src/Application"]
     //   testFrameworkOptions = "--testsuite=ch15"
+    // The ch15 scoping is committed as .infection-ch15.json5:
+    //   vendor/bin/infection --configuration=.infection-ch15.json5
     // First measured run: 2026-08-07, ch15 Domain+Application. A re-run on
     // 2026-10-29 killed 77 of 77 mutants.
     "logs": {
