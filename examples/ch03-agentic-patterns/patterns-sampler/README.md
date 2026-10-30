@@ -22,8 +22,8 @@ Eight patterns (§3.2–§3.4), each a plain PHP class over the same one-call
 `Llm` seam — no framework. The LLM seam (`src/Llm.php` + `LlmRequest`/`LlmResponse`,
 `OpenRouterLlm`, `MockLlm`, `LlmFactory`, plus `Clock`/`RealClock`/`FixedClock`/`Tracer`)
 is a self-contained, vendored copy — same shape and philosophy as the rest of this
-repo's cross-chapter vendoring convention (ch07's `buffer.php`). It adds
-**zero new dependencies**: `OpenRouterLlm` reuses the root `openai-php/client`
+repo's cross-chapter vendoring convention (ch07's copy of the ch06 experience
+buffer). It adds **zero new dependencies**: `OpenRouterLlm` reuses the root `openai-php/client`
 package pointed at OpenRouter's OpenAI-compatible API, exactly like ch14. See
 [`docs/runtime.png`](./docs/runtime.png) for a representative run (06 Evaluator-Optimizer)
 through this seam.
@@ -38,9 +38,12 @@ src/
 ├── OpenRouterLlm.php       # real calls via openai-php/client, pointed at OpenRouter
 ├── MockLlm.php             # deterministic ordered script queue
 ├── LlmFactory.php          # env-driven selection (OPENROUTER_API_KEY -> live, else mock)
+├── Models.php              # model tiers from OPENROUTER_MODEL* env, with OpenRouter defaults
+├── Json.php                # JSON-in-text decode; returns a typed error string, never throws
 ├── Clock.php / RealClock.php / FixedClock.php  # injectable clock (no wall-clock in logic or tests)
 ├── TraceLine.php / Tracer.php                  # numbered aligned trace printer
 └── Patterns/
+    ├── Pattern.php         # the shared contract bin/main.php runs each demo through
     ├── FiveStepLoop.php
     ├── Reflection.php
     ├── ToolUse.php

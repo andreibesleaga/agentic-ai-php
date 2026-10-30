@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, updates]
   pull_request:
-    branches: [main]
+    branches: [main, updates]
   # Weekly re-run on an unchanged tree: `composer audit` reads the advisory
   # database at run time, so a frozen lockfile can go red without a commit.
   schedule:
@@ -54,10 +54,10 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: curl, gd, pdo_sqlite, mbstring, sqlite3
-          # pcov, not xdebug: it is the fast coverage driver, and coverage here
-          # is a gate (100% on Domain/Application), not a nice-to-have. Without
-          # a driver installed, `--coverage-*` silently reports nothing, which
-          # would turn the coverage gate into decoration.
+          # pcov, not xdebug: it is the fast coverage driver. No step below
+          # measures coverage or enforces a threshold yet; the driver is here
+          # so that one can be added. Without a driver installed, `--coverage-*`
+          # silently reports nothing.
           coverage: pcov
           tools: composer:v2
 
@@ -115,7 +115,7 @@ jobs:
       - name: PHPMD (complexity limits)
         run: ./scripts/phpmd.sh
 
-      - name: php-cs-fixer (PSR-12 + PHP 8.3 migration)
+      - name: php-cs-fixer (PSR-12 + repo rules)
         run: vendor/bin/php-cs-fixer fix --dry-run --diff
         env:
           PHP_CS_FIXER_IGNORE_ENV: '1'
@@ -157,3 +157,7 @@ jobs:
           fi
           composer install --no-interaction --no-progress --prefer-dist
           php artisan test
+
+      - name: Composer audit (nested Laravel lock)
+        working-directory: examples/ch01-landscape/customer-support
+        run: composer audit --no-interaction

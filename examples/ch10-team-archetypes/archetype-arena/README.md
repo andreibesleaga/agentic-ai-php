@@ -62,10 +62,10 @@ termination stop) and how to extend the run into the full §10.5 protocol.
 The LLM seam (`src/Llm.php` + `LlmRequest`/`LlmResponse`/`Usage`,
 `OpenRouterLlm`, `MockLlm`, `LlmFactory`, `Trace`/`Clock`/`SystemClock`/
 `FixedClock`) is a self-contained, vendored copy — same shape and philosophy
-as the rest of this repo's cross-chapter vendoring convention (ch07's
-`buffer.php`). It adds **zero new dependencies**: `OpenRouterLlm` reuses the
-root `openai-php/client` package pointed at OpenRouter's OpenAI-compatible
-API, exactly like ch14.
+as the rest of this repo's cross-chapter vendoring convention (ch07's copy
+of the ch06 experience buffer). It adds **zero new dependencies**:
+`OpenRouterLlm` reuses the root `openai-php/client` package pointed at
+OpenRouter's OpenAI-compatible API, exactly like ch14.
 
 ## Module layout
 
@@ -154,10 +154,10 @@ to run, everything else is deterministic):
 ```
 | Archetype    | wall ms | LLM calls | coord calls | tokens | tickets resolved |
 | ------------ | ------- | --------- | ----------- | ------ | ---------------- |
-| hierarchical |       1 |        12 |           8 |    ~750 |               4 |
-| consensus    |       0 |        12 |           0 |    ~900 |               4 |
-| round-robin  |       0 |         4 |           0 |    ~300 |               4 |
-| blackboard   |       1 |        20 |          16 |    ~700 |               4 |
+| hierarchical |       2 |        12 |           8 |    956 |                4 |
+| consensus    |       0 |        12 |           0 |   1318 |                4 |
+| round-robin  |       0 |         4 |           0 |    370 |                4 |
+| blackboard   |       0 |        20 |          16 |   2275 |                4 |
 ```
 
 (Exact token counts depend on `MockLlm`'s `ceil(chars / 4)` estimate offline,
@@ -199,10 +199,11 @@ LLM-only task claiming.
 
 ## Simplifications vs TypeScript
 
-- **Sequential fan-out, not parallel.** The TS `consensus.ts` and
-  `round-robin.ts` use `Promise.all` to run their generalist agents
-  concurrently. PHP has no cheap in-process concurrency (no event loop by
-  default, and `curl_multi` is deliberately not introduced — it would add
+- **Sequential fan-out, not parallel.** The TS `round-robin.ts` uses
+  `Promise.all` to run its workers concurrently (`consensus.ts` already
+  awaits its proposers one by one). PHP has no cheap in-process
+  concurrency (no event loop by default, and `curl_multi` is deliberately
+  not introduced — it would add
   complexity the chapter isn't about), so this port runs the same fan-out
   **sequentially**. The vote-tally / rotation / bidding *logic* is
   byte-for-byte the same lesson as the TypeScript version; only wall-clock
@@ -213,8 +214,8 @@ LLM-only task claiming.
   per-archetype validators) instead of a schema library — the same "typed
   error fed back to the model on retry" behaviour (`Agent::ask()`), just
   without a validation dependency. This mirrors the rest of this repo's
-  documented zod → manual-validator substitution (§5 of the replication
-  plan).
+  documented zod → manual-validator substitution (see
+  [`KNOWN-DIFFERENCES.md`](../../../KNOWN-DIFFERENCES.md)).
 - **No framework.** Same as the TypeScript original: no LangGraph/Agents-SDK/
   NeuronAI equivalent — the chapter's whole point is that these four
   archetypes are plain control flow over one visible LLM call each; a
@@ -248,7 +249,7 @@ LLM-only task claiming.
 | ------- | ---------- |
 | Ch 3 §3.2.3 "digital common sense" | `Agent::ask()`'s typed-error-fed-back retry-once is this pattern applied to schema validation. |
 | Ch 4 Loop Pattern | Each archetype's per-ticket loop is a Plan-Act-Observe loop wired differently per topology. |
-| Ch 7 `buffer.php` | Same cross-chapter vendoring convention as this project's self-contained LLM seam. |
+| Ch 7 vendored buffer (`ch07-reasoning-decision-patterns/validation-reasoning-loop/src/`) | Same cross-chapter vendoring convention as this project's self-contained LLM seam. |
 | Ch 10 §10.2.1 Contractor Paradigm | Hierarchical's supervisor/specialist split is the Contractor Paradigm made runnable. |
 | Ch 11 / Ch 12 A2A / MCP | Out of scope here; these archetypes are the coordination patterns those protocols would carry between agents. |
 | Ch 14 (this repo) | Same `openai-php/client` → OpenRouter integration pattern as `OpenRouterLlm`. |

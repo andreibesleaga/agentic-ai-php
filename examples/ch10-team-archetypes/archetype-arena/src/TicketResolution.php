@@ -8,7 +8,7 @@ namespace AgenticAi\Ch10\ArchetypeArena;
  * The contract every archetype must produce for every ticket it resolves.
  * `{ticketId, category, priority, draftReply}`. Mirrors the TS zod schema
  * `TicketResolution` (tickets.ts); validated here by a hand-written function
- * instead of zod (§C.0/§C.4 — "manual validator" is the documented PHP
+ * instead of zod (a "manual validator" is this port's documented
  * simplification for the zod boundary).
  */
 final readonly class TicketResolution

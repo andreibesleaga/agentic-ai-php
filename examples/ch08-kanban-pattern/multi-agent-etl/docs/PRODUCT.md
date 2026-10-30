@@ -147,7 +147,7 @@ bin/main.php  (the edge: env, samples dir, stdout, wiring)
 | Tool integration | `Tools/ReadInvoiceTool.php`, `Tools/ReadPricingTool.php` |
 | Execution graph | `Workflow/EtlWorkflow.php`, `Workflow/Nodes/`, `Workflow/Events/` |
 | State bridge | `Workflow/BoardState.php` |
-| Offline-fallback invariant (§7.1) | `Llm/ProviderFactory.php` + `Llm/FixtureProvider.php` + `Llm/FallbackProvider.php` |
+| Offline-fallback invariant | `Llm/ProviderFactory.php` + `Llm/FixtureProvider.php` + `Llm/FallbackProvider.php` |
 | Fail-loud exit | `PipelineResult::exitCode()` |
 | Sample assets | `samples/invoice.txt`, `samples/historical_pricing.csv` |
 

@@ -1,4 +1,4 @@
-# concierge-vendor (PHP, Chapter 11 — The Agent-to-Agent Protocol) — Product Design
+# concierge-vendor (PHP, Chapter 11 — The Agent2Agent Protocol) — Product Design
 
 PHP replica of the TypeScript original. This document is the design record; the
 [README](../README.md) is the operating manual.

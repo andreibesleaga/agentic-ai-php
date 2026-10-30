@@ -36,7 +36,7 @@
          helpers, and each extraction adds a signature + docblock, pushing the
          class over a tight class cap. Method length is what a reader actually
          feels, so it wins; the class cap is loosened rather than fragmenting a
-         single-lesson file across several files, which Appendix E warns against. -->
+         single-lesson file across several files. -->
     <rule ref="rulesets/codesize.xml/ExcessiveClassLength">
         <properties>
             <property name="minimum" value="300"/>
@@ -73,7 +73,7 @@
          of what this repository is for.
          The behaviour the rule actually exists to catch is banned explicitly
          elsewhere and is reviewable by eye: no service locators, no framework
-         facades, no static MUTABLE state, no singletons. See Appendix E.2. -->
+         facades, no static MUTABLE state, no singletons. -->
 
     <!-- Design. -->
 

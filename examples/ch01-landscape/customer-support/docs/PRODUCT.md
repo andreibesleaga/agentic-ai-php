@@ -10,7 +10,7 @@ A customer-support triage system built as the **supervisor pattern**: one classi
 incoming message to one of three specialist workers, each worker answers from real order data, and
 anything that moves money halts and waits for a named human decision. It is a CLI-first Laravel 13
 application on the official `laravel/ai` SDK, and it is the one nested application in this
-repository — about 2,550 lines under `app/`, of which roughly 1,500 are code and the rest is the
+repository — about 2,600 lines under `app/`, of which roughly 1,500 are code and the rest is the
 commentary a book example owes its reader, spread across four layers plus migrations and a seeder.
 
 The chapter's point is topological, so the code is arranged to make the topology visible: the
@@ -102,9 +102,9 @@ Dependencies point inward. The domain declares four ports — `Router`, `Phraser
 file that reads configuration and decides which implementation is bound; `RuntimeMode` is the only
 object allowed to ask whether a key is set.
 
-**Why DDD here and nowhere else in the repository.** This is a genuine bounded context: `Ticket`,
-`CustomerId`, `Order`, `Approval` and `RoutingDecision` are the language a support organisation
-actually speaks, and `RefundPolicy` is a rule that outlives any of the code around it. Two of the
+**Why DDD here (as in ch15 and ch17) and not in the other examples.** This is a genuine bounded
+context: `Ticket`, `CustomerId`, `Order`, `Approval` and `RoutingDecision` are the language a
+support organisation actually speaks, and `RefundPolicy` is a rule that outlives any of the code around it. Two of the
 four ports are also real test seams. Chapter 6's ring buffer is an algorithm and gets no layers;
 this does. The layering is three directories, not six — `SqliteStore` sits in infrastructure rather
 than behind a `DatabaseProvisioner` interface, because there is exactly one implementation and no

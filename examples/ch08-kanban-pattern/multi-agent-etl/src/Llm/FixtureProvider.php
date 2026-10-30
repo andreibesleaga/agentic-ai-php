@@ -19,7 +19,7 @@ use NeuronAI\Testing\RequestRecord;
 use NeuronAI\Tools\ToolInterface;
 
 /**
- * The offline arm of the §7.1 provider seam: a deterministic model for one task.
+ * The offline arm of the offline-fallback provider seam: a deterministic model for one task.
  *
  * It extends NeuronAI's own {@see FakeAIProvider}, so the framework's test
  * doubles come along for free — every call is recorded and the suite can use

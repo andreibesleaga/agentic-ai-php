@@ -12,8 +12,9 @@ firewall and policy gates before a byte reaches the provider, and every decision
 hash-chained audit record. The provider key lives only here; agents authenticate with their own
 short-lived tokens.
 
-Roughly 1,300 lines of PHP across `Domain/` (pure rules and ports), `Application/` (the guard chain)
-and `Infrastructure/` (Slim, JWT, YAML, PSR-18, the audit file).
+About 3,800 lines of PHP (about 2,300 without comments and blank lines) across `Domain/` (pure
+rules and ports), `Application/` (the guard chain) and `Infrastructure/` (Slim, JWT, YAML, PSR-18,
+the audit file).
 
 ## 2. PRD — Product Requirements
 

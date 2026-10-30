@@ -2,7 +2,7 @@
 
 > The simplest complete hybrid agentic architecture: a cloud model plans, a typed MCP tool reads data over Streamable HTTP, and a sandbox runs whatever could not be typed — under a token budget and an iteration cap, with a reflection written to the §6.4 Experience Buffer when either runs out.
 
-Chapter 16 (§16.7) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official PHP MCP SDK `mcp/sdk` 0.7.0 (pinned) + PDO SQLite + `openai-php/client` pointed at OpenRouter. Run with `php examples/ch16-future-scalable-evolving/hybrid-agent/bin/main.php`.
+Chapter 16 (§16.7) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official PHP MCP SDK `mcp/sdk` 0.7.1 (pinned) + PDO SQLite + `openai-php/client` pointed at OpenRouter. Run with `php examples/ch16-future-scalable-evolving/hybrid-agent/bin/main.php`.
 
 ## Docs
 - [README.md](README.md): the two dispatch branches, the `mcp/sdk` API surface used, module layout, acceptance criteria (§16.7.1), simplifications vs the TypeScript version, production notes

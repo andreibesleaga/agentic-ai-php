@@ -54,7 +54,9 @@ fi
 fail=0
 for p in "${paths[@]}"; do
   [ -d "$p" ] || continue
-  out=$(HOME="$CACHE_HOME" "$PHP" vendor/bin/phpmd "$p" text phpmd.xml 2>&1)
+  # --exclude: the nested Laravel app has its own vendor/ tree (about 11,000
+  # files once installed), which PHPStan and php-cs-fixer skip too.
+  out=$(HOME="$CACHE_HOME" "$PHP" vendor/bin/phpmd "$p" text phpmd.xml --exclude '*/vendor/*' 2>&1)
   status=$?
   count=$(printf '%s\n' "$out" | grep -c 'examples/')
 

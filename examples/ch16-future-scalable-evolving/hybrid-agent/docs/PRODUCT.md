@@ -50,8 +50,8 @@ deterministically, with no key and no server.
 - `AgentSandbox::exec(string): SandboxExecResult` — a non-zero exit is a value, not an exception.
 - `McpToolCaller::callTool(name, args): array` — a transport failure is `{"error": …}`, not an
   exception, so an unreachable server is visible in the trace rather than fatal.
-- `OrdersCapabilities::queryOrders()` — the `#[McpTool]`; `customerId` must match the RFC 4122
-  pattern and `limit` must be 1…50, both enforced by the SDK before the body runs.
+- `OrdersCapabilities::queryOrders()` — the `#[McpTool]`; `customerId` must match the RFC 9562
+  UUID pattern and `limit` must be 1…50, both enforced by the SDK before the body runs.
 - `ReflectionWriter::write(goal, result): Reflection` — one append-only JSONL line, clock injected.
 
 **Non-functional.**
@@ -129,13 +129,13 @@ the chapter claims.
 | SQLite seed | `OrdersSeeder` — 50 rows, 3 customers, fixed 2026-01-01 base date |
 | Reflection on exhaustion (§16.4 / §6.4) | `Reflection` + `ReflectionWriter`, PSR-20 clock |
 | Caps (§16.7.1 c) | `RunLimits`, enforced at the top of each iteration |
-| Offline-fallback seam (§7.1) | `Planner` / `OfflinePlanner` / `OpenRouterPlanner` / `PlannerFactory` |
+| Offline-fallback seam | `Planner` / `OfflinePlanner` / `OpenRouterPlanner` / `PlannerFactory` |
 
 ## 7. Risks and decisions
 
 | Risk | Decision |
 | ---- | -------- |
-| `mcp/sdk` is pre-1.0 with breaking renames between releases | pinned to exactly `0.7.0` in the root `composer.json`; the API surface used here is exercised by a real subprocess test, not mocked |
+| `mcp/sdk` is pre-1.0 with breaking renames between releases | pinned to exactly `0.7.1` in the root `composer.json`; the API surface used here is exercised by a real subprocess test, not mocked |
 | A reader copies `LocalSandbox` into production | warned in the class docblock, the README, and this document; the unhardened behaviour is pinned by a test so nobody quietly "fixes" it either |
 | The front controller rebuilds the server per request | measured cost is one directory scan and one `COUNT(*)`; correctness — a stateless server — is worth more than the microseconds at this scale |
 | Session state must survive between requests | `FileSessionStore` in a temp directory; a PSR-16 store is a one-line change for multi-process deployments |

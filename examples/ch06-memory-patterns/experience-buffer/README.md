@@ -13,7 +13,7 @@ See [`docs/PRODUCT.md`](./docs/PRODUCT.md) for the unified PRD / SPEC / user sto
 
 ## What it demonstrates
 
-Four memory primitives in one small module:
+Five memory primitives in one small module:
 
 | Primitive | Where to find it |
 | --------- | ---------------- |
@@ -149,7 +149,7 @@ done
 - **`sample($count)` also guards `$count <= 0`.** TypeScript's `total / 0` is `Infinity` and
   harmlessly skips the loop; PHP raises `DivisionByZeroError`. One extra condition, no behaviour
   change for `$count >= 1`.
-- **Eleven small files where TypeScript has one.** PSR-4 is one class per file, and the enum,
+- **Ten small files where TypeScript has one.** PSR-4 is one class per file, and the enum,
   validator, randomiser seam and three exception types each earn their own. The
   `Experience`/`SumTree`/`ExperienceBuffer` trio a reader is following from the book is unchanged.
 - **Typed exceptions instead of whatever `JSON.parse` throws.** `InvalidExperienceException` and

@@ -99,7 +99,7 @@ whole thing runs with zero network calls.
   clock; the wall-clock guardrail test drives a `FixedClock` that jumps. The
   same injected clock stamps the OpenTelemetry spans — passed explicitly to
   `setStartTimestamp()` / `addEvent()` / `end()`, never through the SDK's global
-  `Clock::setDefault()`, which is the static mutable state Appendix E.2 forbids.
+  `Clock::setDefault()`, which is the static mutable state this repo's rules forbid.
 - **No new dependency.** `openai-php/client`, `anthropic-ai/sdk`,
   `guzzlehttp/guzzle` and `open-telemetry/sdk` are all already root
   dependencies, and none of this needs a PECL extension. OTLP export would need
@@ -144,7 +144,7 @@ whole thing runs with zero network calls.
 5. *As a test author, I want the whole thing exercisable with no key so that CI
    never depends on a live model.*
    - Given the narrow client interfaces and `tests/Support/`, when
-     `php vendor/bin/phpunit --testsuite ch14` runs, 86 tests covering every
+     `php vendor/bin/phpunit --testsuite ch14` runs, 89 tests covering every
      guard boundary, the breaker, all four verdict shapes, the span tree and
      all three arms of the offline-fallback invariant pass with zero network
      calls in under a second.

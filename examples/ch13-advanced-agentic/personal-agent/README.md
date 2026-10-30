@@ -4,7 +4,7 @@ Chapter 13 — OS-Level Personal Agents. PHP replica of
 [`ch13-advanced-agentic/personal-agent`](https://github.com/andreibesleaga/agentic-ai-architectures/tree/main/examples/ch13-advanced-agentic/personal-agent)
 in the [TypeScript original](https://github.com/andreibesleaga/agentic-ai-architectures).
 
-Stack: the official **[`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk)** 0.7.0 (server + client)
+Stack: the official **[`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk)** 0.7.1 (server + client)
 and the official **[`anthropic-ai/sdk`](https://github.com/anthropics/anthropic-sdk-php)** 0.40 — both already
 in the repo-root `composer.json`. No new dependency.
 
@@ -204,7 +204,7 @@ Every arrow is one `Telemetry::span(name, attrs, fn)` call in `src/Orchestrator.
   `fs-mcp.ts` is only a *client*: it spawns `@modelcontextprotocol/server-filesystem` with `bunx`,
   so the sandbox rule the chapter teaches lives in someone else's package. This port ships the
   server (`src/FsCapabilities.php` + `src/Sandbox.php`), which is what makes the containment rule
-  directly unit-testable. Per the port plan it publishes **three** tools — `read_text_file`,
+  directly unit-testable. By design it publishes **three** tools — `read_text_file`,
   `list_directory`, `write_text_file` — where the Python port publishes two. The orchestrator still
   offers the model exactly one of them, `read_text_file`, matching the original's read-only system
   prompt: the server is a capability with a boundary, `RunConfig` is the policy about how much of

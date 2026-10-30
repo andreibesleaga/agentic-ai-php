@@ -17,11 +17,13 @@ to be worth knowing before you compare a PHP file to its TypeScript sibling.
   present, and to the *same* output when a key is present but the call fails. Several TypeScript
   examples simply exit with an error when a key is missing. Where that changed an exit code it is
   noted in the example's README.
-- **Dependencies are lower bounds, not exact pins** — except pre-1.0 packages, which are pinned
-  exactly because they rename things between patch releases (`mcp/sdk` at `0.7.0`,
-  `anthropic-ai/sdk` at `^0.40.0`). The TypeScript repo pins everything exactly so the printed
-  listings stay reproducible; this replica is not print-referenced, so `composer.json` declares
-  floors and `composer.lock` pins the verified resolution.
+- **Dependencies are lower bounds, not exact pins** — except `mcp/sdk`, which is pre-1.0 and held
+  to one release line because it renames things between patch releases (exactly `0.7.1`), and
+  `anthropic-ai/sdk`, held at `^0.40.0` (Composer reads that as 0.40.x only) because its 1.0.0
+  release of 2026-10-21 is a major version not adopted yet. The TypeScript
+  repo pins everything exactly so the printed listings stay reproducible; this replica is not
+  print-referenced, so `composer.json` declares floors and `composer.lock` pins the verified
+  resolution.
 - **Frontends are not ported.** No Next.js, React or CopilotKit anywhere. Chapter 1's
   `customer-support` becomes a CLI-first Laravel app and `enterprise-risk-auditor` a sequential CLI
   pipeline; both keep the agent logic and drop the delivery stack.
@@ -29,8 +31,10 @@ to be worth knowing before you compare a PHP file to its TypeScript sibling.
   be narrowed before it reaches domain logic. That is a teaching point in this repo, not merely a
   lint setting — it is why several ports have an explicit boundary-validation class the TypeScript
   original does not need.
-- **Test counts are higher than the TypeScript originals.** Every TypeScript case is ported; the
-  surplus covers the offline-fallback machinery and the injected seams that make it testable.
+- **Most examples have more tests than the TypeScript originals.** The surplus covers the
+  offline-fallback machinery and the injected seams that make it testable. The exception is
+  `customer-support`: 61 tests here against 69 unit tests plus Docker end-to-end tests in the
+  TypeScript version.
 - **One nested application.** `ch01-landscape/customer-support` is the only example with its own
   `composer.json`, `vendor/` and `artisan`; it is excluded from the root PSR-4 map, `phpunit.xml`,
   `phpstan.neon` and `rector.php`, and is tested with `php artisan test` in its own directory. CI has
@@ -107,26 +111,20 @@ wraps the call would let these escape.
   it is a teaching example of what *not* to ship. Do not copy it into anything real.
 - **Chapter 15 hand-rolls its circuit breaker, PII detector and semantic firewall.** Those primitives
   *are* the chapter's lesson. (`symfony/rate-limiter` was also ruled out on the PHP 8.4.1 floor.)
-- **Chapter 1's HTML→Markdown converter is hand-written.** `league/html-to-markdown` is three years
-  stale and needs `ext-dom` + `ext-xml`, which are absent here and in CI — and **Python hand-rolls it
-  too**, so adopting it would *create* a three-way asymmetry rather than remove one.
+- **Chapter 1's HTML→Markdown converter is hand-written.** **Python hand-rolls it too**, so adopting
+  `league/html-to-markdown` would *create* a three-way asymmetry rather than remove one.
 - **Chapter 9 is excluded** from both ports: a 28.8k-LOC infrastructure-heavy distributed-actor
   platform. `examples/ch09-distributed-actor-model/README.md` explains what it demonstrates and links
   to the TypeScript repo.
 
-## Two notes that read as drift unless stated
+## A note that reads as drift unless stated
 
-- **ch02's example has no upstream original.** In the TypeScript repo, `ch02-environment` is a
-  monorepo / devcontainer setup rather than a runnable example. Both replicas invented a runnable
-  `agent-console` CLI for it, because a chapter about your environment is better taught by a probe
-  you can run than by a directory layout you read. It is a port with no original, not a port that
-  drifted.
-
-- **Most examples define their own `Clock` interface rather than using PSR-20.** Appendix E.4 of the
-  plan states PSR-20 flatly, and ch04 does use it. The others (ch03, ch05, ch07, ch10, ch14) do not,
-  for a concrete reason: PSR-20's `now()` returns a `DateTimeImmutable`, which cannot express the
-  **monotonic millisecond durations** those examples measure. Using a wall-clock type to time a
-  latency would be wrong even though it would satisfy the standard. Where PSR-20 fits, it is used.
+- **ch02's example goes beyond its upstream original.** In the TypeScript repo,
+  `ch02-environment` is a monorepo / devcontainer setup whose only runnable part is a small
+  `apps/agent-console` that renders already-resolved settings and checks nothing. Both replicas
+  turned it into an `agent-console` CLI that actually checks the machine, because a chapter about
+  your environment is better taught by a probe you can run than by a directory layout you read. It
+  is a port that grew on purpose, not a port that drifted.
 
 ## Verified equivalences
 
@@ -152,10 +150,5 @@ bugs in the past and are re-run rather than assumed:
 composer test        # full offline suite, keyless
 composer smoke       # every CLI entry point exits 0 with all keys unset
 composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
-./scripts/live.sh    # the `live` group against real providers (keys required)
+./scripts/live.sh    # the `live` group; reads keys from the .env files of a TypeScript-repo checkout (TS_REPO=<path>), exits 2 without it
 ```
-
----
-
-A full three-way comparison of all 18 examples across TypeScript, Python and PHP — with every
-difference classified as intentional-and-documented or not — lives in `BOOK/PARITY-MATRIX.md`.

@@ -23,7 +23,7 @@ use Throwable;
  * decision — no free-text parsing, no zod-style enum validation, nothing to
  * drift.
  *
- * All three arms of the §7.1 invariant meet in `route()`:
+ * All three arms of the offline-fallback invariant meet in `route()`:
  *   1. no key     — this class is never bound; {@see KeywordRouter} is.
  *   2. call ok    — the delegated domain, at {@see RoutingDecision::LLM_CONFIDENCE}.
  *   3. call fails, or the model delegated to nothing we recognise — the SAME

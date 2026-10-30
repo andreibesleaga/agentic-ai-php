@@ -1,7 +1,7 @@
 # Agentic AI PHP
 
 > **This repository is the experimental PHP translation of the companion code for the
-> Wiley book [_Agentic AI Architectures: Multi-Agent System Patterns with TypeScript_](https://agenticaiarchitectures.com)
+> Wiley book [_Agentic AI Architectures: Multi-Agent System Patterns with TypeScript_](https://agenticsystempatterns.com)
 > (Andrei Besleaga, 2026).**
 >
 > The canonical, print-locked source is
@@ -18,7 +18,7 @@
 
 Every example sits in its own folder under [`examples/`](./examples/), keyed to
 the chapter it accompanies, using **exactly** the same directory names as the
-TypeScript original. Each chapter has a README that explains what the example
+TypeScript original. Each example has a README that explains what it
 teaches and how to run it. Chapters 3 and 10 began as pattern dictionaries and
 now also ship runnable samplers, deliberately framework-free so the
 coordination logic stays visible. Chapter 9 (`kaiban-distributed`, a 28.8k-LOC distributed actor
@@ -28,7 +28,7 @@ platform) is excluded — see its README for why.
 
 | Ch | Folder | Runnable | Stack / runtime |
 | -- | ------ | -------- | --------------- |
-| 1 | [`ch01-landscape`](examples/ch01-landscape/) | 3 sub-projects: `eco-pharma-redesigner`, `enterprise-risk-auditor`, `customer-support` | PHP 8.3 CLI + `google-gemini-php/client` · Guzzle · **Laravel + official `laravel/ai`** (customer-support, nested app) |
+| 1 | [`ch01-landscape`](examples/ch01-landscape/) | 3 sub-projects: `eco-pharma-redesigner`, `enterprise-risk-auditor`, `customer-support` | PHP 8.3 CLI + `google-gemini-php/client` · `openai-php/client` · Guzzle · **Laravel + official `laravel/ai`** (customer-support, nested app) |
 | 2 | [`ch02-environment`](examples/ch02-environment/) | `agent-console` | PHP 8.3 CLI, stdlib only |
 | 3 | [`ch03-agentic-patterns`](examples/ch03-agentic-patterns/) | `patterns-sampler` — 8 minimal pattern demos | PHP 8.3 + openai-php/client via OpenRouter (zero framework, offline-deterministic mock) |
 | 4 | [`ch04-agentic-shift`](examples/ch04-agentic-shift/) | `research-loop` | PHP 8.3 + **official `anthropic-ai/sdk`** (ReAct loop driven by hand, not by the SDK's tool runner) |
@@ -41,7 +41,7 @@ platform) is excluded — see its README for why.
 | 11 | [`ch11-a2a-protocol`](examples/ch11-a2a-protocol/) | `concierge-vendor` | PHP built-in server (`php -S`) + **`andreibesleaga/a2a-php`** SDK (A2A v0.3.0) |
 | 12 | [`ch12-mcp-protocol`](examples/ch12-mcp-protocol/) | `enterprise-telemetry` | PHP 8.3 + **official `mcp/sdk`** (stdio server + client) |
 | 13 | [`ch13-advanced-agentic`](examples/ch13-advanced-agentic/) | `personal-agent` | PHP 8.3 + **official `anthropic-ai/sdk`** + MCP filesystem via `mcp/sdk` (CLI-only) |
-| 14 | [`ch14-observability-testing-economics`](examples/ch14-observability-testing-economics/) | `observable-agent` | PHP 8.3 + openai-php/client via OpenRouter + **`open-telemetry/sdk`** |
+| 14 | [`ch14-observability-testing-economics`](examples/ch14-observability-testing-economics/) | `observable-agent` | PHP 8.3 + openai-php/client via OpenRouter + **official `anthropic-ai/sdk`** (verifier) + **`open-telemetry/sdk`** |
 | 15 | [`ch15-governance`](examples/ch15-governance/) | `compliance-proxy` | PHP 8.3 + Slim 4 + firebase/php-jwt + symfony/yaml |
 | 16 | [`ch16-future-scalable-evolving`](examples/ch16-future-scalable-evolving/) | `hybrid-agent` | PHP 8.3 + PDO SQLite + **official `mcp/sdk`** (Streamable-HTTP) |
 | 17 | [`ch17-ethics-alignment-sustainability`](examples/ch17-ethics-alignment-sustainability/) | `AgenticMedicalImagingHelper` | PHP 8.3 + `google-gemini-php/client` + GD, **NeuronAI `Workflow`** fan-out/fan-in |
@@ -70,7 +70,7 @@ complexity limits, Rector drift detection, tests).
 - **`live` group excluded by default.** PHPUnit tests that hit a real network
   endpoint are tagged `@group live` and excluded by `phpunit.xml`'s
   `<exclude>` — run them explicitly with `--group live` once real keys are in
-  place.
+  place (most suites also need `RUN_LIVE_TESTS=1`; each example's README says which).
 - **`declare(strict_types=1);` everywhere.** Every PHP file in every example
   opens with it.
 - **Official provider SDKs, behind a seam.** Anthropic publishes an official
@@ -101,13 +101,14 @@ complexity limits, Rector drift detection, tests).
 
 | Tool | Version | Notes |
 | ---- | ------- | ----- |
-| PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI |
+| PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI (8.5 advisory); tested on 8.3.29; 8.3.6 crashes in one ch13 test |
 | Composer | latest 2.x | one root `composer.json`; the sole exception is Ch 1 `customer-support`, a nested Laravel app with its own manifest |
 | PHPUnit | ^11 | one `<testsuite>` per chapter; `live` group excluded by default |
 | PHPStan | **level 9** | run over `examples/`; forces every `mixed` from a wire or file to be narrowed before use |
-| PHPMD | complexity ruleset | cyclomatic ≤ 8, methods ≤ 30 lines, via `./scripts/phpmd.sh` |
-| php-cs-fixer | PSR-12 + `@PHP83Migration` | run over `examples/` |
+| PHPMD | complexity ruleset | cyclomatic < 8, methods < 30 lines, via `./scripts/phpmd.sh` |
+| php-cs-fixer | PSR-12 + five rules | strict types, short arrays, ordered and no unused imports, trailing commas; run over `examples/` except the nested Laravel app |
 | Rector | drift detector | `--dry-run` only; a suggested rewrite means the code has drifted from the idioms this repo teaches |
+| Infection | ^0.35 | mutation testing via `composer mutate`; `infection.json5` sets MSI >= 85 % and covered MSI >= 90 %; not part of `composer check` or CI |
 
 The two lockfiles — the root `composer.lock` and the nested
 `examples/ch01-landscape/customer-support/composer.lock` — are the reproducible
@@ -122,7 +123,8 @@ the `updates` branch.
 See **[KNOWN-DIFFERENCES.md](./KNOWN-DIFFERENCES.md)** for the repo-wide divergences, the
 provider-SDK situation, the libraries with no PHP equivalent, and the cross-language equivalences
 that were verified rather than assumed. Each example additionally carries its own
-*Simplifications vs the TypeScript version* section, and each chapter a short `THEORY.md`.
+*Simplifications vs the TypeScript version* section, and each chapter folder except
+`ch11-a2a-protocol` and `ch14-observability-testing-economics` a short `THEORY.md`.
 
 ## Verifying this repo
 
@@ -130,11 +132,20 @@ that were verified rather than assumed. Each example additionally carries its ow
 composer test        # full offline suite — keyless, no network
 composer smoke       # every CLI entry point exits 0 with all API keys unset
 composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
-./scripts/live.sh    # the `live` group against real providers (keys required)
+./scripts/live.sh    # the `live` group; reads keys from the .env files of a TypeScript-repo checkout (TS_REPO=<path>), exits 2 without it
+(cd examples/ch01-landscape/customer-support && composer install && php artisan test)   # the nested Laravel app
 ```
+
+CI (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main` and `updates`, weekly
+(Mondays 06:30 UTC) and on manual dispatch, with every provider key set to empty:
+PHPUnit and the smoke run on PHP 8.3 and 8.4 (8.5 advisory, allowed to fail);
+PHPStan, PHPMD, php-cs-fixer, Rector and `composer audit` on 8.3; and
+`php artisan test` for the nested Laravel app. The test job also runs `composer validate --strict`
+and a syntax check of every example file; the nested app's lockfile gets its own `composer audit`.
 
 ## License
 
 MIT — see [LICENSE](./LICENSE). Same copyright holder as the TypeScript
-original; some sub-projects may carry their own LICENSE that overrides this
-one for the code in that folder.
+original. Unlike the TypeScript repository, no folder here carries its own
+LICENSE: the MIT licence covers everything, including the
+`AgenticMedicalImagingHelper` port.

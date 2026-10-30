@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The three arms of the offline-fallback invariant (§7.1), all keyless.
+ * The three arms of the offline-fallback invariant, all keyless.
  *
  * `src/test.ts` only checks the offline arm indirectly, from the artifact text;
  * the failure arm has no TypeScript counterpart because `llm.ts` has no seam to

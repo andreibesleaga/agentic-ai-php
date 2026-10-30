@@ -24,7 +24,7 @@ use NeuronAI\Workflow\NodeInterface;
  *   results are collected onto the event itself, then routed to a join node.
  *
  * NeuronAI's default executor runs those branches **sequentially**, which is
- * exactly what the plan specifies for this port: PHP has no `await`, and a
+ * exactly what this port needs: PHP has no `await`, and a
  * medical pipeline that quietly ran N vision calls at once would be a cost and
  * rate-limit surprise, not a feature. The ordering guarantee that buys — branch
  * results in scan order — is what makes the reports reproducible.

@@ -7,13 +7,12 @@
 // actually check. The MSI (Mutation Score Indicator) is therefore a much harder
 // number to game than a coverage percentage.
 //
-// The bar (see PYTHON-PHP-REPLICATION-PLAN.md Appendix E.4): MSI >= 85% on the
+// The bar: MSI >= 85% on the
 // pure Domain/Application code. Infrastructure adapters are excluded — mutating
 // a Guzzle wrapper mostly proves that the HTTP client was mocked.
 //
-// Run:  php ~/.local/bin/infection.phar --threads=max
-// (installed as a PHAR on purpose: Infection's own dependencies conflict with
-// this project's, which is exactly the case the PHAR distribution exists for.)
+// Run:  composer mutate   (vendor/bin/infection --threads=max; Infection is a
+// dev dependency in composer.json)
 {
     "$schema": "vendor/infection/infection/resources/schema.json",
     "source": {
@@ -44,8 +43,8 @@
     // pattern is a per-example run scoping BOTH the source and the suite, e.g.:
     //   source.directories = [".../ch15-.../src/Domain", ".../src/Application"]
     //   testFrameworkOptions = "--testsuite=ch15"
-    // First measured run (2026-08-07, ch15 Domain+Application): see
-    // BOOK/LAUNCH-LOCK-PLAN.md for the recorded MSI.
+    // First measured run: 2026-08-07, ch15 Domain+Application. A re-run on
+    // 2026-10-29 killed 77 of 77 mutants.
     "logs": {
         "text": "build/infection/infection.log",
         "summary": "build/infection/summary.log"

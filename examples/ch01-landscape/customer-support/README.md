@@ -73,7 +73,7 @@ app/
 
 ## Sub-agents as tools — why this chapter got Laravel
 
-The reason the porting plan put Laravel on Chapter 1 rather than on a protocol chapter is eight
+The reason this port puts Laravel on Chapter 1 rather than on a protocol chapter is eight
 lines long:
 
 ```php
@@ -124,7 +124,7 @@ The default — no key, no `.env`, no network, no cost. The first run creates an
 `database/database.sqlite` itself:
 
 ```bash
-php ~/.local/bin/composer install
+composer install
 php artisan support:handle "my invoice is wrong"
 php artisan support:handle --client-id=CLT-003 "my airbook laptop screen is cracked"
 echo "what does my warranty cover?" | php artisan support:handle
@@ -189,7 +189,7 @@ Time is injected everywhere (`Psr\Clock\ClockInterface`, `Tests\Support\FixedClo
 ## Why a nested app
 
 Laravel is not a library you can drop into a flat `src/` directory — it wants `artisan`, `bootstrap/`,
-`config/`, `database/migrations/` and a service container. Making the other twenty-odd examples in
+`config/`, `database/migrations/` and a service container. Making the other seventeen examples in
 this repository share that would impose a framework on examples that teach the opposite lesson. So
 this one example is a real Laravel application in its own right, and pays for itself here because
 Chapter 1's topology is exactly what `laravel/ai`'s sub-agents-as-tools feature was built for.

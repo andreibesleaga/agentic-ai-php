@@ -29,10 +29,10 @@ The chapter's ideas — fan-out across competing worker actors, fan-in through
 aggregator nodes, governance review, then a HITL gate — are still visible in
 this PHP repo's smaller, single-process examples:
 
-- Chapter 17's `AgenticMedicalImagingHelper` (once implemented) will use a
-  manual `GraphOrchestrator` for a single-process fan-out/fan-in over a
-  series of images — a small-scale stepping stone toward the actor-mesh
-  topology this chapter describes.
+- `ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper` uses
+  NeuronAI's `Workflow` with a `ParallelEvent` for a single-process
+  fan-out/fan-in over a series of images — a small-scale stepping stone
+  toward the actor-mesh topology this chapter describes.
 - Chapter 8's `multi-agent-etl` shows task-level state-machine handoff
   (`BLOCKED` → HITL validation → resume) without a distributed broker.
 

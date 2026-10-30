@@ -31,11 +31,11 @@ Around those two branches:
 | Reflection on exhaustion (§16.7.1 d) | [`src/ReflectionWriter.php`](./src/ReflectionWriter.php) — one JSONL line, append-only |
 | Localized data (§16.7.7) | [`src/OrdersCapabilities.php`](./src/OrdersCapabilities.php) — `query_orders` over PDO SQLite |
 | Sandbox (§16.7) | [`src/LocalSandbox.php`](./src/LocalSandbox.php) — **deliberately unsafe; read the warning below** |
-| Offline-fallback seam (§7.1) | [`src/OfflinePlanner.php`](./src/OfflinePlanner.php) / [`src/OpenRouterPlanner.php`](./src/OpenRouterPlanner.php) |
+| Offline-fallback seam | [`src/OfflinePlanner.php`](./src/OfflinePlanner.php) / [`src/OpenRouterPlanner.php`](./src/OpenRouterPlanner.php) |
 
 The MCP half is built on the **official PHP MCP SDK**
 ([`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk) — a Symfony / PHP Foundation / MCP
-maintainer collaboration), pinned to **0.7.0**:
+maintainer collaboration), pinned to **0.7.1**:
 
 | Concern | `mcp/sdk` API used here |
 | ------- | ----------------------- |
@@ -209,7 +209,7 @@ OPENROUTER_API_KEY=sk-or-… php vendor/bin/phpunit --group live --testsuite ch1
   of view. ch12's README argues the case at length; nothing here changes it.
 - **`z.string().uuid()` becomes `#[Schema(pattern: …)]`.** A regex rather than a format keyword,
   because format assertion is optional in JSON Schema and a pattern is enforced everywhere. Same
-  rejections, same canonical RFC 4122 shape.
+  rejections, same canonical RFC 9562 shape (RFC 9562 obsoletes RFC 4122).
 - **A missing key is not an error.** The TypeScript `getApiKey()` throws when `OPENROUTER_API_KEY` is
   unset, so the demo cannot start without one. The house rule here (and in the Python port) is that
   the keyless path is a first-class mode: no key selects `OfflinePlanner`, which returns a fixed
@@ -227,7 +227,7 @@ OPENROUTER_API_KEY=sk-or-… php vendor/bin/phpunit --group live --testsuite ch1
 - **The seeder runs on every request, not once at process start.** It is a single `COUNT(*)` once the
   table has rows, and it removes the "did you remember to run the seeder" step that the TypeScript
   needs a separate script for.
-- **Twenty-odd small files in `src/` where TypeScript has eight.** PSR-4 is one class per file, so
+- **Thirty small files in `src/` where TypeScript has eight.** PSR-4 is one class per file, so
   every value object, enum and seam gets its own. The files a reader follows from the book — the
   loop, the schema, the sandbox, the tool — are still four files.
 - **`docs/` images are not carried over.** All three name TypeScript identifiers or draw the

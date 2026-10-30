@@ -32,7 +32,7 @@ final class TracerTest extends TestCase
     {
         // The whole determinism argument in one assertion: OTel would stamp this
         // span from its global clock, and `Clock::setDefault()` — the SDK's way
-        // to redirect that — is static mutable state Appendix E.2 forbids.
+        // to redirect that — is static mutable state this repository forbids.
         // Passing the timestamps explicitly is the supported alternative.
         $tracer = new Tracer(new FixedClock(stepMs: 5.0), new ConsoleSpanExporter(silent: true));
 

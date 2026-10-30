@@ -2,7 +2,7 @@
 
 > A minimal Model Context Protocol server exposing one tool, `fetch_customer_telemetry`, plus the client that spawns it over stdio. The tool's PHP method signature generates its JSON Schema, its publication in `tools/list` and the validation of every incoming call.
 
-Chapter 12 (§12.9) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official PHP MCP SDK `mcp/sdk` 0.7.0 (pinned; a Symfony / PHP Foundation / MCP-maintainer collaboration), plus `openai-php/client` for the optional live summary. Run with `php examples/ch12-mcp-protocol/enterprise-telemetry/bin/main.php`.
+Chapter 12 (§12.9) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official PHP MCP SDK `mcp/sdk` 0.7.1 (pinned; a Symfony / PHP Foundation / MCP-maintainer collaboration), plus `openai-php/client` for the optional live summary. Run with `php examples/ch12-mcp-protocol/enterprise-telemetry/bin/main.php`.
 
 ## Docs
 - [README.md](README.md): the tool contract, the `mcp/sdk` API surface used, module layout, acceptance criteria (Table 12-4), simplifications vs the TypeScript version, production notes
