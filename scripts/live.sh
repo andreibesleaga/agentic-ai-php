@@ -3,7 +3,7 @@
 # Run the `live` test group against REAL provider APIs.
 #
 # The default suite is keyless and offline by design; this script is the other
-# half of the project's dual bar (plan §0.5): every example must ALSO work
+# half of the project's dual bar (offline and live): every example must ALSO work
 # end-to-end against the real thing.
 #
 # Keys are not stored in this repo. They live in the TypeScript companion repo's
@@ -29,9 +29,9 @@ if [ -z "$PHP" ]; then
   else echo "live: no PHP binary found (set PHP_BIN)." >&2; exit 2; fi
 fi
 
-TS_REPO="${TS_REPO:-$HOME/work/BOOK/agentic-ai-architectures}"
-if [ ! -d "$TS_REPO/examples" ]; then
-  echo "live: TypeScript repo not found at $TS_REPO (set TS_REPO)." >&2; exit 2
+TS_REPO="${TS_REPO:-}"
+if [ -z "$TS_REPO" ] || [ ! -d "$TS_REPO/examples" ]; then
+  echo "live: TypeScript repo not found at ${TS_REPO:-<unset>} (set TS_REPO)." >&2; exit 2
 fi
 
 # suite | the TypeScript example whose .env carries the right credentials

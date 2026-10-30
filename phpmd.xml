@@ -66,7 +66,7 @@
          Measured on this codebase it fires 105 times, essentially all of them on
          named constructors and pure static factories - `Resolution::fromArray()`,
          `Agent::make()`, `Trace::step()`, `Json::decode()`. Those are good OOP
-         design and are explicitly encouraged by the porting brief; a rule that
+         design and are explicitly encouraged by the project style; a rule that
          fires a hundred times on correct code teaches nothing and trains people
          to ignore the report. Satisfying it would mean injecting collaborators
          for stateless value objects - more ceremony, less clarity, the opposite

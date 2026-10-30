@@ -90,10 +90,12 @@ never into the repo tree.
 cp examples/ch15-governance/compliance-proxy/.env.example examples/ch15-governance/compliance-proxy/.env
 $EDITOR examples/ch15-governance/compliance-proxy/.env    # set UPSTREAM_API_KEY and JWT_SECRET
 php examples/ch15-governance/compliance-proxy/bin/main.php --serve   # prints the listener command
-php -S 0.0.0.0:8080 -t examples/ch15-governance/compliance-proxy/public \
+php -S 127.0.0.1:8080 -t examples/ch15-governance/compliance-proxy/public \
     examples/ch15-governance/compliance-proxy/public/index.php
 php examples/ch15-governance/compliance-proxy/scripts/generate-token.php
 ```
+
+`scripts/generate-token.php` signs with a built-in development secret unless `JWT_SECRET` is set, so set it to the same value the proxy uses.
 
 Then point any OpenAI-compatible client at `http://localhost:8080/v1` with the minted token as its
 API key. The agent never sees the provider key — that is half the reason to run a proxy at all:

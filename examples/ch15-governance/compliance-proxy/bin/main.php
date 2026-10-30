@@ -86,7 +86,7 @@ $stack = ProxyBuilder::build($config, $policy, new Client(['timeout' => 30]));
 
 if ($serve) {
     echo "\nStart the listener with PHP's built-in server:\n";
-    echo "  php -S 0.0.0.0:{$config->runtime->port} -t examples/ch15-governance/compliance-proxy/public"
+    echo "  php -S 127.0.0.1:{$config->runtime->port} -t examples/ch15-governance/compliance-proxy/public"
         . " examples/ch15-governance/compliance-proxy/public/index.php\n";
     echo "Mint an agent token with scripts/generate-token.php.\n";
     exit(0);
