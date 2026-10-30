@@ -8,20 +8,20 @@
     "packages": [
         {
             "name": "andreibesleaga/a2a-php",
-            "version": "v0.9.5-beta",
+            "version": "v0.9.6-beta",
             "source": {
                 "type": "git",
                 "url": "https://github.com/andreibesleaga/a2a-php.git",
-                "reference": "3d1e13196abbd9b340e06eb3e1ab13d7d8e50ae4"
+                "reference": "20bdbaf4faf0db6becd201e2a1dbc01ccf644594"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/andreibesleaga/a2a-php/zipball/3d1e13196abbd9b340e06eb3e1ab13d7d8e50ae4",
-                "reference": "3d1e13196abbd9b340e06eb3e1ab13d7d8e50ae4",
+                "url": "https://api.github.com/repos/andreibesleaga/a2a-php/zipball/20bdbaf4faf0db6becd201e2a1dbc01ccf644594",
+                "reference": "20bdbaf4faf0db6becd201e2a1dbc01ccf644594",
                 "shasum": ""
             },
             "require": {
-                "guzzlehttp/guzzle": "^7.0",
+                "guzzlehttp/guzzle": "^7.0 || ^8.0",
                 "illuminate/cache": "^12.20",
                 "illuminate/container": "^12.20",
                 "illuminate/filesystem": "^12.20",
@@ -67,7 +67,7 @@
                 "issues": "https://github.com/andreibesleaga/a2a-php/issues",
                 "source": "https://github.com/andreibesleaga/a2a-php"
             },
-            "time": "2026-06-10T11:37:12+00:00"
+            "time": "2026-09-10T17:05:30+00:00"
         },
         {
             "name": "anthropic-ai/sdk",
