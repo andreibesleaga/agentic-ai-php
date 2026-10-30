@@ -1,6 +1,6 @@
 {
     "name": "andreibesleaga/agentic-ai-php",
-    "description": "Experimental PHP companion code for \"Agentic AI Architectures: Multi-Agent System Patterns with TypeScript\" (Andrei Besleaga, Wiley, 2026) — a chapter-by-chapter PHP port of the TypeScript examples repo.",
+    "description": "Experimental PHP companion code for \"Agentic AI Architectures: Multi-Agent System Patterns with TypeScript\" (Andrei N. Besleaga, Wiley, 2026) — a chapter-by-chapter PHP port of the TypeScript examples repo.",
     "type": "project",
     "license": "MIT",
     "authors": [

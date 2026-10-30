@@ -37,7 +37,9 @@ $vendor = VendorProcess::start($bearer);
 echo "Vendor agent listening on {$vendor->baseUrl()}\n";
 echo "Agent Card: {$vendor->agentCardUrl()}\n\n";
 
-$mode = getenv('OPENROUTER_API_KEY') === false ? 'offline template' : 'LIVE via OpenRouter';
+$apiKey = getenv('OPENROUTER_API_KEY');
+// Same rule as Llm::fromEnvironment(): an empty key means offline.
+$mode = $apiKey === false || $apiKey === '' ? 'offline template' : 'LIVE via OpenRouter';
 echo "(artifact text: {$mode})\n\n";
 
 try {
