@@ -8,7 +8,7 @@ translation of the book's TypeScript companion code, and one constraint shapes e
 
 | Branch | Purpose | Accepting changes? |
 | ------ | ------- | ------------------ |
-| `main` | Frozen to the book, like the TypeScript repo; tag `v1.0.0-print` marks it. | No. Every fix — security, correctness or documentation — goes to `updates`. |
+| `main` | The verified tree that accompanies the book: `updates` is fast-forwarded into it after each full verification (last: 30 Oct 2026). Tag `v1.0.0-print` marks the 21 Oct 2026 print baseline. | No. Every fix — security, correctness or documentation — goes to `updates`. |
 | `updates` | Fixes made after the book. | Yes. **Send pull requests here.** |
 
 If you have found an error in a printed listing, report it against the TypeScript repository
