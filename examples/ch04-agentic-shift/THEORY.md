@@ -25,7 +25,7 @@ would delete the subject.
 
 | | TypeScript (original) | Python | PHP (this repo) |
 | --- | --- | --- | --- |
-| SDK | `@anthropic-ai/sdk` 0.51.0 | `anthropic` (`AsyncAnthropic`) | **`anthropic-ai/sdk`** (official) |
+| SDK | `@anthropic-ai/sdk` 0.51.0 (print baseline) | `anthropic` (`AsyncAnthropic`) | **`anthropic-ai/sdk`** (official) |
 | Tool loop | hand-written in `src/loop.ts` | hand-written in `src/loop.py` | hand-written in `src/Loop.php` |
 | Tool-argument validation | `zod` (`WebSearchInput.parse`) | `pydantic` (`model_validate`) | hand-written `WebSearchInput` (query ≥ 3 chars) |
 | Test seam | mutable module export + `_setClient()` | `AnthropicLike` protocol, client injected | `MessagesClient` interface, client injected |
