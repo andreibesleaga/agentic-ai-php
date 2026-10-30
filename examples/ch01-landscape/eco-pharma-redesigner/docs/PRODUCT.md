@@ -147,7 +147,7 @@ provider library replaceable: it is the only file that names a `Gemini\` class o
 - Code: `src/Pipeline.php`, `src/Schema.php`, `src/SchemaParser.php`, `src/Gemini/`, `bin/main.php`;
   tests under `tests/`.
 - External: Google Gemini API (`v1beta/models/{model}:generateContent`, `x-goog-api-key`) through
-  `google-gemini-php/client` ^2.7 over Guzzle. There is **no official Google PHP SDK**; this port
+  `google-gemini-php/client` 2.7.4 over Guzzle. There is **no official Google PHP SDK**; this port
   adopts the maintained community client, and the alternatives are listed in `awesome-ai-php`.
 - Cross-chapter: Ch3 §3.3.2 (ACI), Ch4 (the loop and checkpoint that answer the PoC Trap),
   Ch5 (ingestion + validation), Ch13 (multi-modal personal agent), Ch17 (medical-imaging helper).

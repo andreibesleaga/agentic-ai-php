@@ -61,8 +61,10 @@ jobs:
           coverage: pcov
           tools: composer:v2
 
+      # `--no-check-all`: composer.json pins exact versions on purpose (the
+      # same versions composer.lock holds), which plain `--strict` reports.
       - name: Validate composer.json
-        run: composer validate --strict
+        run: composer validate --strict --no-check-all
 
       - name: Cache Composer packages
         uses: actions/cache@v4
@@ -155,9 +157,45 @@ jobs:
             echo "::error::ch01 customer-support has no composer.json — the nested Laravel app is missing."
             exit 1
           fi
+          composer validate --strict --no-check-all
           composer install --no-interaction --no-progress --prefer-dist
           php artisan test
+
+      - name: Larastan (level 9)
+        working-directory: examples/ch01-landscape/customer-support
+        run: composer analyse
+
+      - name: Laravel Pint (PSR-12 preset, pint.json)
+        working-directory: examples/ch01-landscape/customer-support
+        run: vendor/bin/pint --test
 
       - name: Composer audit (nested Laravel lock)
         working-directory: examples/ch01-landscape/customer-support
         run: composer audit --no-interaction
+
+  # GitHub runs `schedule:` only on the default branch (main), so the weekly
+  # run above never sees `updates`, the branch that receives security fixes.
+  # This job audits both lockfiles of `updates` on the same weekly trigger.
+  audit-updates:
+    name: Weekly audit of the updates branch
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout updates
+        uses: actions/checkout@v4
+        with:
+          ref: updates
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+
+      - name: Composer audit (root lock)
+        run: composer audit --locked --no-interaction
+
+      - name: Composer audit (nested Laravel lock)
+        working-directory: examples/ch01-landscape/customer-support
+        run: composer audit --locked --no-interaction
