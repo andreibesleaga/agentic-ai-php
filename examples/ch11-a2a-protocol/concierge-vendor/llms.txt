@@ -7,7 +7,6 @@ Chapter 11 companion example for *Agentic AI Architectures: Multi-Agent System P
 ## Docs
 - [README.md](README.md): what it demonstrates, simplifications vs the TypeScript version, run/test instructions, environment variables
 - [docs/PRODUCT.md](docs/PRODUCT.md): PRD / SPEC / user stories / architecture / risks
-- [../THEORY.md](../THEORY.md): the chapter idea, the pattern, and the TypeScript / Python / PHP comparison
 - [.env.example](.env.example): four variables, none required offline
 
 ## Source

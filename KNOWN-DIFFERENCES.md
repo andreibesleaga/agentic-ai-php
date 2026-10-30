@@ -31,8 +31,10 @@ to be worth knowing before you compare a PHP file to its TypeScript sibling.
   be narrowed before it reaches domain logic. That is a teaching point in this repo, not merely a
   lint setting — it is why several ports have an explicit boundary-validation class the TypeScript
   original does not need.
-- **Test counts are higher than the TypeScript originals.** Every TypeScript case is ported; the
-  surplus covers the offline-fallback machinery and the injected seams that make it testable.
+- **Most examples have more tests than the TypeScript originals.** The surplus covers the
+  offline-fallback machinery and the injected seams that make it testable. The exception is
+  `customer-support`: 61 tests here against 69 unit tests plus Docker end-to-end tests in the
+  TypeScript version.
 - **One nested application.** `ch01-landscape/customer-support` is the only example with its own
   `composer.json`, `vendor/` and `artisan`; it is excluded from the root PSR-4 map, `phpunit.xml`,
   `phpstan.neon` and `rector.php`, and is tested with `php artisan test` in its own directory. CI has
@@ -148,5 +150,5 @@ bugs in the past and are re-run rather than assumed:
 composer test        # full offline suite, keyless
 composer smoke       # every CLI entry point exits 0 with all keys unset
 composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
-./scripts/live.sh    # the `live` group against real providers (keys required)
+./scripts/live.sh    # the `live` group; reads keys from the .env files of a TypeScript-repo checkout (TS_REPO=<path>), exits 2 without it
 ```

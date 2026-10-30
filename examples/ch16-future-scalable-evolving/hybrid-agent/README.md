@@ -209,7 +209,7 @@ OPENROUTER_API_KEY=sk-or-… php vendor/bin/phpunit --group live --testsuite ch1
   of view. ch12's README argues the case at length; nothing here changes it.
 - **`z.string().uuid()` becomes `#[Schema(pattern: …)]`.** A regex rather than a format keyword,
   because format assertion is optional in JSON Schema and a pattern is enforced everywhere. Same
-  rejections, same canonical RFC 4122 shape.
+  rejections, same canonical RFC 9562 shape (RFC 9562 obsoletes RFC 4122).
 - **A missing key is not an error.** The TypeScript `getApiKey()` throws when `OPENROUTER_API_KEY` is
   unset, so the demo cannot start without one. The house rule here (and in the Python port) is that
   the keyless path is a first-class mode: no key selects `OfflinePlanner`, which returns a fixed

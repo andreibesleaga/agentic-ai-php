@@ -50,8 +50,8 @@ deterministically, with no key and no server.
 - `AgentSandbox::exec(string): SandboxExecResult` — a non-zero exit is a value, not an exception.
 - `McpToolCaller::callTool(name, args): array` — a transport failure is `{"error": …}`, not an
   exception, so an unreachable server is visible in the trace rather than fatal.
-- `OrdersCapabilities::queryOrders()` — the `#[McpTool]`; `customerId` must match the RFC 4122
-  pattern and `limit` must be 1…50, both enforced by the SDK before the body runs.
+- `OrdersCapabilities::queryOrders()` — the `#[McpTool]`; `customerId` must match the RFC 9562
+  UUID pattern and `limit` must be 1…50, both enforced by the SDK before the body runs.
 - `ReflectionWriter::write(goal, result): Reflection` — one append-only JSONL line, clock injected.
 
 **Non-functional.**
