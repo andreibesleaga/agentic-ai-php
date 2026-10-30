@@ -20,7 +20,7 @@ The archetype table, the shared workload rationale, and the run/test instruction
 **Functional**
 
 - `src/Agent.php` — `Agent::make(role, systemPrompt, llm)->ask()`: one LLM call, JSON parse + caller-supplied validator, retry-once with the typed error fed back.
-- `src/Llm.php` + `LlmRequest`/`LlmResponse`/`Usage`/`LlmFactory` — the LLM seam: `MockLlm` (ordered script queue), `OpenRouterLlm` (`openai-php/client` against OpenRouter), `LlmFactory` selection point.
+- `src/Llm.php` + `LlmRequest`/`LlmResponse`/`Usage`/`LlmFactory` — the LLM seam: `MockLlm` (ordered script queue), `OpenRouterLlm` (`openai-php/client` against OpenRouter), `FallbackLlm` (a failed live call continues from the script), `LlmFactory` selection point.
 - `src/Archetypes/Hierarchical.php` — supervisor classifies → delegates to specialist → drafts → supervisor QA.
 - `src/Archetypes/Consensus.php` — three generalists propose independently (sequential fan-out) → majority vote on category → moderator breaks a 3-way tie.
 - `src/Archetypes/RoundRobin.php` — LLM-free deterministic dispatch (`ticket i → worker i mod N`) → workers resolve sequentially.
@@ -54,7 +54,7 @@ The archetype table, the shared workload rationale, and the run/test instruction
    - Given `MockLlm` is a deterministic ordered script and tests inject `FixedClock`, when `php vendor/bin/phpunit --testsuite ch10` runs, all archetype/compare/metrics assertions pass with zero network calls and zero wall-clock dependence.
 
 4. *As a developer extending this to a live run, I want the exact same code path to work against a real model so that "offline vs live" is a config flip, not a rewrite.*
-   - Given `OPENROUTER_API_KEY` is set (repo root or project `.env`), when `LlmFactory` builds the LLM, it returns an `OpenRouterLlm` instead of a `MockLlm` and every archetype's `run()` call shape is unchanged; `bin/main.php` prints `LIVE (OpenRouter)` instead of `offline (MockLlm)`.
+   - Given `OPENROUTER_API_KEY` is set (in the environment or this project's `.env`), when `LlmFactory` builds the LLM, it returns an `OpenRouterLlm` (behind `FallbackLlm`) instead of a `MockLlm` and every archetype's `run()` call shape is unchanged; `bin/main.php` prints `LIVE (OpenRouter)` instead of `offline (MockLlm)`.
 
 ## 5. Architecture
 
@@ -77,7 +77,7 @@ Identical topology to the TypeScript original (this is a faithful port, sequenti
 | Chapter primitive (§) | Implementation |
 |------------------------|-----------------|
 | The agent primitive (single call + parse + retry-once) | `src/Agent.php` — `Agent::make()->ask()` |
-| The LLM seam / offline-live swap | `src/Llm.php`, `LlmRequest.php`, `LlmResponse.php`, `Usage.php`, `MockLlm.php`, `OpenRouterLlm.php`, `LlmFactory.php` |
+| The LLM seam / offline-live swap | `src/Llm.php`, `LlmRequest.php`, `LlmResponse.php`, `Usage.php`, `MockLlm.php`, `OpenRouterLlm.php`, `FallbackLlm.php`, `LlmFactory.php` |
 | Hierarchical / Boss-Worker (§10.1 row 1) | `src/Archetypes/Hierarchical.php` |
 | Consensus / Voting (§10.1 row 2) | `src/Archetypes/Consensus.php` |
 | Round-Robin / Dispatcher (§10.1 row 3) | `src/Archetypes/RoundRobin.php` |
@@ -87,7 +87,7 @@ Identical topology to the TypeScript original (this is a faithful port, sequenti
 | Injectable clock | `src/Clock.php`, `src/SystemClock.php`, `src/FixedClock.php` |
 | The §10.5 comparison protocol substrate | `src/Compare.php` |
 | CLI entry / trace | `bin/main.php`, `src/Trace.php` |
-| Acceptance harness | `tests/{ArchetypesTest,CompareTest,LlmTest,MetricsTest}.php`, `tests/E2E/SmokeTest.php` |
+| Acceptance harness | `tests/{ArchetypesTest,CompareTest,FallbackLlmTest,LlmTest,MetricsTest}.php`, `tests/E2E/{CliTest,SmokeTest}.php` |
 
 ## 7. Summary
 
@@ -96,7 +96,7 @@ This project is the **PHP runnable comparison substrate** for §10.4–§10.5 �
 ## 8. References
 
 - Manuscript: Ch10 §10.1 (the four archetypes), §10.4 (no archetype dominates), §10.5 (empirical comparison protocol).
-- Code: `src/{Agent,ArchetypeResult,AskResult,Clock,Compare,FixedClock,Llm,LlmFactory,LlmRequest,LlmResponse,Metrics,MetricsCollector,Models,MockLlm,OpenRouterLlm,Resolution,SystemClock,Ticket,TicketResolution,Tickets,Trace,Usage}.php`; `src/Archetypes/{Hierarchical,Consensus,RoundRobin,Blackboard}.php`; `tests/`.
+- Code: `src/{Agent,ArchetypeResult,AskResult,Clock,Compare,FallbackLlm,FixedClock,Llm,LlmFactory,LlmRequest,LlmResponse,Metrics,MetricsCollector,Models,MockLlm,OpenRouterLlm,Resolution,SystemClock,Ticket,TicketResolution,Tickets,Trace,Usage}.php`; `src/Archetypes/{Hierarchical,Consensus,RoundRobin,Blackboard}.php`; `tests/`.
 - External: `openai-php/client` (OpenRouter's OpenAI-compatible API), root `vendor/` (no new dependencies).
 - Original: `agentic-ai-architectures/examples/ch10-team-archetypes/archetype-arena` (TypeScript).
 - Sibling port: Python replica at `agentic-ai-python/examples/ch10-team-archetypes/archetype-arena`.

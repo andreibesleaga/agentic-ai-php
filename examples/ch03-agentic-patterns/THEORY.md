@@ -18,7 +18,7 @@ prints a numbered trace, so the pattern is visible as a sequence of calls rather
 
 **All three ports deliberately use zero frameworks.** An orchestration library would own the loop,
 the retry and the handoff — which is exactly the material the chapter exists to expose. The only
-shared machinery is the seam (`Llm`, `MockLlm`, `OpenRouterLlm`, `LlmFactory`) and a trace printer.
+shared machinery is the seam (`Llm`, `MockLlm`, `OpenRouterLlm`, `FallbackLlm`, `LlmFactory`) and a trace printer.
 
 ## The three ports side by side
 

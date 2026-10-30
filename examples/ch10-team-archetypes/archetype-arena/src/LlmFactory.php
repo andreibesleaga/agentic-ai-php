@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace AgenticAi\Ch10\ArchetypeArena;
 
 /**
- * The selection point: a live `OpenRouterLlm` when `OPENROUTER_API_KEY` is
- * set, otherwise a `MockLlm` driven by the caller's script. Every archetype
- * class exposes its own `script()`, so an offline run is fully deterministic.
+ * The selection point: a live `OpenRouterLlm` (wrapped in `FallbackLlm`, so a
+ * failed call continues from the script) when `OPENROUTER_API_KEY` is set,
+ * otherwise a `MockLlm` driven by the caller's script. Every archetype class
+ * exposes its own `script()`, so an offline run is fully deterministic.
  * Mirrors TS `makeLlm()` (llm.ts).
  */
 final class LlmFactory
@@ -17,7 +18,9 @@ final class LlmFactory
     {
         $apiKey = self::apiKey();
 
-        return $apiKey !== null ? new OpenRouterLlm($apiKey) : new MockLlm($script);
+        return $apiKey !== null
+            ? new FallbackLlm(new OpenRouterLlm($apiKey), $script)
+            : new MockLlm($script);
     }
 
     private static function apiKey(): ?string

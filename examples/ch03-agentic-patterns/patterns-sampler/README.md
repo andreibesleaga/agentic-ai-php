@@ -20,7 +20,7 @@ See [`docs/PRODUCT.md`](./docs/PRODUCT.md) for the product view; diagrams in `do
 
 Eight patterns (§3.2–§3.4), each a plain PHP class over the same one-call
 `Llm` seam — no framework. The LLM seam (`src/Llm.php` + `LlmRequest`/`LlmResponse`,
-`OpenRouterLlm`, `MockLlm`, `LlmFactory`, plus `Clock`/`RealClock`/`FixedClock`/`Tracer`)
+`OpenRouterLlm`, `MockLlm`, `FallbackLlm`, `LlmFactory`, plus `Clock`/`RealClock`/`FixedClock`/`Tracer`)
 is a self-contained, vendored copy — same shape and philosophy as the rest of this
 repo's cross-chapter vendoring convention (ch07's copy of the ch06 experience
 buffer). It adds **zero new dependencies**: `OpenRouterLlm` reuses the root `openai-php/client`
@@ -37,6 +37,7 @@ src/
 ├── LlmResponse.php         # response value object
 ├── OpenRouterLlm.php       # real calls via openai-php/client, pointed at OpenRouter
 ├── MockLlm.php             # deterministic ordered script queue
+├── FallbackLlm.php         # key set but a call fails -> one stderr line, then the script
 ├── LlmFactory.php          # env-driven selection (OPENROUTER_API_KEY -> live, else mock)
 ├── Models.php              # model tiers from OPENROUTER_MODEL* env, with OpenRouter defaults
 ├── Json.php                # JSON-in-text decode; returns a typed error string, never throws
@@ -56,8 +57,10 @@ bin/
 └── main.php                # CLI entry: runs 01→08 in order, or one by number
 tests/
 ├── LlmTest.php             # seam: MockLlm ordering, LlmFactory selection, JSON boundary
+├── FallbackLlmTest.php     # a failed live call continues from the matching script entry
 ├── PatternsTest.php        # one load-bearing invariant per pattern
 └── E2E/
+    ├── CliTest.php         # bin/main.php keyless, and with a key whose calls fail: exit 0, offline output
     └── SmokeTest.php       # #[Group('live')] — one live call per pattern, excluded by default
 ```
 
@@ -87,7 +90,9 @@ To run live, copy `.env.example` to `.env` in this directory and set
 `OPENROUTER_API_KEY`. Then run the same commands above; `bin/main.php` prints
 `LIVE via OpenRouter` instead of `offline MockLlm`, and every call goes to
 `google/gemini-2.5-flash` (override via `OPENROUTER_MODEL`/`OPENROUTER_MODEL_SMALL`/
-`OPENROUTER_MODEL_FRONTIER`).
+`OPENROUTER_MODEL_FRONTIER`). If a live call fails (a bad key, no network), the demo
+prints `live call failed (<exception class>); continuing offline` on stderr and
+finishes from its script, so the run still exits 0.
 
 ## Tests
 
