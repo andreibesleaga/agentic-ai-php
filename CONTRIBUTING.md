@@ -47,7 +47,7 @@ The verified toolchain is in the root [README](./README.md#verified-toolchain-ta
 CI ([`ci.yml`](./.github/workflows/ci.yml)) runs on every push and pull request to `main` and
 `updates`, with every provider key set to empty: PHPUnit and the smoke run on PHP 8.3 and 8.4
 (8.5 advisory), static analysis and `composer audit` on 8.3, and `php artisan test` for the nested
-Laravel app. The `live` group (`./scripts/live.sh`, keys required) is not run in CI.
+Laravel app. The `live` group (`./scripts/live.sh`, which reads keys from a TypeScript-repo checkout given by TS_REPO, or `phpunit --group live` with keys in the environment) is not run in CI.
 
 ## What a good change looks like
 
