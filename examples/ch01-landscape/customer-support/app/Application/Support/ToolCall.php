@@ -13,6 +13,9 @@ namespace App\Application\Support;
  */
 final readonly class ToolCall
 {
+    /** The order lookup's one name, shared by both workers and the live tool (the TypeScript `lookup_order`). */
+    public const string LOOKUP_ORDER = 'lookup_order';
+
     /**
      * @param  array<string, string|int>  $arguments
      */

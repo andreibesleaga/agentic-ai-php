@@ -42,7 +42,7 @@ final class WorkerTest extends TestCase
         $reply = $this->billing()->handle(Ticket::from('CLT-001', 'I want a refund for my last order'));
 
         self::assertSame(
-            ["lookup_orders(client_id='CLT-001')", 'check_refund_eligibility(order_id=2)'],
+            ["lookup_order(client_id='CLT-001')", 'check_refund_eligibility(order_id=2)'],
             array_map(static fn ($call): string => $call->signature(), $reply->toolCalls),
         );
     }

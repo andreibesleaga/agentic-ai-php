@@ -22,8 +22,8 @@ decide*. One customer message goes in; a triage supervisor routes it to one of t
 the specialist answers from real data; and anything that spends money stops and waits for a person.
 
 ```
-message ──► Supervisor ──► routes to one of ──► Billing    ──► order_lookup tool ──► Approval row
-                                                Technical  ──► order_lookup tool ──► resolved
+message ──► Supervisor ──► routes to one of ──► Billing    ──► lookup_order tool ──► Approval row
+                                                Technical  ──► lookup_order tool ──► resolved
                                                 Triage     ──► coverage table    ──► resolved
 ```
 
@@ -198,10 +198,10 @@ The cost is honest and contained: one extra `composer install`, one extra `vendo
 CI job that runs `composer install && php artisan test` in this directory.
 
 Its quality gates are the nested equivalents of the repo's: `php artisan test`, PHPStan **level 9**
-via Larastan (`phpstan.neon` here, not the root one), and Laravel Pint in place of the root
-`php-cs-fixer`. The repo's PHPMD ruleset is not wired into this app, and pointing it here reports
-six findings that are all one of two kinds, both left deliberately: `ExcessiveParameterList` on the
-constructors of `Order`, `Approval`, `RefundEligibility` and `WorkerReply` — those are entities and
+via Larastan (`phpstan.neon` here, not the root one), and Laravel Pint (PSR-12 preset, `pint.json`)
+in place of the root `php-cs-fixer`; CI runs all three. The root PHPMD gate (`scripts/phpmd.sh`)
+also scans this app; its six findings are suppressed in place with a reason:
+`ExcessiveParameterList` on the constructors of `Order`, `Approval`, `RefundEligibility` and `WorkerReply` — those are entities and
 value objects whose promoted `readonly` properties *are* their fields, and splitting an eight-column
 row into nested DTOs to satisfy a parameter count is the ceremony this repository exists to avoid —
 and `CouplingBetweenObjects` on `SupportServiceProvider`, which is the composition root and whose
