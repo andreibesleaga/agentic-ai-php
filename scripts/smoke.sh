@@ -28,7 +28,7 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 2
 
-# Resolve a usable PHP. On the author's machine the system PHP lacks required
+# Resolve a usable PHP. On some machines the system PHP lacks required
 # extensions, so a static build lives in ~/.local/php-static. In CI, `php` is on
 # PATH and this falls through to it.
 PHP="${PHP_BIN:-}"

@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Front controller for the real listener.
  *
- *   php -S 0.0.0.0:8080 -t examples/ch15-governance/compliance-proxy/public \
+ *   php -S 127.0.0.1:8080 -t examples/ch15-governance/compliance-proxy/public \
  *        examples/ch15-governance/compliance-proxy/public/index.php
  *
  * TLS is not terminated here. The deployment assumption — stated in the README
