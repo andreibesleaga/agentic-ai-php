@@ -30,7 +30,7 @@ Chapter 13 (§13.10) companion example for *Agentic AI Architectures: Multi-Agen
 
 ## Optional
 - [agent-home/](agent-home/): the shipped sandbox-root fixture (default `AGENT_HOME`)
-- [pairing.json](pairing.json): the allowlist; the local CLI sender is approved out of the box
+- `pairing.json`: the allowlist; created on first run with the local CLI sender approved, and gitignored (runtime state, as in the TypeScript and Python ports)
 
 Run: `echo "what's in notes.md?" | php examples/ch13-advanced-agentic/personal-agent/bin/main.php`
 Run tests: `php vendor/bin/phpunit --testsuite ch13` (198 tests, keyless, offline). Live: `ANTHROPIC_API_KEY=… php vendor/bin/phpunit --group live --testsuite ch13`.
