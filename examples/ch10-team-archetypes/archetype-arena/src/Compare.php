@@ -59,13 +59,16 @@ TXT;
 
     /**
      * @param list<Ticket> $tickets
+     * @param (\Closure(list<string>): Llm)|null $makeLlm builds each archetype's
+     *        client from its script; defaults to {@see LlmFactory::make()}
      * @return list<ArchetypeResult>
      */
-    public static function runAll(array $tickets, Clock $clock): array
+    public static function runAll(array $tickets, Clock $clock, ?\Closure $makeLlm = null): array
     {
+        $makeLlm ??= LlmFactory::make(...);
         $results = [];
         foreach (self::archetypes() as $spec) {
-            $llm = LlmFactory::make(($spec['script'])());
+            $llm = $makeLlm(($spec['script'])());
             $metrics = new MetricsCollector($spec['name'], $clock);
             $results[] = ($spec['run'])($llm, $tickets, $metrics);
         }

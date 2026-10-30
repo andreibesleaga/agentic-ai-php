@@ -35,10 +35,14 @@ final class VendorProcess
         $this->process = $process;
     }
 
-    public static function start(string $bearerToken, float $timeoutSeconds = 10.0): self
+    /**
+     * @param array<string, string> $environment variables set for the child on
+     *        top of the inherited environment (tests blank the provider keys)
+     */
+    public static function start(string $bearerToken, float $timeoutSeconds = 10.0, array $environment = []): self
     {
         $port = self::reserveFreePort();
-        $server = new self(self::spawn($port, $bearerToken), $port);
+        $server = new self(self::spawn($port, $bearerToken, $environment), $port);
 
         if (!self::awaitCard($server->agentCardUrl(), $timeoutSeconds)) {
             $server->stop();
@@ -75,9 +79,10 @@ final class VendorProcess
      * `-d output_buffering=0` is the load-bearing flag: with a buffer in front
      * of it, PHP holds every SSE frame until the response ends.
      *
+     * @param array<string, string> $environment
      * @return resource
      */
-    private static function spawn(int $port, string $bearerToken)
+    private static function spawn(int $port, string $bearerToken, array $environment)
     {
         $router = dirname(__DIR__) . '/bin/vendor.php';
         $pipes = [];
@@ -87,7 +92,7 @@ final class VendorProcess
             [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
             $pipes,
             dirname($router),
-            ['VENDOR_BEARER_TOKEN' => $bearerToken] + self::inheritedEnvironment(),
+            ['VENDOR_BEARER_TOKEN' => $bearerToken] + $environment + self::inheritedEnvironment(),
         );
 
         if (!is_resource($process)) {

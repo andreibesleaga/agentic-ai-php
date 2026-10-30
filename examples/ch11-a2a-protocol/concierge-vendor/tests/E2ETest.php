@@ -37,7 +37,14 @@ final class E2ETest extends TestCase
             self::markTestSkipped('proc_open is unavailable, so php -S cannot be booted');
         }
 
-        self::$vendor = VendorProcess::start(self::BEARER);
+        // Blank the provider keys so the Vendor stays offline even when the
+        // developer's shell exports one (the keyless suite opens no sockets
+        // beyond this local server).
+        self::$vendor = VendorProcess::start(self::BEARER, environment: [
+            'OPENROUTER_API_KEY' => '',
+            'OPENAI_API_KEY' => '',
+            'ANTHROPIC_API_KEY' => '',
+        ]);
     }
 
     public static function tearDownAfterClass(): void
