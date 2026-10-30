@@ -23,8 +23,9 @@
 #   ./scripts/smoke.sh ch11 ch12  # only examples whose path matches a filter
 #
 # Exit status: 0 if every entry point exited 0, 1 otherwise; 2 if it could not
-# run at all or no entry point matched the filters (a silent "everything passed" from a missing binary is worse than
-# a loud failure — see scripts/phpmd.sh for the same lesson learned the hard way).
+# run at all or no entry point matched the filters (a silent "everything passed"
+# from a missing binary is worse than a loud failure — see scripts/phpmd.sh for
+# the same lesson learned the hard way).
 
 set -uo pipefail
 
