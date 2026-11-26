@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+title: >-
+  Agentic AI Architectures: Multi-Agent System Patterns with TypeScript —
+  experimental PHP port of the companion code
+message: >-
+  If you use this code, please cite the book it accompanies
+  (see preferred-citation below).
+type: software
+authors:
+  - family-names: Besleaga
+    given-names: Andrei Nicolae
+    alias: andreibesleaga
+repository-code: 'https://github.com/andreibesleaga/agentic-ai-php'
+url: 'https://agenticaiarchitectures.com'
+abstract: >-
+  Experimental PHP port of the companion code for the book "Agentic AI
+  Architectures: Multi-Agent System Patterns with TypeScript". The examples of
+  the TypeScript repository are ported chapter by chapter. Every project runs
+  offline and deterministically with no API keys.
+keywords:
+  - agentic-ai
+  - ai-agents
+  - multi-agent-systems
+  - llm
+  - model-context-protocol
+  - design-patterns
+  - book-companion
+  - php
+license: MIT
+version: 1.0.0
+date-released: '2026-12-02'
+preferred-citation:
+  type: book
+  title: 'Agentic AI Architectures: Multi-Agent System Patterns with TypeScript'
+  authors:
+    - family-names: Besleaga
+      given-names: Andrei Nicolae
+  publisher:
+    name: Wiley
+  year: 2026
+  isbn: '9781394462698'

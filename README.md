@@ -1,7 +1,7 @@
 # Agentic AI PHP
 
 > **This repository is the experimental PHP translation of the companion code for the
-> Wiley book [_Agentic AI Architectures: Multi-Agent System Patterns with TypeScript_](https://agenticsystempatterns.com)
+> Wiley book [_Agentic AI Architectures: Multi-Agent System Patterns with TypeScript_](https://agenticaiarchitectures.com)
 > (Andrei N. Besleaga, 2026).**
 >
 > The canonical, print-locked source is
@@ -12,7 +12,9 @@
 > the TypeScript repo is. See also the sibling
 > [`agentic-ai-python`](https://github.com/andreibesleaga/agentic-ai-python)
 > replica, and [author's GitHub](https://github.com/andreibesleaga) for other
-> related projects.
+> related projects. The author's curated lists:
+> [awesome-ai-php](https://github.com/andreibesleaga/awesome-ai-php) and
+> [awesome-agentic-ai-js](https://github.com/andreibesleaga/awesome-agentic-ai-js).
 
 ## Multi-Agent System Patterns — PHP replica
 
@@ -81,7 +83,7 @@ complexity limits, Rector drift detection, tests).
   [KNOWN-DIFFERENCES → Provider SDKs](./KNOWN-DIFFERENCES.md#provider-sdks).
 - **Mandated PHP AI libraries**: Ch 11
   uses the author's own [`andreibesleaga/a2a-php`](https://packagist.org/packages/andreibesleaga/a2a-php)
-  A2A SDK; Ch 8 uses [NeuronAI](https://www.neuron-ai.dev/)
+  Agent2Agent (A2A) SDK; Ch 8 uses [NeuronAI](https://www.neuron-ai.dev/)
   (`neuron-core/neuron-ai` — note the org rename; the old `inspector-apm/...`
   name is abandoned) for Workflow/HITL orchestration; Ch 1 `customer-support`
   is a minimal **Laravel** app using the official `laravel/ai` SDK — the one
@@ -109,8 +111,9 @@ The two lockfiles — the root `composer.lock` and the nested
 surface of this repo: `composer install` (what CI runs) is the supported way to
 set it up and gives you exactly the dependency set these examples were verified
 against. `composer update` moves that set and is not something a reader needs to
-run. `main` is frozen to the book, like the TypeScript repo; later fixes land on
-the `updates` branch.
+run. `main` is the released state (tag `v1.0.0`, 2 Dec 2026) and is locked, like the
+TypeScript repo; it moves only by a fast-forward from `updates` when an erratum is
+released. All pull requests go to `updates`.
 
 ## Differences from the TypeScript original
 
@@ -126,8 +129,9 @@ You need PHP 8.3 or later with the `curl`, `gd`, `mbstring` and `pdo_sqlite` ext
 Composer 2:
 
 ```bash
-git clone --branch updates https://github.com/andreibesleaga/agentic-ai-php.git
+git clone https://github.com/andreibesleaga/agentic-ai-php.git   # the released state (main)
 cd agentic-ai-php
+git switch updates                                                      # optional: the latest patched dependencies
 composer install                                                        # every example except the nested app
 (cd examples/ch01-landscape/customer-support && composer install)      # the nested Laravel app
 ```
@@ -142,9 +146,11 @@ composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
 (cd examples/ch01-landscape/customer-support && composer install && php artisan test)   # the nested Laravel app
 ```
 
-CI (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main` and `updates`, weekly
-(Mondays 06:30 UTC) on `main`, plus a weekly audit of both `updates` lockfiles, and on manual
-dispatch, with every provider key set to empty:
+CI (`.github/workflows/ci.yml`) runs on pushes and pull requests to `updates` and on
+manual dispatch, with every provider key set to empty. Dependabot opens a weekly grouped pull
+request against `updates` (same major version only, releases at least 7 days old). Every Monday
+`.github/workflows/weekly.yml` starts this CI on `updates`, so the full offline suite and the
+dependency audit run there; a failure opens an issue. Each CI run covers:
 PHPUnit and the smoke run on PHP 8.3 and 8.4 (8.5 advisory, allowed to fail);
 PHPStan, PHPMD, php-cs-fixer, Rector and `composer audit` on 8.3; and
 `php artisan test`, Larastan and Pint for the nested Laravel app. The test job also runs
@@ -157,4 +163,5 @@ syntax check of every example file; the nested app's manifest and lockfile get t
 MIT — see [LICENSE](./LICENSE). Same copyright holder as the TypeScript
 original. Unlike the TypeScript repository, no folder here carries its own
 LICENSE: the MIT licence covers everything, including the
-`AgenticMedicalImagingHelper` port.
+`AgenticMedicalImagingHelper` port, which the sole copyright holder relicensed from the
+TypeScript original's GPL v3.

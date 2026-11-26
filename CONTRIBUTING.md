@@ -2,13 +2,13 @@
 
 Thanks for reading the book and looking at the code. This repository is the experimental PHP
 translation of the book's TypeScript companion code, and one constraint shapes everything below:
-**the `main` branch is frozen to the book.**
+**the `main` branch is locked to the released state.**
 
 ## The two branches
 
 | Branch | Purpose | Accepting changes? |
 | ------ | ------- | ------------------ |
-| `main` | The verified tree that accompanies the book: `updates` is fast-forwarded into it after each full verification (last: 30 Oct 2026). Tag `v1.0.0-print` marks the 21 Oct 2026 print baseline. | No. Every fix — security, correctness or documentation — goes to `updates`. |
+| `main` | The released state (tag `v1.0.0`, 2 Dec 2026), locked: `updates` is fast-forwarded into it only when an erratum is released. Tag `v1.0.0-print` marks the 21 Oct 2026 print baseline. | No. Every fix — security, correctness or documentation — goes to `updates`. |
 | `updates` | Fixes made after the book. | Yes. **Send pull requests here.** |
 
 If you have found an error in a printed listing, report it against the TypeScript repository
@@ -43,6 +43,11 @@ composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
 ```
 
 The verified toolchain is in the root [README](./README.md#verified-toolchain-target-baseline).
+
+Dependabot opens a weekly grouped pull request against `updates` (same major version only,
+releases at least 7 days old). Every Monday the full offline suite and the dependency audit run
+on `updates`; a failure opens an issue. A plain `git clone` gives the released state and
+`git switch updates` gives the latest patched dependencies.
 
 What CI runs is described in [README → Verifying this repo](./README.md#verifying-this-repo).
 

@@ -23,15 +23,13 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 
-# Resolve a usable PHP. On this machine the system PHP lacks required extensions,
-# so a static build lives in ~/.local/php-static. Never assume `php` is on PATH:
-# if the binary is missing, PHPMD exits 127 with no output, which a naive check
+# Resolve a usable PHP: PHP_BIN if set, otherwise `php` on PATH. Never assume
+# `php` is on PATH: if the binary is missing, PHPMD exits 127 with no output, which a naive check
 # reads as "no violations" — a gate that passes because it never ran. (This
 # script shipped with exactly that bug once; hence the explicit handling below.)
 PHP="${PHP_BIN:-}"
 if [ -z "$PHP" ]; then
-  if [ -x "$HOME/.local/php-static/php" ]; then PHP="$HOME/.local/php-static/php"
-  elif command -v php >/dev/null 2>&1; then PHP="$(command -v php)"
+  if command -v php >/dev/null 2>&1; then PHP="$(command -v php)"
   else echo "phpmd: no PHP binary found (set PHP_BIN)." >&2; exit 2; fi
 fi
 if [ ! -f vendor/bin/phpmd ]; then

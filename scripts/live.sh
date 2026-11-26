@@ -24,8 +24,7 @@ cd "$(dirname "$0")/.." || exit 2
 
 PHP="${PHP_BIN:-}"
 if [ -z "$PHP" ]; then
-  if [ -x "$HOME/.local/php-static/php" ]; then PHP="$HOME/.local/php-static/php"
-  elif command -v php >/dev/null 2>&1; then PHP="$(command -v php)"
+  if command -v php >/dev/null 2>&1; then PHP="$(command -v php)"
   else echo "live: no PHP binary found (set PHP_BIN)." >&2; exit 2; fi
 fi
 
