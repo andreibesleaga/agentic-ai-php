@@ -235,4 +235,4 @@ example's point:
 
 ## License
 
-MIT — see [LICENSE](../../../LICENSE).
+MIT — see [LICENSE](../../../LICENSE). The TypeScript original is distributed under GPL v3; this PHP port is relicensed MIT by the sole copyright holder, Andrei N. Besleaga.

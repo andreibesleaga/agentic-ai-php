@@ -6,6 +6,40 @@ so `main` and `updates` differ only while a verification is in progress.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). Dates are ISO-8601.
 
+## [1.0.0] — 2026-12-02
+
+First public release. `main` is the released state (tag `v1.0.0`) and is locked; it moves only by a
+fast-forward from `updates` when an erratum is released.
+
+### Security
+
+- Root lockfile, advisory fixes within the current major versions: `symfony/yaml` 7.4.21 → 7.4.23,
+  `symfony/filesystem` 7.4.21 → 7.4.24, `symfony/config` 7.4.15 → 7.4.24, `symfony/process`
+  7.4.22 → 7.4.24, `symfony/deprecation-contracts` 3.7.1 → 3.8.1. `composer audit` reports no advisories.
+- **ch01 customer-support (nested Laravel app):** `laravel/framework` 13.37.0 → 13.40.0,
+  `symfony/filesystem` 7.4.15 → 7.4.24, `symfony/http-foundation` 7.4.21 → 7.4.24,
+  `symfony/http-kernel`, `symfony/mailer` and `symfony/routing` 7.4.15 → 7.4.24. `composer audit`
+  reports no advisories.
+
+### Added
+
+- Dependabot: a weekly grouped pull request against `updates`, for both lockfiles and the GitHub Actions
+  (same major version only for Composer, releases at least 7 days old).
+- `.github/workflows/weekly.yml`: every Monday it starts the CI on `updates`. A failed run opens an issue
+  assigned to the maintainer; a green run closes it.
+- `CITATION.cff`, and `homepage`, `support` and `keywords` in `composer.json`.
+- Links to the author's curated lists in the README. The licence note for the
+  `AgenticMedicalImagingHelper` port (the TypeScript original is GPL v3; this port is MIT).
+
+### Changed
+
+- CI: read-only workflow permissions, the actions pinned by commit SHA, the scheduled trigger moved to
+  `weekly.yml`, and the `audit-updates` job removed (the same audits run in the normal jobs).
+- The book-site link is https://agenticaiarchitectures.com.
+- `scripts/smoke.sh`, `scripts/phpmd.sh` and `scripts/live.sh` no longer look for a machine-specific PHP
+  build; they use `PHP_BIN` or `php` on `PATH`.
+- README and CONTRIBUTING describe the branches and the weekly automation as they are after the release.
+
 ## [updates] — 2026-10-30
 
 ### Fixed

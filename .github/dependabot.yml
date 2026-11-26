@@ -1,0 +1,47 @@
+# Dependabot configuration for this repository.
+#
+# - `target-branch` is `updates`: `main` is locked and moves only by a fast-forward from `updates`,
+#   so every dependency pull request goes to `updates`.
+# - The owner merges these pull requests by hand. Nothing is merged automatically.
+# - Major versions are ignored for Composer on purpose: this repository moves within the current
+#   major version only. GitHub Actions majors are routine and are not ignored.
+# - GitHub reads this file from the default branch (`main`) only.
+version: 2
+updates:
+  - package-ecosystem: "composer"
+    directories:
+      - "/"
+      - "/examples/ch01-landscape/customer-support"
+    target-branch: "updates"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "Europe/Bucharest"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    assignees: ["andreibesleaga"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      composer-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "updates"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "Europe/Bucharest"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    assignees: ["andreibesleaga"]
+    groups:
+      github-actions:
+        patterns: ["*"]

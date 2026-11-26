@@ -23,7 +23,7 @@ These are teaching artefacts, not defects. They are documented as such in each p
 
 | Branch | What it is | Security updates |
 | ------ | ---------- | ---------------- |
-| `main` | The verified tree that accompanies the book; `updates` is fast-forwarded into it after each full verification (tag `v1.0.0-print` marks the 21 Oct 2026 print baseline). | No — `main` receives no direct changes. |
+| `main` | The released state (tag `v1.0.0`); `updates` is fast-forwarded into it only when an erratum is released (tag `v1.0.0-print` marks the 21 Oct 2026 print baseline). | No — `main` receives no direct changes. |
 | `updates` | Fixes made after the book. | Yes — security fixes and dependency updates land here. |
 
 If you are evaluating the dependency posture, or running an example anywhere other than a local

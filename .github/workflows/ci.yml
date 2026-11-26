@@ -1,15 +1,16 @@
 name: CI
 
 on:
+  # `main` is locked and moves only by a fast-forward of commits already tested
+  # on `updates`, so CI runs for `updates` only.
   push:
-    branches: [main, updates]
+    branches: [updates]
   pull_request:
-    branches: [main, updates]
-  # Weekly re-run on an unchanged tree: `composer audit` reads the advisory
-  # database at run time, so a frozen lockfile can go red without a commit.
-  schedule:
-    - cron: '30 6 * * 1'   # Mondays 06:30 UTC
+    branches: [updates]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 # Offline-only CI: no secrets are used, required, or available here.
 #
@@ -47,10 +48,10 @@ jobs:
     continue-on-error: ${{ matrix.experimental }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up PHP ${{ matrix.php }}
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           extensions: curl, gd, pdo_sqlite, mbstring, sqlite3
@@ -67,7 +68,7 @@ jobs:
         run: composer validate --strict --no-check-all
 
       - name: Cache Composer packages
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/composer/files
           key: composer-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
@@ -94,10 +95,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           extensions: curl, gd, pdo_sqlite, mbstring, sqlite3
@@ -136,10 +137,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           extensions: curl, pdo_sqlite, mbstring, sqlite3
@@ -173,29 +174,33 @@ jobs:
         working-directory: examples/ch01-landscape/customer-support
         run: composer audit --no-interaction
 
-  # GitHub runs `schedule:` only on the default branch (main), so the weekly
-  # run above never sees `updates`, the branch that receives security fixes.
-  # This job audits both lockfiles of `updates` on the same weekly trigger.
-  audit-updates:
-    name: Weekly audit of the updates branch
-    if: github.event_name == 'schedule'
+  report:
+    name: Weekly check issue (open on failure, close when green)
+    # Runs only for runs of `updates` started by weekly.yml on main or by hand. A failed run opens ONE issue
+    # assigned to the maintainer (or comments on it if it is already open); a green run closes it.
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref_name == 'updates'
+    needs: [test, static-analysis, laravel-app]
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
     steps:
-      - name: Checkout updates
-        uses: actions/checkout@v4
-        with:
-          ref: updates
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          title="Weekly check failed on updates"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ "$FAILED" = "true" ]; then
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "Still failing: $run_url"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --assignee andreibesleaga \
+                --body "The weekly check of the \`updates\` branch failed: $run_url
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          coverage: none
-          tools: composer:v2
-
-      - name: Composer audit (root lock)
-        run: composer audit --locked --no-interaction
-
-      - name: Composer audit (nested Laravel lock)
-        working-directory: examples/ch01-landscape/customer-support
-        run: composer audit --locked --no-interaction
+          Usual causes: a new security advisory in a pinned dependency (merge the open Dependabot pull request, or see SECURITY.md), or an upstream change that breaks a test. The \`main\` branch is locked and is not affected."
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Green again: $run_url"
+          fi

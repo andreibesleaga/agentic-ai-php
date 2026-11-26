@@ -31,13 +31,10 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 2
 
-# Resolve a usable PHP. On some machines the system PHP lacks required
-# extensions, so a static build lives in ~/.local/php-static. In CI, `php` is on
-# PATH and this falls through to it.
+# Resolve a usable PHP: PHP_BIN if set, otherwise `php` on PATH.
 PHP="${PHP_BIN:-}"
 if [ -z "$PHP" ]; then
-  if [ -x "$HOME/.local/php-static/php" ]; then PHP="$HOME/.local/php-static/php"
-  elif command -v php >/dev/null 2>&1; then PHP="$(command -v php)"
+  if command -v php >/dev/null 2>&1; then PHP="$(command -v php)"
   else echo "smoke: no PHP binary found (set PHP_BIN)." >&2; exit 2; fi
 fi
 if [ ! -f vendor/autoload.php ]; then
