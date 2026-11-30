@@ -111,7 +111,7 @@ The two lockfiles — the root `composer.lock` and the nested
 surface of this repo: `composer install` (what CI runs) is the supported way to
 set it up and gives you exactly the dependency set these examples were verified
 against. `composer update` moves that set and is not something a reader needs to
-run. `main` is the released state (tag `v1.0.0`, 2 Dec 2026) and is locked, like the
+run. `main` is the released state (tag `v1.0.0`, 1 Dec 2026) and is locked, like the
 TypeScript repo; it moves only by a fast-forward from `updates` when an erratum is
 released. All pull requests go to `updates`.
 
