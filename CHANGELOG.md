@@ -6,7 +6,7 @@ so `main` and `updates` differ only while a verification is in progress.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). Dates are ISO-8601.
 
-## [1.0.0] — 2026-12-02
+## [1.0.0] — 2026-12-01
 
 First public release. `main` is the released state (tag `v1.0.0`) and is locked; it moves only by a
 fast-forward from `updates` when an erratum is released.

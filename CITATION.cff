@@ -28,7 +28,7 @@ keywords:
   - php
 license: MIT
 version: 1.0.0
-date-released: '2026-12-02'
+date-released: '2026-12-01'
 preferred-citation:
   type: book
   title: 'Agentic AI Architectures: Multi-Agent System Patterns with TypeScript'
