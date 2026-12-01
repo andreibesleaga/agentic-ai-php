@@ -148,7 +148,7 @@ calling `$this->line()` directly, and it is the strongest single guarantee in th
 
 | Risk | Mitigation |
 | ---- | ---------- |
-| `laravel/ai` is pre-1.0 and renames things between patch releases | pinned to exact `0.10.2`; every class and method used was verified against the installed package, not against docs |
+| `laravel/ai` is pre-1.0 and renames things between patch releases | pinned to exact `0.11.3`; every class and method used was verified against the installed package, not against docs |
 | A pre-1.0 SDK breaking would break the example | the SDK is only reachable through `Router` and `Phraser`; the keyless path constructs no `laravel/ai` object at all |
 | A nested `vendor/` inflates CI | one dedicated CI job for this directory; the root suite is untouched |
 | A model inventing an order or an amount | the model never sees a decision — `RefundPolicy` decides and `OrderLookupTool` reports; prompts forbid invention and the templates are the fallback |

@@ -20,8 +20,8 @@ to be worth knowing before you compare a PHP file to its TypeScript sibling.
 - **Dependencies are pinned exactly**, like the TypeScript `package.json` files: every `require`
   and `require-dev` entry in both `composer.json` files names the version its `composer.lock`
   holds; only the PHP platform constraint stays a range (`^8.3`). Two pins also have a reason of
-  their own: `mcp/sdk` (`0.7.1`) is pre-1.0 and renames things between patch releases, and
-  `anthropic-ai/sdk` (`0.40.0`) stays below its 1.0.0 release of 2026-10-21, a major version not
+  their own: `mcp/sdk` (`0.10.0`) is pre-1.0 and renames things between releases, and
+  `anthropic-ai/sdk` (`0.61.0`) stays below its 1.0.0 release of 2026-10-21, a major version not
   adopted yet. Composer's `validate --strict` warns about exact pins, so CI runs it with
   `--no-check-all`.
 - **Frontends are not ported.** No Next.js, React or CopilotKit anywhere. Chapter 1's

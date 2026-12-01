@@ -2,7 +2,7 @@
 
 > The simplest agent that exhibits every Chapter 13 primitive at once: a local CLI agent with its own sandboxed filesystem MCP server, Anthropic vision + tool use, a DM-pairing gate, per-run token/iteration/wall-clock budgets and OTel-shaped spans. The security boundary is forty lines of `Sandbox::resolve()` that every tool call passes through before a file is opened.
 
-Chapter 13 (§13.10) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official PHP MCP SDK `mcp/sdk` 0.7.1 (pinned) for the server and its stdio client, and the official `anthropic-ai/sdk` 0.40 for the model. Run with `php examples/ch13-advanced-agentic/personal-agent/bin/main.php`.
+Chapter 13 (§13.10) companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + the official PHP MCP SDK `mcp/sdk` 0.10.0 (pinned) for the server and its stdio client, and the official `anthropic-ai/sdk` 0.40 for the model. Run with `php examples/ch13-advanced-agentic/personal-agent/bin/main.php`.
 
 ## Docs
 - [README.md](README.md): the sandbox rules and the escapes they refuse, the module layout, the §13.10.1 acceptance criteria, simplifications vs the TypeScript version, production notes

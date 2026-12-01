@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch12\EnterpriseTelemetry;
 
-use Mcp\Client;
+use Mcp\Client\Client;
 use Mcp\Client\Transport\StdioTransport;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;

@@ -8,8 +8,8 @@ use AgenticAi\Ch12\EnterpriseTelemetry\TelemetryCapabilities;
 use AgenticAi\Tests\Ch12\EnterpriseTelemetry\Support\FailingSummarizer;
 use AgenticAi\Tests\Ch12\EnterpriseTelemetry\Support\FixedClock;
 use AgenticAi\Tests\Ch12\EnterpriseTelemetry\Support\TelemetryFixture;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Content\TextContent;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 

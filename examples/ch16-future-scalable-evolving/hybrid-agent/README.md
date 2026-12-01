@@ -35,18 +35,18 @@ Around those two branches:
 
 The MCP half is built on the **official PHP MCP SDK**
 ([`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk) — a Symfony / PHP Foundation / MCP
-maintainer collaboration), pinned to **0.7.1**:
+maintainer collaboration), pinned to **0.10.0**:
 
 | Concern | `mcp/sdk` API used here |
 | ------- | ----------------------- |
 | Tool declaration | `#[McpTool(name:, title:, description:)]` on a plain PHP method |
 | Input schema | `#[Schema(pattern: …)]` and `#[Schema(minimum: 1, maximum: 50)]` on the parameters |
 | Registration | `Server::builder()->setDiscovery(__DIR__, ['.'])` scans `src/` for the attribute |
-| Handler instance | `Mcp\Capability\Registry\Container::set()` — the capability keeps its constructor dependency |
+| Handler instance | `Mcp\Server\Capability\Registry\Container::set()` — the capability keeps its constructor dependency |
 | Server transport | `Mcp\Server\Transport\StreamableHttpTransport`, behind a `php -S` front controller |
 | Session store | `Mcp\Server\Session\FileSessionStore` — see *Simplifications* |
-| In-band error | `throw new Mcp\Exception\ToolCallException(...)` — the only type the SDK turns into `isError` |
-| Client | `Mcp\Client::builder()`, `connect(new Mcp\Client\Transport\HttpTransport($endpoint))`, `callTool()` |
+| In-band error | `throw new Mcp\Server\Exception\ToolCallException(...)` — the only type the SDK turns into `isError` |
+| Client | `Mcp\Client\Client::builder()`, `connect(new Mcp\Client\Transport\HttpTransport($endpoint))`, `callTool()` |
 
 ## ⚠️ `LocalSandbox` is deliberately unsafe
 

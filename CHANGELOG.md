@@ -6,6 +6,34 @@ so `main` and `updates` differ only while a verification is in progress.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). Dates are ISO-8601.
 
+## [Unreleased]
+
+### Changed
+
+- Dependencies moved within their current major versions, the weekly group of 1 December 2026:
+  `anthropic-ai/sdk` 0.40.0 → 0.61.0, `firebase/php-jwt` 7.0.0 → 7.2.2, `google-gemini-php/client`
+  2.7.4 → 2.8.0, `guzzlehttp/guzzle` 7.15.2 → 7.17.0, `mcp/sdk` 0.7.1 → 0.10.0,
+  `neuron-core/neuron-ai` 3.15.26 → 3.17.2, `open-telemetry/sdk` 1.15.0 → 1.17.0,
+  `openai-php/client` 0.20.1 → 0.22.0, `slim/psr7` 1.8.0 → 1.8.1, `slim/slim` 4.15.2 → 4.15.3,
+  `symfony/yaml` 7.4.23 → 7.4.24, `vlucas/phpdotenv` 5.6.4 → 5.8.1; development tools
+  `php-cs-fixer` 3.95.32, `infection` 0.35.12, `phpstan` 2.3.7, `phpunit` 11.5.58, `rector` 2.8.5.
+- **ch01 customer-support (nested Laravel app):** `laravel/ai` 0.10.2 → 0.11.3, `laravel/framework`
+  13.40.0 → 13.43.0, `larastan` 3.15.0, `pint` 1.32.3, `mockery` 1.6.15, `collision` 8.9.6,
+  `phpunit` 12.5.45.
+- **`mcp/sdk` 0.10.0 moved its classes** into the `Mcp\Schema`, `Mcp\Client` and `Mcp\Server`
+  namespaces. The three examples that use it (ch12 `enterprise-telemetry`, ch13 `personal-agent`,
+  ch16 `hybrid-agent`) import `Mcp\Client\Client`, `Mcp\Server\Server`,
+  `Mcp\Server\Capability\…`, `Mcp\Server\Exception\ToolCallException` and
+  `Mcp\Client\Exception\RequestException`; their READMEs name the new classes. Behaviour is unchanged.
+  Two tests follow the SDK: a `tools/call` without arguments sends `{}` (the SDK refuses a JSON
+  array), and the schema-violation test reads the new wording of the `-32602` message.
+- ch04 `research-loop`: `AnthropicClient` accepts the empty object the newer `anthropic-ai/sdk`
+  serialises for a block without fields. ch03 `patterns-sampler`: `FiveStepLoop::applyAction()`
+  rebuilds its `dirty` list on a write, so the stricter PHPStan can prove the type.
+- `rector.php`: Rector 2.8 renamed rules this repository had already reviewed and muted; the new
+  names are muted for the same reasons, and four entries for removed rules are gone. No example
+  file was rewritten.
+
 ## [1.0.0] — 2026-12-01
 
 First public release. `main` is the released state (tag `v1.0.0`) and is locked; it moves only by a

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace AgenticAi\Ch13\PersonalAgent;
 
 use AgenticAi\Ch13\PersonalAgent\Exception\PersonalAgentError;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * The filesystem MCP server's three tools — and the reason this example ships

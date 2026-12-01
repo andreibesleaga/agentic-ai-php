@@ -135,7 +135,7 @@ the chapter claims.
 
 | Risk | Decision |
 | ---- | -------- |
-| `mcp/sdk` is pre-1.0 with breaking renames between releases | pinned to exactly `0.7.1` in the root `composer.json`; the API surface used here is exercised by a real subprocess test, not mocked |
+| `mcp/sdk` is pre-1.0 with breaking renames between releases | pinned to exactly `0.10.0` in the root `composer.json`; the API surface used here is exercised by a real subprocess test, not mocked |
 | A reader copies `LocalSandbox` into production | warned in the class docblock, the README, and this document; the unhardened behaviour is pinned by a test so nobody quietly "fixes" it either |
 | The front controller rebuilds the server per request | measured cost is one directory scan and one `COUNT(*)`; correctness — a stateless server — is worth more than the microseconds at this scale |
 | Session state must survive between requests | `FileSessionStore` in a temp directory; a PSR-16 store is a one-line change for multi-process deployments |

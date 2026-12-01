@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch13\PersonalAgent;
 
-use Mcp\Capability\Registry\Container;
-use Mcp\Server;
+use Mcp\Server\Capability\Registry\Container;
+use Mcp\Server\Server;
 
 /**
  * Assembles the filesystem MCP server, in one place, so `src/fs-server.php`

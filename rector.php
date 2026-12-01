@@ -17,17 +17,17 @@ declare(strict_types=1);
 
 use Rector\CodeQuality\Rector\BooleanNot\SimplifyDeMorganBinaryRector;
 use Rector\CodeQuality\Rector\ClassMethod\LocallyCalledStaticMethodToNonStaticRector;
-use Rector\CodeQuality\Rector\For_\ForRepeatedCountToOwnVariableRector;
-use Rector\CodeQuality\Rector\Identical\FlipTypeControlToUseExclusiveTypeRector;
-use Rector\CodeQuality\Rector\Ternary\SwitchNegatedTernaryRector;
+use Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector;
+use Rector\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector;
 use Rector\CodeQuality\Rector\Attribute\SortAttributeNamedArgsRector;
 use Rector\CodeQuality\Rector\Catch_\ThrowWithPreviousExceptionRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Concat\RemoveConcatAutocastRector;
 use Rector\DeadCode\Rector\MethodCall\RemoveNullArgOnNullDefaultParamRector;
 use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
-use Rector\EarlyReturn\Rector\If_\ChangeOrIfContinueToMultiContinueRector;
+use Rector\Instanceof_\Rector\Ternary\FlipNegatedTernaryInstanceofRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Php80\Rector\Ternary\TernaryToNullsafeCoalesceRector;
 use Rector\Set\ValueObject\LevelSetList;
 use Rector\Set\ValueObject\SetList;
 
@@ -52,15 +52,11 @@ return RectorConfig::configure()
         // not a modernisation. Reasons are one line each, on purpose.
         // ---------------------------------------------------------------
 
-        // Explodes one readable guard ("skip comments and lines with no `=`")
-        // into two or three separate `continue` blocks. Fires on the .env
-        // reader that opens almost every example's bin/main.php.
-        ChangeOrIfContinueToMultiContinueRector::class,
-
         // Rewrites `$plan === null` as `!$plan instanceof Plan`. Reads worse,
         // and mixes idioms inside one condition when only some operands are
-        // objects (`$a !== null && $b instanceof ImageMime`).
-        FlipTypeControlToUseExclusiveTypeRector::class,
+        // objects (`$a !== null && $b instanceof ImageMime`). Rector 2.8 moved
+        // this rewrite here from `FlipTypeControlToUseExclusiveTypeRector`.
+        ExplicitNullableObjectInstanceRector::class,
 
         // `private static` on a pure helper is a deliberate signal here ("does
         // not touch instance state"); demoting 60 files' worth to `$this->`
@@ -73,8 +69,16 @@ return RectorConfig::configure()
         SimplifyDeMorganBinaryRector::class,
 
         // Flips `$usage === null ? 0 : $usage->promptTokens` into an
-        // `instanceof` ternary and emits stray parens (`: (0)`).
-        SwitchNegatedTernaryRector::class,
+        // `instanceof` ternary and emits stray parens (`: (0)`), or folds it
+        // into `$usage->promptTokens ?? 0`, which hides the null check the
+        // listing shows. Rector 2.8 split `SwitchNegatedTernaryRector` into
+        // these two rules.
+        FlipNegatedTernaryInstanceofRector::class,
+        TernaryToNullsafeCoalesceRector::class,
+
+        // Rewrites `dirname(__DIR__) . '/fixtures'` as `__DIR__ . '/../fixtures'`:
+        // the path then carries a `..` segment into messages and comparisons.
+        DirnameDirConcatStringToDirectStringPathRector::class,
 
         // Where `previous:` is already passed by name it inserts a positional
         // `$e->getCode()` as well — that changes the thrown exception's code,
@@ -88,10 +92,6 @@ return RectorConfig::configure()
         // Alphabetises `#[Schema(...)]` named arguments. Pure cosmetics on
         // attribute payloads that are reproduced in the book.
         SortAttributeNamedArgsRector::class,
-
-        // Hoists `count($args)` out of a `for` into a variable it names
-        // `$counter` — which is a length, not a counter.
-        ForRepeatedCountToOwnVariableRector::class,
 
         // Drops the explicit `new ChatMessage('assistant', null)` argument in
         // tests whose whole subject is the null content.

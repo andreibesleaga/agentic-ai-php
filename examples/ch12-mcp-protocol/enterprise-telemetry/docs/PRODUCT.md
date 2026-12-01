@@ -55,7 +55,7 @@ from that method — the same declaration, used three ways.
 
 **Non-functional**
 
-- PHP 8.3+; `mcp/sdk` pinned to exactly **0.7.1** (pre-1.0, breaking renames between releases) and
+- PHP 8.3+; `mcp/sdk` pinned to exactly **0.10.0** (pre-1.0, breaking renames between releases) and
   `openai-php/client` for the optional live arm.
 - PHPStan level 9, PHPMD complexity ruleset, PSR-12 — all clean.
 - Determinism: no wall clock outside `EnvClock`, no randomness, no sleeps, no fixed ports. The
@@ -101,7 +101,7 @@ from that method — the same declaration, used three ways.
 ```
         ┌──────────────────┐   stdio JSON-RPC   ┌──────────────────────────┐
         │  MCP host        │ ─────────────────▶ │  src/server.php          │
-        │  (Claude Desktop │                    │  Mcp\Server              │
+        │  (Claude Desktop │                    │  Mcp\Server\Server       │
         │   / Cursor /     │ ◀───────────────── │  + StdioTransport        │
         │   src/client.php)│   content parts    │                          │
         └──────────────────┘                    └───────────┬──────────────┘
@@ -131,10 +131,12 @@ and by hand-written JSON-RPC frames in `tests/Integration`, with no test doubles
 
 ## 6. Risks
 
-- **`mcp/sdk` is pre-1.0.** 0.7.0 renames APIs relative to 0.6.x and will rename more. The version
+- **`mcp/sdk` is pre-1.0.** 0.7.0 renames APIs relative to 0.6.x, 0.10.0 moves every class into the
+  `Mcp\Schema`, `Mcp\Client` and `Mcp\Server` namespaces, and later releases will rename more. The version
   is pinned exactly, and every SDK class this example touches is listed in the README table so a
   future upgrade has a checklist rather than a search.
-- **The default protocol version moves.** 0.7.1 negotiates `2025-11-25`. A host pinned to an older
+- **The default protocol version moves.** 0.10.0 settles on `2025-11-25`, the newest revision of the `initialize` handshake; its client offers
+  `2026-07-28` first and falls back. A host pinned to an older
   version negotiates down; a newer spec revision will need the pin re-checked.
 - **`InMemoryTransport` does not return responses.** The SDK's in-memory server transport processes
   messages and then drops every queued reply, because it never drains the session's outgoing queue

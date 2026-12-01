@@ -36,8 +36,8 @@ container per execution, and it is a one-line swap because the loop only ever se
 | --- | --- | --- | --- |
 | Plan schema | Zod `safeParse` | pydantic `model_validate` | hand-written `Plan::safeParse()` |
 | Model client | `openai` SDK → OpenRouter | `openai` SDK → OpenRouter | `openai-php/client` → OpenRouter |
-| MCP server | `@modelcontextprotocol/sdk`, fresh `McpServer` per HTTP request | FastMCP, `stateless_http=True` | **`mcp/sdk` 0.7.1**, fresh `Server` per request behind `php -S` |
-| MCP client | `StreamableHTTPClientTransport` | `streamable_http_client` | `Mcp\Client` + `HttpTransport` |
+| MCP server | `@modelcontextprotocol/sdk`, fresh `McpServer` per HTTP request | FastMCP, `stateless_http=True` | **`mcp/sdk` 0.10.0**, fresh `Server` per request behind `php -S` |
+| MCP client | `StreamableHTTPClientTransport` | `streamable_http_client` | `Mcp\Client\Client` + `HttpTransport` |
 | Session handling | `sessionIdGenerator: undefined` | `stateless_http=True` | `FileSessionStore` — the spec's session id must survive the request |
 | Bad arguments | in-band `isError: true` | in-band `isError: true` | JSON-RPC `-32602`, surfaced as an `{"error": …}` trace entry |
 | Database | `bun:sqlite` | stdlib `sqlite3` | **PDO SQLite** |
@@ -47,7 +47,8 @@ container per execution, and it is a one-line swap because the loop only ever se
 | Concurrency | `async`/`await` | `asyncio`, bridged at one edge | synchronous throughout; Fibers live inside the SDK |
 
 Two rows repay a pause. **Statelessness** is where the SDKs disagree most: TypeScript and Python both
-offer an explicit "no sessions" switch and `mcp/sdk` 0.7.1 does not, so the PHP port keeps the
+offer an explicit "no sessions" switch and `mcp/sdk` did not when this port was written (0.7.1; since
+0.10.0 a server runs without sessions unless `Builder::setSession()` is called), so the PHP port keeps the
 fresh-server-per-request design and gives the session store a file directory — the smallest honest
 resolution. And the **sandbox** row is the one that matters least and teaches most: three different
 process APIs, identical (absent) security properties, and the same warning attached to all three. The

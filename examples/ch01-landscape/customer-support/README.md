@@ -5,7 +5,7 @@ Chapter 1 — The Agentic Landscape. PHP replica of
 in the [TypeScript original](https://github.com/andreibesleaga/agentic-ai-architectures).
 
 Stack: **PHP 8.3 + Laravel 13** on the **official [`laravel/ai`](https://packagist.org/packages/laravel/ai)**
-SDK, pinned at `v0.10.2`. CLI-first — no Vite, no JS, no CSS, no HTTP routes.
+SDK, pinned at `v0.11.3`. CLI-first — no Vite, no JS, no CSS, no HTTP routes.
 
 > **This is the one nested application in the repository.** It has its own `composer.json`, its own
 > `vendor/`, its own `artisan` and its own `.gitignore`; it is excluded from the root classmap, the

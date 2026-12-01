@@ -101,7 +101,9 @@ final class FsFixture
             'jsonrpc' => '2.0',
             'id' => $id,
             'method' => 'tools/call',
-            'params' => ['name' => $name, 'arguments' => $arguments],
+            // No arguments must travel as the JSON object `{}`: the SDK refuses
+            // a `tools/call` whose `arguments` is a JSON array.
+            'params' => ['name' => $name, 'arguments' => $arguments === [] ? new \stdClass() : $arguments],
         ];
     }
 

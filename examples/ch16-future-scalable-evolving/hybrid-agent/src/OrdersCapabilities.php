@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch16\HybridAgent;
 
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Ch16 §16.7.7 — the localized MCP server's one capability, `query_orders`.
