@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Ch13\PersonalAgent;
 
 use AgenticAi\Ch13\PersonalAgent\Exception\FsToolException;
-use Mcp\Client;
+use Mcp\Client\Client;
 use Mcp\Client\Transport\StdioTransport;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;

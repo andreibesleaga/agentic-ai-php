@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch12\EnterpriseTelemetry;
 
-use Mcp\Capability\Registry\Container;
-use Mcp\Server;
+use Mcp\Server\Capability\Registry\Container;
+use Mcp\Server\Server;
 
 /**
  * Assembles the MCP server. One place, so `src/server.php` (stdio, for a real

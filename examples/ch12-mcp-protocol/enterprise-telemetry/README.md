@@ -25,17 +25,17 @@ One tool, `fetch_customer_telemetry`:
 
 Everything is built on the **official PHP MCP SDK**
 ([`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk) — a collaboration between the Symfony
-team, the PHP Foundation and the MCP maintainers), pinned to **0.7.1**:
+team, the PHP Foundation and the MCP maintainers), pinned to **0.10.0**:
 
 | Concern | `mcp/sdk` API used here |
 | ------- | ----------------------- |
 | Tool declaration | `#[McpTool(name:, description:)]` on a plain PHP method |
 | Input schema | `#[Schema(minLength: 5)]` on the parameter — no hand-rolled validation |
 | Registration | `Server::builder()->setDiscovery(__DIR__, ['.'])` scans this directory for the attribute |
-| Handler instance | `Mcp\Capability\Registry\Container::set()` + `setContainer()` — the capability keeps its constructor dependencies |
+| Handler instance | `Mcp\Server\Capability\Registry\Container::set()` + `setContainer()` — the capability keeps its constructor dependencies |
 | Server transport | `Mcp\Server\Transport\StdioTransport` |
-| In-band error | `throw new Mcp\Exception\ToolCallException(...)` — the *only* exception type the SDK converts to `isError` |
-| Client | `Mcp\Client::builder()`, `connect(new Mcp\Client\Transport\StdioTransport(command: PHP_BINARY, args: [...]))`, `listTools()`, `callTool()`, `$result->isError` |
+| In-band error | `throw new Mcp\Server\Exception\ToolCallException(...)` — the *only* exception type the SDK converts to `isError` |
+| Client | `Mcp\Client\Client::builder()`, `connect(new Mcp\Client\Transport\StdioTransport(command: PHP_BINARY, args: [...]))`, `listTools()`, `callTool()`, `$result->isError` |
 
 **The PHP signature is the contract.** The SDK reflects `fetchCustomerTelemetry()`, folds the
 parameter types and the `#[Schema]` attribute into a JSON Schema, publishes that schema in
@@ -160,7 +160,7 @@ OPENROUTER_API_KEY=sk-or-… php vendor/bin/phpunit --group live --testsuite ch1
 | (b) | Failures returned in-band, never thrown | `McpProtocolTest::b_a_failing_collaborator_…`: `isError: true` with the `Error: …` text. (Schema violations differ — see below.) |
 | (b) | Happy path returns structured content | `McpProtocolTest::b_the_happy_path_…` and `StdioSpawnTest::it_calls_the_tool_…`: both content parts, exact payload |
 | (c) | STDOUT is JSON-RPC only | `McpProtocolTest::c_…` (every emitted byte decodes as a frame) + `StdioSpawnTest::the_servers_diagnostics_…` (the diagnostics really came off the child's stderr) |
-| (d) | Strict types + current official SDK | PHPStan level 9 across `src/`, and `mcp/sdk` pinned to 0.7.1 in the root `composer.json` |
+| (d) | Strict types + current official SDK | PHPStan level 9 across `src/`, and `mcp/sdk` pinned to 0.10.0 in the root `composer.json` |
 
 ## Simplifications vs the TypeScript version
 

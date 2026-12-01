@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch16\HybridAgent;
 
-use Mcp\Client;
+use Mcp\Client\Client;
 use Mcp\Client\Transport\HttpTransport;
 use Mcp\Schema\Result\CallToolResult;
 

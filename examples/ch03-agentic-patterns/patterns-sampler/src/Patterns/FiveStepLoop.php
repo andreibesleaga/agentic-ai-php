@@ -87,7 +87,9 @@ final readonly class FiveStepLoop implements Pattern
                 return "moved to {$env['pos']}";
             case 'clean':
                 if ($env['dirty'][$env['pos']]) {
-                    $env['dirty'][$env['pos']] = false;
+                    // Rebuilt as a list: a write to one index would leave the
+                    // analyser unable to prove `dirty` is still a list.
+                    $env['dirty'] = array_values(array_replace($env['dirty'], [$env['pos'] => false]));
 
                     return "cleaned {$env['pos']}";
                 }

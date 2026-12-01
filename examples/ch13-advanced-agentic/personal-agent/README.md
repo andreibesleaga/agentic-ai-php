@@ -4,7 +4,7 @@ Chapter 13 — OS-Level Personal Agents. PHP replica of
 [`ch13-advanced-agentic/personal-agent`](https://github.com/andreibesleaga/agentic-ai-architectures/tree/main/examples/ch13-advanced-agentic/personal-agent)
 in the [TypeScript original](https://github.com/andreibesleaga/agentic-ai-architectures).
 
-Stack: the official **[`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk)** 0.7.1 (server + client)
+Stack: the official **[`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk)** 0.10.0 (server + client)
 and the official **[`anthropic-ai/sdk`](https://github.com/anthropics/anthropic-sdk-php)** 0.40 — both already
 in the repo-root `composer.json`. No new dependency.
 

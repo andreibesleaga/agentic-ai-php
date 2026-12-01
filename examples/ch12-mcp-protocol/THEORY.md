@@ -30,7 +30,7 @@ and **fail in-band** rather than throwing at the transport.
 
 | | TypeScript (original) | Python | PHP (this repo) |
 | --- | --- | --- | --- |
-| SDK | `@modelcontextprotocol/sdk` | `mcp` (FastMCP) | **`mcp/sdk` 0.7.1** (official) |
+| SDK | `@modelcontextprotocol/sdk` | `mcp` (FastMCP) | **`mcp/sdk` 0.10.0** (official) |
 | Tool declaration | `server.registerTool(...)` | `@mcp.tool(...)` decorator | `#[McpTool]` attribute on a method |
 | Schema source | Zod: `z.string().min(5)` | `Annotated[str, Field(min_length=5)]` | `#[Schema(minLength: 5)]` attribute |
 | Registration | explicit call at import | decorator at import | directory scan for the attribute |

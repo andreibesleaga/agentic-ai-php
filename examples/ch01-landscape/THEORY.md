@@ -40,7 +40,7 @@ still be the same system when a key is present.
 | | TypeScript (original) | Python | PHP (this repo) |
 | --- | --- | --- | --- |
 | Shape | pnpm + Turborepo monorepo, 6 packages, Next.js 15 front end | six-module CLI, ~480 lines | **nested Laravel 13 app — the only one in this repo** |
-| Orchestration | LangGraph.js `StateGraph` + conditional edges | none — plain classes, by design | **official `laravel/ai` v0.10.2 agents** |
+| Orchestration | LangGraph.js `StateGraph` + conditional edges | none — plain classes, by design | **official `laravel/ai` v0.11.3 agents** |
 | Delegation | conditional edge on a Zod `DomainEnum` | `dict` of domain → worker | **sub-agents as tools** (`CanActAsTool` → `AgentTool`) |
 | Routing domains | four: `hardware`, `billing`, `scheduling`, `faq` | three: `billing`, `technical`, `triage` | three — identical to Python (`SupportDomain` enum) |
 | Data access | MCP server over `better-sqlite3`, 9 tools, stdio | frozen in-memory dict of the 16 rows | **SQLite + Eloquent behind domain repository interfaces** |

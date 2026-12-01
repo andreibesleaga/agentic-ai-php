@@ -99,7 +99,7 @@ plumbing, so the maintained library wins.
 
 ## Observability in PHP — the real OpenTelemetry SDK
 
-This example uses `open-telemetry/sdk` (a root dependency, pinned at `1.15.0`). The
+This example uses `open-telemetry/sdk` (a root dependency, pinned at `1.17.0`). The
 pipeline is assembled in `src/Tracing/Tracer.php` and is the ordinary one:
 
 ```

@@ -2,7 +2,7 @@
 
 > The supervisor pattern as a CLI-first Laravel application: one classifier routes a customer message to `billing`, `technical` or `triage`, each specialist answers from a real `orders` table through one tool, and every eligible refund halts as a persisted approval row until a person decides. Built on the official `laravel/ai` SDK, whose sub-agents-as-tools feature makes the routing decision *be* a tool call rather than a string to parse.
 
-Chapter 1 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + Laravel 13 + `laravel/ai` v0.10.2 (pinned exactly; pre-1.0). Run with `php artisan support:handle "my invoice is wrong"`.
+Chapter 1 companion example for *Agentic AI Architectures: Multi-Agent System Patterns with TypeScript* (Besleaga, Wiley) — PHP replica. Stack: PHP 8.3 + Laravel 13 + `laravel/ai` v0.11.3 (pinned exactly; pre-1.0). Run with `php artisan support:handle "my invoice is wrong"`.
 
 **This is the only nested application in the repository.** It owns its `composer.json`, `vendor/`, `artisan` and `.gitignore`, and is excluded from the root PSR-4 map, `phpunit.xml`, `phpstan.neon` and `rector.php`. Every command below runs in this directory, never at the repo root.
 

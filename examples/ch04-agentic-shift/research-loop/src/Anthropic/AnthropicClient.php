@@ -82,7 +82,10 @@ final readonly class AnthropicClient implements MessagesClient
     {
         $blocks = [];
         foreach ($message->content as $block) {
-            $blocks[] = array_filter($block->jsonSerialize(), static fn (mixed $value): bool => $value !== null);
+            // The SDK serialises a block with no fields as an empty object.
+            $serialized = $block->jsonSerialize();
+            $fields = $serialized instanceof \stdClass ? get_object_vars($serialized) : $serialized;
+            $blocks[] = array_filter($fields, static fn (mixed $value): bool => $value !== null);
         }
 
         return $blocks;

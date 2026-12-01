@@ -99,12 +99,12 @@ complexity limits, Rector drift detection, tests).
 | ---- | ------- | ----- |
 | PHP | 8.3+ | `declare(strict_types=1)` everywhere; matrix-tested on 8.3 and 8.4 in CI (8.5 advisory); tested on 8.3.29; 8.3.6 crashes in one ch13 test |
 | Composer | latest 2.x | one root `composer.json`; the sole exception is Ch 1 `customer-support`, a nested Laravel app with its own manifest |
-| PHPUnit | 11.5.56 | one `<testsuite>` per chapter; `live` group excluded by default |
+| PHPUnit | 11.5.58 | one `<testsuite>` per chapter; `live` group excluded by default |
 | PHPStan | **level 9** | run over `examples/`; forces every `mixed` from a wire or file to be narrowed before use |
 | PHPMD | complexity ruleset | cyclomatic < 8, methods < 30 lines, via `./scripts/phpmd.sh` |
 | php-cs-fixer | PSR-12 + five rules | strict types, short arrays, ordered and no unused imports, trailing commas; run over `examples/` except the nested Laravel app |
 | Rector | drift detector | `--dry-run` only; a suggested rewrite means the code has drifted from the idioms this repo teaches |
-| Infection | 0.35.8 | mutation testing via `composer mutate`; `infection.json5` sets MSI >= 85 % and covered MSI >= 90 %; not part of `composer check` or CI |
+| Infection | 0.35.12 | mutation testing via `composer mutate`; `infection.json5` sets MSI >= 85 % and covered MSI >= 90 %; not part of `composer check` or CI |
 
 The two lockfiles — the root `composer.lock` and the nested
 `examples/ch01-landscape/customer-support/composer.lock` — are the reproducible

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace AgenticAi\Ch16\HybridAgent;
 
-use Mcp\Capability\Registry\Container;
-use Mcp\Server;
+use Mcp\Server\Capability\Registry\Container;
+use Mcp\Server\Server;
 use Mcp\Server\Session\FileSessionStore;
 use Mcp\Server\Session\SessionStoreInterface;
 

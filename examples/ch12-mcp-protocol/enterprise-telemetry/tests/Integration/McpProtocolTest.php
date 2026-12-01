@@ -107,7 +107,8 @@ final class McpProtocolTest extends TestCase
         $error = $frames[1]['error'];
         self::assertIsArray($error);
         self::assertSame(-32602, $error['code']);
-        self::assertStringContainsString('Minimum string length is 5', (string) $error['message']);
+        self::assertStringContainsString('customerId', (string) $error['message']);
+        self::assertStringContainsString('at least 5 characters', (string) $error['message']);
 
         // And the handler never ran, so it never logged a fetch.
         self::assertSame('', $fixture->diagnostics());
