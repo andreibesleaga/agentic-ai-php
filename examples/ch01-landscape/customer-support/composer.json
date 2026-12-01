@@ -7,16 +7,16 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "laravel/ai": "0.10.2",
-        "laravel/framework": "13.40.0",
+        "laravel/ai": "0.11.3",
+        "laravel/framework": "13.43.0",
         "psr/clock": "1.0.0"
     },
     "require-dev": {
-        "larastan/larastan": "3.10.0",
-        "laravel/pint": "1.30.3",
-        "mockery/mockery": "1.6.12",
-        "nunomaduro/collision": "8.9.5",
-        "phpunit/phpunit": "12.5.33"
+        "larastan/larastan": "3.15.0",
+        "laravel/pint": "1.32.3",
+        "mockery/mockery": "1.6.15",
+        "nunomaduro/collision": "8.9.6",
+        "phpunit/phpunit": "12.5.45"
     },
     "autoload": {
         "psr-4": {
