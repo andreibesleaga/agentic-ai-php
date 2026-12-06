@@ -33,12 +33,12 @@
         "guzzlehttp/guzzle": "7.17.0",
         "mcp/sdk": "0.10.0",
         "neuron-core/neuron-ai": "3.17.2",
-        "open-telemetry/sdk": "1.17.0",
+        "open-telemetry/sdk": "1.18.0",
         "openai-php/client": "0.22.0",
         "psr/clock": "1.0.0",
         "slim/psr7": "1.8.1",
         "slim/slim": "4.15.3",
-        "symfony/yaml": "7.4.24",
+        "symfony/yaml": "7.4.25",
         "vlucas/phpdotenv": "5.8.1"
     },
     "require-dev": {
@@ -47,7 +47,7 @@
         "phpmd/phpmd": "2.15.0",
         "phpstan/phpstan": "2.3.7",
         "phpunit/phpunit": "11.5.58",
-        "rector/rector": "2.8.5"
+        "rector/rector": "2.9.2"
     },
     "autoload": {
         "psr-4": {
