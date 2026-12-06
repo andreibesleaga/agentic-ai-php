@@ -147,10 +147,12 @@ composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
 ```
 
 CI (`.github/workflows/ci.yml`) runs on pushes and pull requests to `updates` and on
-manual dispatch, with every provider key set to empty. Dependabot opens a weekly grouped pull
-request against `updates` (same major version only, releases at least 7 days old). Every Monday
-`.github/workflows/weekly.yml` starts this CI on `updates`, so the full offline suite and the
-dependency audit run there; a failure opens an issue. Each CI run covers:
+manual dispatch, with every provider key set to empty. Dependabot proposes same-major updates once
+a quarter, as a grouped pull request against `updates` (releases at least 7 days old). Every Monday
+`.github/workflows/weekly.yml` starts this CI on `updates`, so the full offline suite runs there; a
+failing run opens an issue. In that scheduled run a new advisory is reported as a warning and is
+cleared at the next quarterly update; on every push and pull request the audit must pass. Each CI
+run covers:
 PHPUnit and the smoke run on PHP 8.3 and 8.4 (8.5 advisory, allowed to fail);
 PHPStan, PHPMD, php-cs-fixer, Rector and `composer audit` on 8.3; and
 `php artisan test`, Larastan and Pint for the nested Laravel app. The test job also runs

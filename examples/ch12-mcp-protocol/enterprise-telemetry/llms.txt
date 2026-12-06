@@ -30,7 +30,9 @@ Run: `php examples/ch12-mcp-protocol/enterprise-telemetry/bin/main.php`
 Run tests: `php vendor/bin/phpunit --testsuite ch12` (38 tests, keyless, offline). Live: `OPENROUTER_API_KEY=… php vendor/bin/phpunit --group live --testsuite ch12`.
 
 ## Environment
-All optional. `OPENROUTER_API_KEY` turns the summary into a model-written sentence; `OPENROUTER_MODEL` overrides `anthropic/claude-haiku-4.5`; `TELEMETRY_FAKE_NOW` pins `lastSeenAt`. The demo client forwards only these three to the server process, so no other key in your shell can reach it.
+All optional. `OPENROUTER_API_KEY` turns the summary into a model-written sentence; `OPENROUTER_MODEL` overrides `~anthropic/claude-haiku-latest`; `TELEMETRY_FAKE_NOW` pins `lastSeenAt`. The demo client forwards only these three to the server process, so no other key in your shell can reach it.
+
+The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 
 ## Original
 TypeScript original: `agentic-ai-architectures/examples/ch12-mcp-protocol/enterprise-telemetry` (Bun + `@modelcontextprotocol/sdk` + Zod). Same tool name, same parameters, same two content parts, same fixed record (`Enterprise`, 142 seats, 9800 USD MRR) and the same JSON bytes.

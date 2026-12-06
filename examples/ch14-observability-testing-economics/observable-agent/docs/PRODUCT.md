@@ -129,9 +129,9 @@ whole thing runs with zero network calls.
 
 3. *As a quality engineer, I want a Verifier Agent of a different family so
    that single-model failure modes don't pass review.*
-   - Given the loop runs `google/gemini-2.5-flash` through
+   - Given the loop runs a Gemini Flash model through
      `openai-php/client`, when the verifier grades the candidate it runs
-     `openai/gpt-4o-mini` through a different interface, a different HTTP stack
+     a GPT mini model through a different interface, a different HTTP stack
      and a different wire protocol (§14.6.2).
 
 4. *As an operator, I want graceful degradation at 75 % budget so that a

@@ -17,7 +17,7 @@ use OpenAI\Contracts\ClientContract;
 final readonly class OpenRouterCompleter implements ChatCompleter
 {
     /** Same default model `llm.ts` uses. */
-    public const string DEFAULT_MODEL = 'anthropic/claude-haiku-4.5';
+    public const string DEFAULT_MODEL = '~anthropic/claude-haiku-latest';
 
     private const string BASE_URI = 'openrouter.ai/api/v1';
 

@@ -29,7 +29,7 @@ final readonly class OpenRouterPlanner implements Planner
     /** OpenAI-compatible base URL; the SDK appends `/chat/completions`. */
     public const string OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 
-    public const string DEFAULT_MODEL = 'google/gemini-2.5-flash';
+    public const string DEFAULT_MODEL = '~google/gemini-flash-latest';
 
     private const int MAX_TOKENS = 1024;
 

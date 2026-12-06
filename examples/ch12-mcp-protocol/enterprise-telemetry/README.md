@@ -121,7 +121,7 @@ OPENROUTER_API_KEY=sk-or-… php examples/ch12-mcp-protocol/enterprise-telemetry
 ```
 
 With a key set, the first content part is a one-sentence summary written by
-`anthropic/claude-haiku-4.5` (override with `OPENROUTER_MODEL`). Everything else is unchanged, and
+`~anthropic/claude-haiku-latest` (override with `OPENROUTER_MODEL`). Everything else is unchanged, and
 any provider failure degrades silently to the offline template — see
 [`.env.example`](./.env.example).
 
@@ -187,7 +187,7 @@ OPENROUTER_API_KEY=sk-or-… php vendor/bin/phpunit --group live --testsuite ch1
   everything when you hand it `null`. `TelemetryDemo::childEnvironment()` is this port's equivalent
   of the TypeScript helper, and the reason the offline test run is airtight.
 - **`fetch` becomes `openai-php/client` pointed at OpenRouter.** The TypeScript hand-rolls the HTTP
-  call. The same provider, the same default model (`anthropic/claude-haiku-4.5`), the same 80-token
+  call. The same provider, the same default model (`~anthropic/claude-haiku-latest`), the same 80-token
   cap and the same prompt string — one less hand-rolled HTTP client, and the third arm of the
   offline-fallback seam becomes testable through the SDK's own `ClientFake`.
 - **Fifteen small files in `src/` where TypeScript has three.** PSR-4 is one class per file; the record, the
@@ -222,8 +222,10 @@ How this would change at scale, without changing what the example teaches:
 ## Environment variables
 
 - `OPENROUTER_API_KEY` — optional; enables the LLM-generated summary. Absent → deterministic template.
-- `OPENROUTER_MODEL` — optional; default `anthropic/claude-haiku-4.5`.
+- `OPENROUTER_MODEL` — optional; default `~anthropic/claude-haiku-latest`.
 - `TELEMETRY_FAKE_NOW` — optional; pins `lastSeenAt` for reproducible output.
+
+The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 
 ## License
 

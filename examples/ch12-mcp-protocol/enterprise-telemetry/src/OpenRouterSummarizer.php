@@ -21,7 +21,7 @@ final readonly class OpenRouterSummarizer implements TelemetrySummarizer
     /** OpenAI-compatible base URL; the SDK appends `/chat/completions`. */
     public const string OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 
-    public const string DEFAULT_MODEL = 'anthropic/claude-haiku-4.5';
+    public const string DEFAULT_MODEL = '~anthropic/claude-haiku-latest';
 
     private const int MAX_TOKENS = 80;
 

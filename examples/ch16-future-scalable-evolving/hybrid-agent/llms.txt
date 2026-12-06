@@ -34,7 +34,9 @@ Run the MCP server: `php -S 127.0.0.1:8080 -d output_buffering=0 examples/ch16-f
 Run tests: `php vendor/bin/phpunit --testsuite ch16` (57 tests, keyless, offline). Live: `OPENROUTER_API_KEY=… php vendor/bin/phpunit --group live --testsuite ch16`.
 
 ## Environment
-All optional. `OPENROUTER_API_KEY` turns the planner live (default model `google/gemini-2.5-flash`, override with `OPENROUTER_MODEL`); `MCP_ENDPOINT` defaults to `http://127.0.0.1:8080/mcp` and an unreachable endpoint is not fatal; `TOKEN_BUDGET` (20000) and `MAX_ITER` (5) are the two caps; `REFLECTIONS_PATH` is the Experience Buffer. `MCP_DB_DIR` and `MCP_SESSION_DIR` are read by the server only.
+All optional. `OPENROUTER_API_KEY` turns the planner live (default model `~google/gemini-flash-latest`, override with `OPENROUTER_MODEL`); `MCP_ENDPOINT` defaults to `http://127.0.0.1:8080/mcp` and an unreachable endpoint is not fatal; `TOKEN_BUDGET` (20000) and `MAX_ITER` (5) are the two caps; `REFLECTIONS_PATH` is the Experience Buffer. `MCP_DB_DIR` and `MCP_SESSION_DIR` are read by the server only.
+
+The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 
 ## Original
 TypeScript original: `agentic-ai-architectures/examples/ch16-future-scalable-evolving/hybrid-agent` (Bun + `@modelcontextprotocol/sdk` + Zod + `bun:sqlite`). Same loop shape, same plan schema, same system prompt, same 50-row seed, same `query_orders` contract.

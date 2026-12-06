@@ -33,7 +33,7 @@ shared machinery is the seam (`Llm`, `MockLlm`, `OpenRouterLlm`, `FallbackLlm`, 
 | Planning-DAG fan-out | `Promise.all` over the ready set | sequential | **sequential** — no cheap in-process concurrency; `curl_multi` deliberately not introduced |
 | Files | `src/patterns/01-…08-*.ts` | `src/patterns/p01_…p08_*.py` | `src/Patterns/*.php` (one class each) |
 
-Model tiers are identical in all three (`google/gemini-2.5-flash` / `-flash-lite` / `-pro`,
+Model tiers are identical in all three (`~google/gemini-flash-latest` / `~anthropic/claude-haiku-latest` / `~google/gemini-pro-latest`,
 overridable through `OPENROUTER_MODEL*`). The two real divergences are **validation** (schema
 library → hand-written functions, same "typed error fed back to the model on retry" behaviour) and
 **DAG concurrency**, which the PHP port reports honestly rather than faking.

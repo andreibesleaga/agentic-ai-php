@@ -129,7 +129,10 @@ jobs:
       - name: Rector (drift detection)
         run: vendor/bin/rector process --dry-run
 
+      # A scheduled run reports a new advisory as a warning and does not open an issue;
+      # on a push or pull request the audit still fails the job.
       - name: Composer audit
+        continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
         run: composer audit --no-interaction
 
   laravel-app:
@@ -171,6 +174,7 @@ jobs:
         run: vendor/bin/pint --test
 
       - name: Composer audit (nested Laravel lock)
+        continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
         working-directory: examples/ch01-landscape/customer-support
         run: composer audit --no-interaction
 

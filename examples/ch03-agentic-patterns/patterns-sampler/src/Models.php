@@ -14,20 +14,20 @@ final class Models
     {
         $value = getenv('OPENROUTER_MODEL');
 
-        return $value !== false && $value !== '' ? $value : 'google/gemini-2.5-flash';
+        return $value !== false && $value !== '' ? $value : '~google/gemini-flash-latest';
     }
 
     public static function small(): string
     {
         $value = getenv('OPENROUTER_MODEL_SMALL');
 
-        return $value !== false && $value !== '' ? $value : 'google/gemini-2.5-flash-lite';
+        return $value !== false && $value !== '' ? $value : '~anthropic/claude-haiku-latest';
     }
 
     public static function frontier(): string
     {
         $value = getenv('OPENROUTER_MODEL_FRONTIER');
 
-        return $value !== false && $value !== '' ? $value : 'google/gemini-2.5-pro';
+        return $value !== false && $value !== '' ? $value : '~google/gemini-pro-latest';
     }
 }

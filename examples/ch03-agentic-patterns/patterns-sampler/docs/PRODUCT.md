@@ -4,7 +4,7 @@
 
 ## 1. Summary
 
-A PHP port of the TypeScript `ch03-agentic-patterns/patterns-sampler`: eight tiny, single-shot demos, each one plain PHP class over the same one-call `Llm` seam — no framework. Each demo makes one visible LLM call at a time and prints a step-by-step trace: Five-Step Loop, Reflection, Tool Use & ACI, Planning-as-DAG, Supervisor team, Evaluator-Optimizer, Dynamic Routing, and Handoff/Swarm. The `Llm` interface has two implementations — a scripted, deterministic `MockLlm` for offline runs and tests, and `OpenRouterLlm` for live calls against `google/gemini-2.5-*` tiers via the root `openai-php/client` package. Adds zero new dependencies.
+A PHP port of the TypeScript `ch03-agentic-patterns/patterns-sampler`: eight tiny, single-shot demos, each one plain PHP class over the same one-call `Llm` seam — no framework. Each demo makes one visible LLM call at a time and prints a step-by-step trace: Five-Step Loop, Reflection, Tool Use & ACI, Planning-as-DAG, Supervisor team, Evaluator-Optimizer, Dynamic Routing, and Handoff/Swarm. The `Llm` interface has two implementations — a scripted, deterministic `MockLlm` for offline runs and tests, and `OpenRouterLlm` for live calls against OpenRouter's rolling Gemini and Claude Haiku aliases via the root `openai-php/client` package. Adds zero new dependencies.
 
 ## 2. PRD — see README.md
 
@@ -94,5 +94,5 @@ This port carries the same eight-pattern, one-seam shape as the TypeScript origi
 
 - Manuscript: Ch3 §3.2 (Five-Step Loop), §3.3 (Reflection, Tool Use & ACI, Planning, Multi-Agent), §3.4 (Evaluator-Optimizer, Dynamic Routing, Handoff/Swarm).
 - Code: `src/{Llm,LlmRequest,LlmResponse,OpenRouterLlm,MockLlm,FallbackLlm,LlmFactory,Clock,RealClock,FixedClock,TraceLine,Tracer}.php`; `src/Patterns/*.php`; `bin/main.php`; `tests/`.
-- External: `openai-php/client` (repo root), OpenRouter gateway (`google/gemini-2.5-{flash,flash-lite,pro}`).
+- External: `openai-php/client` (repo root), OpenRouter gateway (`~google/gemini-flash-latest`, `~anthropic/claude-haiku-latest`, `~google/gemini-pro-latest`).
 - Cross-chapter: Ch11 (A2A is the cross-org version of Handoff/Swarm), Ch12 (MCP standardises the ACI boundary Tool Use previews); the TypeScript original at `agentic-ai-architectures/examples/ch03-agentic-patterns/patterns-sampler` is the reference implementation this port mirrors.

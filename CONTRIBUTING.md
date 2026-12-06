@@ -44,9 +44,10 @@ composer check       # cs-fixer + PHPStan 9 + PHPMD + Rector drift + tests
 
 The verified toolchain is in the root [README](./README.md#verified-toolchain-target-baseline).
 
-Dependabot opens a weekly grouped pull request against `updates` (same major version only,
-releases at least 7 days old). Every Monday the full offline suite and the dependency audit run
-on `updates`; a failure opens an issue. A plain `git clone` gives the released state and
+Dependabot proposes same-major updates once a quarter, as a grouped pull request against `updates`
+(releases at least 7 days old). Every Monday the full offline suite runs on `updates`; a failing run
+opens an issue. In that scheduled run a new advisory is reported as a warning and is cleared at the
+next quarterly update; on every push and pull request the audit must pass. A plain `git clone` gives the released state and
 `git switch updates` gives the latest patched dependencies.
 
 What CI runs is described in [README → Verifying this repo](./README.md#verifying-this-repo).
