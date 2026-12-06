@@ -13,17 +13,17 @@ final class Models
 {
     public static function default(): string
     {
-        return self::env('OPENROUTER_MODEL') ?? 'google/gemini-2.5-flash';
+        return self::env('OPENROUTER_MODEL') ?? '~google/gemini-flash-latest';
     }
 
     public static function small(): string
     {
-        return self::env('OPENROUTER_MODEL_SMALL') ?? 'google/gemini-2.5-flash-lite';
+        return self::env('OPENROUTER_MODEL_SMALL') ?? '~anthropic/claude-haiku-latest';
     }
 
     public static function frontier(): string
     {
-        return self::env('OPENROUTER_MODEL_FRONTIER') ?? 'google/gemini-2.5-pro';
+        return self::env('OPENROUTER_MODEL_FRONTIER') ?? '~google/gemini-pro-latest';
     }
 
     private static function env(string $name): ?string

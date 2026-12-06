@@ -36,7 +36,7 @@ differ. `tests/Integration/VendoredBufferTest.php` fails CI if a copy ever drift
 | Offline proposer | scripted 3-plan cycle | scripted 3-plan cycle | scripted 3-plan cycle (`ScriptedProposer`) |
 | Vendored Ch 6 buffer | byte-identical to `ch06/buffer.ts` | byte-identical to `ch06/buffer.py` | identical **apart from the `namespace` line**, enforced by a test |
 | Clock | `Date.now()` inline | injected | injected via `LoopSettings` |
-| Model default | `anthropic/claude-haiku-4.5` | same | same |
+| Model default | `~anthropic/claude-haiku-latest` | same | same |
 
 `LoopResult` is the row worth reading twice: it is the same union expressed three ways, and each
 language picks the shape its type system actually rewards. PHP cannot narrow on a boolean field, so

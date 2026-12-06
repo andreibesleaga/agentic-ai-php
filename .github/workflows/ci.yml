@@ -129,8 +129,22 @@ jobs:
       - name: Rector (drift detection)
         run: vendor/bin/rector process --dry-run
 
+      # On a push or pull request any advisory fails the job. In a run started by weekly.yml or by
+      # hand (workflow_dispatch) an advisory is reported as a warning and opens no issue: it is
+      # cleared at the next quarterly update. Any other failure of the audit still fails the job.
       - name: Composer audit
-        run: composer audit --no-interaction
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set +e
+          composer audit --no-interaction 2>&1 | tee /tmp/audit.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ] && [ "$EVENT" = "workflow_dispatch" ] && grep -q 'security vulnerability advisor' /tmp/audit.txt; then
+            echo "::warning::composer audit reports advisories; they are cleared at the next quarterly update."
+            exit 0
+          fi
+          exit "$status"
 
   laravel-app:
     name: Nested Laravel app (ch01 customer-support)
@@ -170,9 +184,21 @@ jobs:
         working-directory: examples/ch01-landscape/customer-support
         run: vendor/bin/pint --test
 
+      # Same rule as the root audit: a warning in a scheduled or manual run, a failure otherwise.
       - name: Composer audit (nested Laravel lock)
         working-directory: examples/ch01-landscape/customer-support
-        run: composer audit --no-interaction
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set +e
+          composer audit --no-interaction 2>&1 | tee /tmp/audit-laravel.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ] && [ "$EVENT" = "workflow_dispatch" ] && grep -q 'security vulnerability advisor' /tmp/audit-laravel.txt; then
+            echo "::warning::composer audit reports advisories; they are cleared at the next quarterly update."
+            exit 0
+          fi
+          exit "$status"
 
   report:
     name: Weekly check issue (open on failure, close when green)

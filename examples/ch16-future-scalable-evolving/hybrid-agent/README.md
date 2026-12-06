@@ -145,7 +145,7 @@ cp examples/ch16-future-scalable-evolving/hybrid-agent/.env.example \
 OPENROUTER_API_KEY=sk-or-… php examples/ch16-future-scalable-evolving/hybrid-agent/bin/main.php
 ```
 
-With a key set, the plan comes from `google/gemini-2.5-flash` on OpenRouter (override with
+With a key set, the plan comes from `~google/gemini-flash-latest` on OpenRouter (override with
 `OPENROUTER_MODEL`) in JSON-object mode, using the TypeScript original's system prompt verbatim. Any
 provider failure degrades silently to the offline plan — see [`.env.example`](./.env.example).
 
@@ -260,10 +260,12 @@ How this would change at scale, without changing what the example teaches:
 All optional; see [`.env.example`](./.env.example) for the full list with defaults.
 
 - `OPENROUTER_API_KEY` — turns the planner live. Absent → the deterministic offline plan.
-- `OPENROUTER_MODEL` — default `google/gemini-2.5-flash`.
+- `OPENROUTER_MODEL` — default `~google/gemini-flash-latest`.
 - `MCP_ENDPOINT` — default `http://127.0.0.1:8080/mcp`. Unreachable is not fatal.
 - `TOKEN_BUDGET` / `MAX_ITER` — the two hard caps; defaults 20000 and 5.
 - `REFLECTIONS_PATH` — the §6.4 Experience Buffer; default `./reflections.jsonl`.
+
+The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 - `MCP_DB_DIR` / `MCP_SESSION_DIR` — read by `src/server.php` only.
 
 ## License

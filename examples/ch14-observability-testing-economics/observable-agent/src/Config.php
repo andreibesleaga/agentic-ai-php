@@ -45,12 +45,12 @@ final class Config
      */
     public const string OPENROUTER_ANTHROPIC_BASE_URL = 'https://openrouter.ai/api';
 
-    public const string DEFAULT_PRIMARY_MODEL = 'google/gemini-2.5-flash';
+    public const string DEFAULT_PRIMARY_MODEL = '~google/gemini-flash-latest';
 
-    public const string DEFAULT_SMALL_MODEL = 'google/gemini-2.5-flash-lite';
+    public const string DEFAULT_SMALL_MODEL = '~anthropic/claude-haiku-latest';
 
     /** Deliberately a different family from the loop — see §14.6.2. */
-    public const string DEFAULT_VERIFIER_MODEL = 'openai/gpt-4o-mini';
+    public const string DEFAULT_VERIFIER_MODEL = '~openai/gpt-mini-latest';
 
     public function primaryModel(): string
     {

@@ -97,6 +97,12 @@ wraps the call would let these escape.
 - **Chapter 14 keeps the TypeScript's two-client split** (Anthropic for the verifier, OpenAI/
   OpenRouter for the loop). That is not redundancy: running the verifier on a different SDK *and*
   model family is what makes the chapter's Byzantine-fault argument.
+- **The OpenRouter model defaults differ from the printed ones.** The book prints versioned ids
+  (`google/gemini-2.5-flash`, `google/gemini-2.5-pro`, `anthropic/claude-haiku-4.5`,
+  `openai/gpt-4o-mini`); OpenRouter retired some of them in December 2026, so the PHP examples default
+  to its rolling aliases (`~google/gemini-flash-latest`, `~google/gemini-pro-latest`,
+  `~anthropic/claude-haiku-latest`, `~openai/gpt-mini-latest`), which always point to the newest
+  model of a family. Set the `OPENROUTER_MODEL*` variable to pin one.
 - **Chapter 7's `LoopResult`** is an interface plus two classes, faithful to the TypeScript
   discriminated union. Python uses a single dataclass. All three are correct in their own language.
 - **Per-example `Clock` interfaces rather than PSR-20 everywhere.** `psr/clock` returns a

@@ -14,8 +14,8 @@ use AgenticAi\Ch14\ObservableAgent\Tracing\Tracer;
  * three layers in this port: a different interface ({@see VerifierClient} vs
  * the loop's `AgentClient`), a different wire protocol (Anthropic Messages vs
  * OpenAI chat completions, through a different HTTP stack), and a different
- * model family on OpenRouter (`openai/gpt-4o-mini` by default while the loop
- * runs `google/gemini-2.5-flash`). A checker that shares its failure modes
+ * model family on OpenRouter (a GPT mini model by default while the loop
+ * runs a Gemini Flash model). A checker that shares its failure modes
  * with the thing it checks is not a check.
  *
  * The verdict parsing is deliberately **total**: PASS, `REJECT: <reason>`,

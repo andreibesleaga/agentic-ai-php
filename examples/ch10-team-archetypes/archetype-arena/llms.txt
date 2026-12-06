@@ -47,10 +47,12 @@ Run live tests: `RUN_LIVE_TESTS=1 OPENROUTER_API_KEY=sk-or-... php vendor/bin/ph
 ## Environment
 All optional; unset is the supported default.
 - `OPENROUTER_API_KEY` — set it and `LlmFactory` returns `OpenRouterLlm` behind `FallbackLlm` (a failed call continues from the script); every archetype's `run()` is unchanged and `bin/main.php` prints `LIVE (OpenRouter)` instead of `offline (MockLlm)`
-- `OPENROUTER_MODEL` — default `google/gemini-2.5-flash`
-- `OPENROUTER_MODEL_SMALL` — default `google/gemini-2.5-flash-lite`
-- `OPENROUTER_MODEL_FRONTIER` — default `google/gemini-2.5-pro`
+- `OPENROUTER_MODEL` — default `~google/gemini-flash-latest`
+- `OPENROUTER_MODEL_SMALL` — default `~anthropic/claude-haiku-latest`
+- `OPENROUTER_MODEL_FRONTIER` — default `~google/gemini-pro-latest`
 - `RUN_LIVE_TESTS` — must be `1`, together with a key, for the live group to run
+
+The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 
 ## Original
 TypeScript original: `agentic-ai-architectures/examples/ch10-team-archetypes/archetype-arena` (Bun + `openai` + `zod`). Same four archetypes, same ticket fixture, same metrics table. Two documented deviations: structured output is validated by hand-written functions instead of zod (same typed-error-fed-back retry), and fan-out runs **sequentially** — the TypeScript uses `Promise.all` in round-robin, PHP has no cheap in-process concurrency, and the `wall ms` column reports that honestly rather than hiding it.

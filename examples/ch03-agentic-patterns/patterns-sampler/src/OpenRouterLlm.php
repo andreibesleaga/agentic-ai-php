@@ -35,7 +35,9 @@ final readonly class OpenRouterLlm implements Llm
     {
         $parameters = [
             'model' => $request->model ?? Models::default(),
-            'max_tokens' => 1024,
+            // 4096, not the printed 1024: a reasoning model can spend a small budget on
+            // thinking alone and return an empty reply.
+            'max_tokens' => 4096,
             'messages' => [
                 ['role' => 'system', 'content' => $request->system],
                 ['role' => 'user', 'content' => $request->user],

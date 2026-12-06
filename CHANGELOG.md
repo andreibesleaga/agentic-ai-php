@@ -6,7 +6,9 @@ so `main` and `updates` differ only while a verification is in progress.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). Dates are ISO-8601.
 
-## [Unreleased]
+## [1.0.1] — 2026-12-06
+
+Erratum release: `main` is fast-forwarded to this state and tagged `v1.0.1`.
 
 ### Changed
 
@@ -33,6 +35,29 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). 
 - `rector.php`: Rector 2.8 renamed rules this repository had already reviewed and muted; the new
   names are muted for the same reasons, and four entries for removed rules are gone. No example
   file was rewritten.
+- **OpenRouter model defaults are now rolling aliases.** OpenRouter stopped serving
+  `google/gemini-2.5-flash` and `google/gemini-2.5-pro` in December 2026, so live mode failed for a
+  reader who set only a key. The defaults in ch03 `patterns-sampler`, ch07 `validation-reasoning-loop`,
+  ch10 `archetype-arena`, ch11 `concierge-vendor`, ch12 `enterprise-telemetry`, ch14 `observable-agent`
+  and ch16 `hybrid-agent` (code, `.env.example`, tests, READMEs, `llms.txt`) are now
+  `google/gemini-2.5-flash` → `~google/gemini-flash-latest`, `google/gemini-2.5-pro` →
+  `~google/gemini-pro-latest`, `google/gemini-2.5-flash-lite` and `anthropic/claude-haiku-4.5` →
+  `~anthropic/claude-haiku-latest`, `openai/gpt-4o-mini` → `~openai/gpt-mini-latest`. An alias always
+  points to the newest model of its family; set the variable to pin a model. Direct-provider ids
+  (`gemini-2.5-pro`, `claude-haiku-4-5`, `gpt-4o`, `gpt-4o-mini`) are unchanged.
+- ch03 `patterns-sampler`: the model call asks for up to 4096 reply tokens (was 1024). A reasoning model
+  can spend the smaller budget on thinking alone and return an empty reply.
+- Dependabot proposes updates once a quarter instead of weekly (`interval: "quarterly"`, same-major
+  only, 7-day cooldown). The offline suite still runs every Monday on `updates` and a failing run
+  opens an issue.
+- CI: in a scheduled or manual run (`workflow_dispatch`) the two `composer audit` steps report an
+  advisory as a warning and open no issue; on a push or pull request the audit still fails the job,
+  and so does any other failure of the audit in every kind of run.
+
+### Security
+
+- **ch01 customer-support (nested Laravel app):** `laravel/framework` 13.43.0 → 13.44.1 (advisory
+  GHSA-c25c-x5r7-2v5m). Nine packages move, all inside their major version.
 
 ## [1.0.0] — 2026-12-01
 

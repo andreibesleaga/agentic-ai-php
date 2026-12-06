@@ -94,7 +94,7 @@ final class MockedAnthropic
             'id' => 'msg_test',
             'type' => 'message',
             'role' => 'assistant',
-            'model' => 'openai/gpt-4o-mini',
+            'model' => '~openai/gpt-mini-latest',
             'content' => $content,
             'stop_reason' => 'end_turn',
             'stop_sequence' => null,

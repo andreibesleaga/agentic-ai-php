@@ -110,7 +110,7 @@ final class VerifierTest extends TestCase
 
         self::assertSame(Config::DEFAULT_VERIFIER_MODEL, $client->lastModel);
         self::assertNotSame(Config::DEFAULT_PRIMARY_MODEL, $client->lastModel);
-        self::assertSame('openai/gpt-4o-mini', $client->lastModel);
+        self::assertSame('~openai/gpt-mini-latest', $client->lastModel);
     }
 
     #[Test]

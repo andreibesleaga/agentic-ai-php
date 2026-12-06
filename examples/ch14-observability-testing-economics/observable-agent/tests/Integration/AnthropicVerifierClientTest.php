@@ -29,7 +29,7 @@ final class AnthropicVerifierClientTest extends TestCase
     {
         $mock = new MockedAnthropic([MockedAnthropic::reply('PASS')]);
 
-        $mock->lane->judge('openai/gpt-4o-mini', 'Goal: x');
+        $mock->lane->judge('~openai/gpt-mini-latest', 'Goal: x');
 
         $request = $mock->firstRequest();
         self::assertSame('POST', $request->getMethod());
@@ -44,10 +44,10 @@ final class AnthropicVerifierClientTest extends TestCase
     {
         $mock = new MockedAnthropic([MockedAnthropic::reply('PASS')]);
 
-        $mock->lane->judge('openai/gpt-4o-mini', 'grade this');
+        $mock->lane->judge('~openai/gpt-mini-latest', 'grade this');
 
         $payload = $mock->firstPayload();
-        self::assertSame('openai/gpt-4o-mini', $payload['model']);
+        self::assertSame('~openai/gpt-mini-latest', $payload['model']);
         self::assertSame(AnthropicVerifierClient::MAX_TOKENS, $payload['max_tokens']);
         self::assertSame([['role' => 'user', 'content' => 'grade this']], $payload['messages']);
     }

@@ -83,9 +83,9 @@ final class ClientSeamTest extends TestCase
     {
         $config = new Config();
 
-        self::assertSame('google/gemini-2.5-flash', $config->primaryModel());
-        self::assertSame('google/gemini-2.5-flash-lite', $config->smallModel());
-        self::assertSame('openai/gpt-4o-mini', $config->verifierModel());
+        self::assertSame('~google/gemini-flash-latest', $config->primaryModel());
+        self::assertSame('~anthropic/claude-haiku-latest', $config->smallModel());
+        self::assertSame('~openai/gpt-mini-latest', $config->verifierModel());
 
         putenv('OPENROUTER_MODEL_PRIMARY=vendor/other-model');
 

@@ -22,7 +22,7 @@ final readonly class OpenRouterLlm implements Llm
     public const string URL = 'https://openrouter.ai/api/v1/chat/completions';
 
     /** Same default as the TypeScript original; override with OPENROUTER_MODEL. */
-    public const string DEFAULT_MODEL = 'anthropic/claude-haiku-4.5';
+    public const string DEFAULT_MODEL = '~anthropic/claude-haiku-latest';
 
     private const int MAX_TOKENS = 600;
     private const float TIMEOUT_SECONDS = 30.0;

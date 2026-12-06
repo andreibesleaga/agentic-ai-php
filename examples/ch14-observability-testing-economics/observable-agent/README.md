@@ -38,9 +38,9 @@ because a failure taxonomy with a typo in it is not a taxonomy:
 ```
 [+] agent.execute        agent.goal_length=71 agent.decision=final_answer
   [.] agent.plan         agent.iteration=0 gen_ai.system=openrouter
-                         gen_ai.request.model=google/gemini-2.5-flash
+                         gen_ai.request.model=~google/gemini-flash-latest
                          gen_ai.usage.input_tokens=18 gen_ai.usage.output_tokens=43
-  [.] verifier.check     gen_ai.request.model=openai/gpt-4o-mini verifier.verdict=pass
+  [.] verifier.check     gen_ai.request.model=~openai/gpt-mini-latest verifier.verdict=pass
 ```
 
 These are real OpenTelemetry spans: `open-telemetry/sdk` produces the
@@ -67,7 +67,7 @@ free to make the verifier agree.
 
 The TypeScript original anchors that at two layers: a different SDK
 (`@anthropic-ai/sdk` vs `openai`) and a different model family
-(`openai/gpt-4o-mini` while the loop runs `google/gemini-2.5-flash`). **This
+(a GPT mini model while the loop runs a Gemini Flash model). **This
 port keeps the split and adds a third layer**, because PHP's type system can
 enforce it:
 
@@ -78,7 +78,7 @@ enforce it:
 | HTTP stack | the SDK's own transport | PSR-18, discovered independently |
 | Wire protocol | OpenAI chat completions | Anthropic Messages |
 | Base URL | `https://openrouter.ai/api/v1` | `https://openrouter.ai/api` (the SDK shape appends `/v1/messages`) |
-| Default model | `google/gemini-2.5-flash` | `openai/gpt-4o-mini` |
+| Default model | `~google/gemini-flash-latest` | `~openai/gpt-mini-latest` |
 | Output cap | 1024 tokens | 200 tokens (a verdict is short) |
 
 There is no object either role could accidentally share — not in production
@@ -86,7 +86,7 @@ There is no object either role could accidentally share — not in production
 scripted doubles implement different interfaces). `ClientSeamTest` asserts it
 directly. OpenRouter accepts the Anthropic Messages shape and dispatches to
 whatever `model` names, including non-Claude models, which is how
-`openai/gpt-4o-mini` is reachable through an Anthropic-shaped request.
+`~openai/gpt-mini-latest` is reachable through an Anthropic-shaped request.
 
 Both SDKs are the **official** ones: `anthropic-ai/sdk` is Anthropic's own PHP
 SDK, and it is already a root dependency of this repo. It is adopted here
@@ -305,7 +305,7 @@ still prints, and the process exits 0:
 [loop]  offline stub | [verifier] offline stub (different family on purpose - see §14.6.2)
 
   [.] agent.plan (0.1ms) agent.iteration=0 gen_ai.system=openrouter ...
-  [.] verifier.check (0.1ms) gen_ai.request.model=openai/gpt-4o-mini verifier.verdict=pass
+  [.] verifier.check (0.1ms) gen_ai.request.model=~openai/gpt-mini-latest verifier.verdict=pass
 [+] agent.execute (0.3ms) agent.goal_length=71 agent.decision=final_answer
 
 --- result ---
@@ -329,11 +329,13 @@ php examples/ch14-observability-testing-economics/observable-agent/bin/main.php
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
 | `OPENROUTER_API_KEY` | *unset* | Unset or empty → both roles use offline stubs |
-| `OPENROUTER_MODEL_PRIMARY` | `google/gemini-2.5-flash` | The loop's model |
-| `OPENROUTER_MODEL_SMALL` | `google/gemini-2.5-flash-lite` | What the breaker degrades to |
-| `OPENROUTER_MODEL_VERIFIER` | `openai/gpt-4o-mini` | Deliberately a different family |
+| `OPENROUTER_MODEL_PRIMARY` | `~google/gemini-flash-latest` | The loop's model |
+| `OPENROUTER_MODEL_SMALL` | `~anthropic/claude-haiku-latest` | What the breaker degrades to |
+| `OPENROUTER_MODEL_VERIFIER` | `~openai/gpt-mini-latest` | Deliberately a different family |
 | `RUN_LIVE_TESTS` | *unset* | Set to `1` (with a key) to run the `live` group |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | *unset* | Recognised, not wired — prints a note that OTLP needs `open-telemetry/exporter-otlp`, then keeps the console exporter |
+
+The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 
 Exit codes match the TypeScript original: `0` ok, `1` guardrail tripped or
 verifier rejected, `99` unexpected error.

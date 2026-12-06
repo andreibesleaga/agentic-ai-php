@@ -129,10 +129,10 @@ Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` (in this
 directory; it is picked up if `vlucas/phpdotenv` is installed and the
 file is readable). Then run the same commands above; `bin/main.php` prints
 `LIVE (OpenRouter)` instead of `offline (MockLlm)` and every LLM call goes to
-`google/gemini-2.5-flash` (override via `OPENROUTER_MODEL*`). If a live call
+`~google/gemini-flash-latest` (override via `OPENROUTER_MODEL*`). If a live call
 fails (a bad key, no network), the run prints `live call failed (<exception
 class>); continuing offline` on stderr and finishes from its script, so it
-still exits 0.
+still exits 0. The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 
 ## Tests
 

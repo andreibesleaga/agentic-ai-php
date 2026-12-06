@@ -89,10 +89,10 @@ php examples/ch03-agentic-patterns/patterns-sampler/bin/main.php 06      # one d
 To run live, copy `.env.example` to `.env` in this directory and set
 `OPENROUTER_API_KEY`. Then run the same commands above; `bin/main.php` prints
 `LIVE via OpenRouter` instead of `offline MockLlm`, and every call goes to
-`google/gemini-2.5-flash` (override via `OPENROUTER_MODEL`/`OPENROUTER_MODEL_SMALL`/
+`~google/gemini-flash-latest` (override via `OPENROUTER_MODEL`/`OPENROUTER_MODEL_SMALL`/
 `OPENROUTER_MODEL_FRONTIER`). If a live call fails (a bad key, no network), the demo
 prints `live call failed (<exception class>); continuing offline` on stderr and
-finishes from its script, so the run still exits 0.
+finishes from its script, so the run still exits 0. The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 
 ## Tests
 
