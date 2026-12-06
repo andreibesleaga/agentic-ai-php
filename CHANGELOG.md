@@ -50,9 +50,9 @@ Erratum release: `main` is fast-forwarded to this state and tagged `v1.0.1`.
 - Dependabot proposes updates once a quarter instead of weekly (`interval: "quarterly"`, same-major
   only, 7-day cooldown). The offline suite still runs every Monday on `updates` and a failing run
   opens an issue.
-- CI: in a scheduled or manual run (`workflow_dispatch`) the two `composer audit` steps are
-  `continue-on-error`, so a new advisory is a warning and does not open an issue; on a push or pull
-  request the audit still fails the job.
+- CI: in a scheduled or manual run (`workflow_dispatch`) the two `composer audit` steps report an
+  advisory as a warning and open no issue; on a push or pull request the audit still fails the job,
+  and so does any other failure of the audit in every kind of run.
 
 ### Security
 
