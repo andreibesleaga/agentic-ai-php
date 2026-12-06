@@ -8,7 +8,7 @@ translation of the book's TypeScript companion code, and one constraint shapes e
 
 | Branch | Purpose | Accepting changes? |
 | ------ | ------- | ------------------ |
-| `main` | The released state (tag `v1.0.0`, 1 Dec 2026), locked: `updates` is fast-forwarded into it only when an erratum is released. Tag `v1.0.0-print` marks the 21 Oct 2026 print baseline. | No. Every fix — security, correctness or documentation — goes to `updates`. |
+| `main` | The released state (the newest `v1.x` tag; first release `v1.0.0`, 1 Dec 2026), locked: `updates` is fast-forwarded into it only when an erratum is released. Tag `v1.0.0-print` marks the 21 Oct 2026 print baseline. | No. Every fix — security, correctness or documentation — goes to `updates`. |
 | `updates` | Fixes made after the book. | Yes. **Send pull requests here.** |
 
 If you have found an error in a printed listing, report it against the TypeScript repository
