@@ -141,5 +141,5 @@ unchanged except for the front end, and are not duplicated here.
 
 - Manuscript: Ch1 §1.6, `._File:` callouts for `lib/types.ts` and `lib/agent/graph.ts`.
 - TypeScript code: `lib/types.ts`, `lib/agent/{graph,nodes}.ts`, `lib/services/{auditor,compliance}.ts`.
-- External APIs: Firecrawl `POST /v1/scrape`, Tavily `POST /search`, OpenAI `chat/completions`.
+- External APIs: Firecrawl `POST /v2/scrape`, Tavily `POST /search`, OpenAI `chat/completions`.
 - PHP dependencies: `guzzlehttp/guzzle`, `openai-php/client` (both already in the repo root).

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace AgenticAi\Ch01\EnterpriseRiskAuditor;
 
 /**
- * The narrowed shape of a Firecrawl `POST /v1/scrape` reply:
+ * The narrowed shape of a Firecrawl `POST /v2/scrape` reply:
  * `{"success": true, "data": {"markdown": "..."}}`.
  *
  * This type exists so that `json_decode()`'s `mixed` never travels past the

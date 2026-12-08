@@ -6,6 +6,16 @@ so `main` and `updates` differ only while a verification is in progress.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). Dates are ISO-8601.
 
+## [Unreleased]
+
+### Fixed
+
+- **ch01 enterprise-risk-auditor:** the live fetch of the vendor's security page calls Firecrawl's
+  v2 API (`POST https://api.firecrawl.dev/v2/scrape`). Firecrawl's v1 API ends on 10 December 2026
+  (HTTP 410 afterwards); a call to it would fail and the audit would run without the live page.
+  The request and the reply are the same on v2. `FirecrawlScraper::BASE_URL`, two tests,
+  `.env.example` and the example's documents changed; no dependency moved.
+
 ## [1.0.1] — 2026-12-06
 
 Erratum release: `main` is fast-forwarded to this state and tagged `v1.0.1`.

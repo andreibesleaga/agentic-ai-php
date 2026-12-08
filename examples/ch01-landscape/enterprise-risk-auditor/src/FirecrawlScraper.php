@@ -13,19 +13,21 @@ use Psr\Http\Message\RequestInterface;
  * Live Firecrawl over plain HTTP (port of the `@mendable/firecrawl-js` half of
  * `lib/services/auditor.ts`).
  *
- * The TypeScript calls `scrapeUrl(url, { formats: ['markdown'] })`; on the wire
- * that is `POST https://api.firecrawl.dev/v1/scrape` with a bearer token and
- * `{"url": ..., "formats": ["markdown"]}`. Guzzle sends exactly that, which is
- * one dependency fewer than an SDK and — more usefully — lets the tests drive
- * the real request-building code through a `MockHandler` and assert the
- * endpoint, the headers and the body.
+ * The TypeScript calls `scrape(url, { formats: ['markdown'] })`; on the wire
+ * that is `POST https://api.firecrawl.dev/v2/scrape` with a bearer token and
+ * `{"url": ..., "formats": ["markdown"]}` (Firecrawl retired the v1 API on
+ * 10 December 2026; v2 takes the same request and returns the same reply for
+ * this call). Guzzle sends exactly that, which is one dependency fewer than an
+ * SDK and — more usefully — lets the tests drive the real request-building
+ * code through a `MockHandler` and assert the endpoint, the headers and the
+ * body.
  *
  * A call that fails degrades to `$fallback` (the fixture scraper) rather than
  * throwing: a flaky network should cost the audit its inputs, not its life.
  */
 final readonly class FirecrawlScraper implements Scraper
 {
-    public const string BASE_URL = 'https://api.firecrawl.dev/v1';
+    public const string BASE_URL = 'https://api.firecrawl.dev/v2';
 
     private const int TIMEOUT_SECONDS = 60;
 

@@ -75,7 +75,7 @@ final class FirecrawlScraperTest extends TestCase
         $request = $this->lastRequest();
         self::assertSame('# Security', $markdown);
         self::assertSame('POST', $request->getMethod());
-        self::assertSame('https://api.firecrawl.dev/v1/scrape', (string) $request->getUri());
+        self::assertSame('https://api.firecrawl.dev/v2/scrape', (string) $request->getUri());
         self::assertSame('Bearer fc-test', $request->getHeaderLine('Authorization'));
         self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
         self::assertSame(
@@ -89,9 +89,9 @@ final class FirecrawlScraperTest extends TestCase
     {
         $reply = new Response(200, [], '{"data":{"markdown":"x"}}');
 
-        $this->scraper($reply, 'https://firecrawl.internal/v1')->scrape('https://acme.com/security');
+        $this->scraper($reply, 'https://firecrawl.internal/v2')->scrape('https://acme.com/security');
 
-        self::assertSame('https://firecrawl.internal/v1/scrape', (string) $this->lastRequest()->getUri());
+        self::assertSame('https://firecrawl.internal/v2/scrape', (string) $this->lastRequest()->getUri());
     }
 
     /** @return iterable<string, array{string}> */

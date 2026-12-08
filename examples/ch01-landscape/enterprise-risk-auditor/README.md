@@ -119,7 +119,7 @@ php examples/ch01-landscape/enterprise-risk-auditor/bin/main.php --vendor-url ht
 | -------- | ----- | --------------- |
 | `OPENAI_API_KEY` | analysis — `chat/completions` risk summary | `TemplateLlm` (base 20 + 12/gap + 25 if breach coverage) |
 | `TAVILY_API_KEY` | research — `POST https://api.tavily.com/search` | `fixtures/search_results.json` |
-| `FIRECRAWL_API_KEY` | research — `POST https://api.firecrawl.dev/v1/scrape` | `fixtures/security_pages/<host>.html`, rendered locally |
+| `FIRECRAWL_API_KEY` | research — `POST https://api.firecrawl.dev/v2/scrape` | `fixtures/security_pages/<host>.html`, rendered locally |
 | `OPENAI_MODEL` | optional model override | `gpt-4o` (the TypeScript original's model) |
 
 The three keys are independent: set only one and only that stage goes live.
@@ -154,7 +154,7 @@ fixtures and templates) in the keyless suite; none of them is stubbed away.
   `updateState()` + `invoke(null)` to resume. There is no LangGraph for PHP, and at four sequential
   nodes a framework would hide the lesson. (This port is a sequential CLI pipeline by design.)
 - **No Tavily/Firecrawl SDKs.** Both APIs are called directly with Guzzle — `POST /search` with
-  `{"query", "search_depth": "advanced"}` and `POST /v1/scrape` with `{"url", "formats":
+  `{"query", "search_depth": "advanced"}` and `POST /v2/scrape` with `{"url", "formats":
   ["markdown"]}`, bearer auth on both. Same endpoints, same parameters, one fewer dependency, and
   the tests drive the real request-building code through a Guzzle `MockHandler` and assert the
   endpoint, headers and body.
