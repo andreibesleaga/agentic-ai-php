@@ -6,7 +6,9 @@ so `main` and `updates` differ only while a verification is in progress.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). Dates are ISO-8601.
 
-## [Unreleased]
+## [1.0.2] — 2026-12-08
+
+Erratum release: `main` is fast-forwarded to this state and tagged `v1.0.2`.
 
 ### Fixed
 
