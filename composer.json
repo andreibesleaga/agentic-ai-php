@@ -30,7 +30,7 @@
         "anthropic-ai/sdk": "0.61.0",
         "firebase/php-jwt": "7.2.2",
         "google-gemini-php/client": "2.8.0",
-        "guzzlehttp/guzzle": "7.17.0",
+        "guzzlehttp/guzzle": "7.17.4",
         "mcp/sdk": "0.10.0",
         "neuron-core/neuron-ai": "3.17.2",
         "open-telemetry/sdk": "1.17.0",
