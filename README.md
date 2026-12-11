@@ -15,6 +15,11 @@
 > related projects. The author's curated lists:
 > [awesome-ai-php](https://github.com/andreibesleaga/awesome-ai-php) and
 > [awesome-agentic-ai-js](https://github.com/andreibesleaga/awesome-agentic-ai-js).
+>
+> **Branches:** `main` is the released state and is locked. Same-major dependency
+> updates and fixes land first on the
+> [`updates`](https://github.com/andreibesleaga/agentic-ai-php/tree/updates) branch
+> (`git switch updates` in a clone); `main` moves to it at each erratum release.
 
 ## Multi-Agent System Patterns — PHP replica
 
