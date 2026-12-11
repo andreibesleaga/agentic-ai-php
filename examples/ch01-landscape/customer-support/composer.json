@@ -8,7 +8,7 @@
     "require": {
         "php": "^8.3",
         "laravel/ai": "0.11.3",
-        "laravel/framework": "13.44.1",
+        "laravel/framework": "13.46.0",
         "psr/clock": "1.0.0"
     },
     "require-dev": {

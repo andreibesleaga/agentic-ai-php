@@ -6,6 +6,17 @@ so `main` and `updates` differ only while a verification is in progress.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). Dates are ISO-8601.
 
+## [Unreleased]
+
+### Security
+
+- **Dependencies, same major:** in the nested Laravel app (ch01 customer-support)
+  `laravel/framework` 13.44.1 → 13.46.0 and `guzzlehttp/guzzle` 8.6.2 → 8.6.4; in the root lock
+  file `guzzlehttp/guzzle` 7.17.0 → 7.17.4, `guzzlehttp/psr7` 2.13.6 → 2.13.7 and `nesbot/carbon`
+  3.13.1 → 3.15.2 (`symfony/polyfill-time` 1.42.0 is new there; Carbon 3.15 requires it). This
+  clears the advisories `composer audit` reported on 11 Dec 2026: ten on Laravel, two on Carbon and
+  two on Guzzle, of medium or low severity. No example code changed.
+
 ## [1.0.2] — 2026-12-08
 
 Erratum release: `main` is fast-forwarded to this state and tagged `v1.0.2`.
