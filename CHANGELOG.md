@@ -6,7 +6,9 @@ so `main` and `updates` differ only while a verification is in progress.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). Dates are ISO-8601.
 
-## [Unreleased]
+## [1.0.3] — 2026-12-11
+
+Erratum release: `main` is fast-forwarded to this state and tagged `v1.0.3`.
 
 ### Security
 
@@ -16,6 +18,10 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). 
   3.13.1 → 3.15.2 (`symfony/polyfill-time` 1.42.0 is new there; Carbon 3.15 requires it). This
   clears the advisories `composer audit` reported on 11 Dec 2026: ten on Laravel, two on Carbon and
   two on Guzzle, of medium or low severity. No example code changed.
+
+### Changed
+
+- `README.md`: the introduction links to the `updates` branch.
 
 ## [1.0.2] — 2026-12-08
 
