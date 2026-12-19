@@ -128,6 +128,8 @@ that were verified rather than assumed. Each example additionally carries its ow
 *Simplifications vs the TypeScript version* section, and each chapter folder except
 `ch11-a2a-protocol` and `ch14-observability-testing-economics` a short `THEORY.md`.
 
+- [Failure modes](docs/FAILURE-MODES.md): what each example does when a call, an output or an input fails, and the test that shows it.
+
 ## Install
 
 You need PHP 8.3 or later with the `curl`, `gd`, `mbstring` and `pdo_sqlite` extensions, and
