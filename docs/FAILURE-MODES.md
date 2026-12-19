@@ -1,0 +1,129 @@
+# Failure modes
+
+Each row below points to a test in the offline suite, which needs no API key and no network. Run the whole suite with `composer test` (it runs `phpunit`; CI runs `vendor/bin/phpunit --testdox`). Tests are listed by file name; where two examples have a test file of the same name, the path from the repository root is given.
+
+As of 19 December 2026.
+
+## Kinds of failure
+
+| Kind | What it means here |
+| ---- | ------------------ |
+| Model call fails or times out | The provider call raises an exception: bad key, dropped connection, proxy, provider error. |
+| Rate limit (HTTP 429) and retry | The provider, or a proxy in front of it, answers 429, and the code decides whether to retry. |
+| Malformed or truncated model output | The call succeeds but the text is not JSON, is the wrong shape, or has a block missing. |
+| Output fails schema validation | The output is valid JSON but a field is missing, has the wrong type or is out of range. |
+| Empty, partial or noisy input | A tool argument, request body, file or message is empty, too short, too large or unreadable. |
+| Tool or external service fails | A tool, a remote agent, an upstream HTTP service or a child process fails or hangs. |
+| Crash and resume | A run restarts from saved state, or saved state is missing or damaged. |
+| Limit reached (steps, tokens, budget, loop) | An iteration, token, time or budget cap ends the run. |
+| Unsafe input or action refused | A request, path, sender or plan is refused before it does anything. |
+
+## Index
+
+### 1. Model call fails or times out
+
+| Example | What the code does | Test |
+| ------- | ------------------ | ---- |
+| `examples/ch04-agentic-shift/research-loop/` | `SafeClient` calls the live client. Any exception is caught and the offline client's canned reply is returned instead. | `examples/ch04-agentic-shift/research-loop/tests/Integration/OfflineSeamTest.php` › `testTheSafeClientFallsBackToTheSameDeterministicOutputWhenTheCallThrows` |
+| `examples/ch08-kanban-pattern/multi-agent-etl/` | `FallbackProvider::chat` catches any exception from the live provider and returns the fixture provider's answer for that card. | `FallbackProviderTest.php` › `testAFailedLiveCallDegradesToTheDeterministicFixtureOutput` |
+| `examples/ch11-a2a-protocol/concierge-vendor/` | `Llm::summarizeInventory` catches any exception from the completer and returns the template sentence. | `examples/ch11-a2a-protocol/concierge-vendor/tests/LlmTest.php` › `test_it_falls_back_to_the_template_when_the_live_call_throws` |
+| `examples/ch13-advanced-agentic/personal-agent/` | `Orchestrator::callModel` catches the exception and returns a refused result with reason `LlmError` and the message. The `llm.call` span records the error. | `OrchestratorBudgetTest.php` › `a_broken_model_client_becomes_a_typed_llm_error_not_an_exception` |
+| `examples/ch14-observability-testing-economics/observable-agent/` | `AnthropicVerifierClient::judge` catches any exception and returns the offline verifier reply, which passes the answer. | `AnthropicVerifierClientTest.php` › `the_verifier_lane_degrades_to_the_offline_reply_when_the_transport_fails` |
+| `examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/` | `GeminiAnalysisClient::analyzeImage` catches the exception and returns a failed analysis holding the error message. The other images still run. | `GeminiAnalysisClientTest.php` › `testAThrowingModelBecomesAStatusErrorNotAnException` |
+
+### 2. Rate limit (HTTP 429) and retry
+
+| Example | What the code does | Test |
+| ------- | ------------------ | ---- |
+| `examples/ch04-agentic-shift/research-loop/` | `ClientFactory` sets the SDK's retries to 0, so a failed call is exactly one request. The loop does not wait and retry. | `AnthropicClientTest.php` › `testAFailedCallIsNotRetried` |
+| `examples/ch13-advanced-agentic/personal-agent/` | A 429 reply is raised by the SDK as a typed `APIException`. `SafeLlmClient` then degrades to the offline client. | `SdkLlmClientTest.php` › `a_non_two_hundred_reply_raises_a_typed_sdk_exception` |
+| `examples/ch14-observability-testing-economics/observable-agent/` | The verifier client has retries off. A 429 produces one request, then the offline reply. | `AnthropicVerifierClientTest.php` › `a_failed_call_is_not_retried` |
+| `examples/ch12-mcp-protocol/enterprise-telemetry/` | `OpenRouterSummarizer` catches any provider exception (the test throws "429 rate limited") and returns the template sentence. | `OpenRouterSummarizerTest.php` › `it_falls_back_to_the_template_when_the_provider_throws` |
+| `examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/` | A failed evolution call becomes the report text "Evolution analysis failed: 429 Too Many Requests", with progression set to inconclusive. | `GeminiAnalysisClientTest.php` › `testAFailedEvolutionBecomesAReviewableSentenceInTheCombinedReport` |
+| `examples/ch15-governance/compliance-proxy/` | The proxy has its own per-agent limit. Above it the proxy answers 429 with "Rate limit exceeded. Retry after Ns" and the upstream is not called. | `ServerTest.php` › `it_rate_limits_repeated_requests_from_the_same_agent` |
+
+### 3. Malformed or truncated model output
+
+| Example | What the code does | Test |
+| ------- | ------------------ | ---- |
+| `examples/ch01-landscape/eco-pharma-redesigner/` | `GeminiModel` throws `MalformedResponseException` when the response has no candidate, no text part, text that is not JSON, or JSON that is not an object. | `GeminiModelTest.php` › `testItRejectsACandidateThatIsNotAJsonObject` |
+| `examples/ch03-agentic-patterns/patterns-sampler/` | `Json::decode` returns `ok => false` with an "invalid JSON" message instead of throwing. It also strips a Markdown code fence first. | `examples/ch03-agentic-patterns/patterns-sampler/tests/LlmTest.php` › `testJsonDecodeRejectsInvalidJsonWithTypedError` |
+| `examples/ch04-agentic-shift/research-loop/` | `AnthropicClient` throws `MalformedResponseException` when the stop reason is `tool_use` but the reply has no `tool_use` block. | `AnthropicClientTest.php` › `testItRejectsAToolUseStopReasonWithNoToolUseBlock` |
+| `examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/` | `LlmProposer` falls back to the first scripted plan when the model's text cannot be decoded as JSON. | `examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/tests/Unit/LlmSeamTest.php` › `testUnparseableModelOutputAlsoFallsBack` |
+| `examples/ch13-advanced-agentic/personal-agent/` | A 200 reply with an HTML body makes the SDK raise a `TypeError`. `SafeLlmClient` catches it and returns the offline trace. | `SdkLlmClientTest.php` › `the_seam_degrades_to_the_scripted_trace_even_on_a_type_error` |
+| `examples/ch16-future-scalable-evolving/hybrid-agent/` | When the reply is not JSON, `OpenRouterPlanner` returns a candidate holding only `_parseError`. The loop rejects it as a schema failure and asks again. | `OpenRouterPlannerTest.php` › `prose_instead_of_json_becomes_a_parse_error_the_loop_can_reject` |
+
+### 4. Output fails schema validation
+
+| Example | What the code does | Test |
+| ------- | ------------------ | ---- |
+| `examples/ch01-landscape/eco-pharma-redesigner/` | `SchemaParser` throws `InvalidAnalysisException` that names the bad field path, for example `EsgOutput.proposedAlternatives[0].material`. | `SchemaParserTest.php` › `testItRejectsAMalformedEsgOutput` |
+| `examples/ch05-agentic-data/memory-data/` | `ResearchBriefValidator` throws `ValidationException` that lists every bad field in one message, separated by a vertical bar. | `ResearchBriefValidatorTest.php` › `it_lists_every_violated_field_so_the_model_can_self_correct` |
+| `examples/ch06-memory-patterns/experience-buffer/` | `ExperienceBuffer::add` validates the record first. A record with a negative priority raises `InvalidExperienceException` and is not stored. | `ExperienceBufferTest.php` › `testARejectedRecordNeverReachesTheBuffer` |
+| `examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/` | A plan with a step that cites no evidence is refused by the gate. The refusal reason is passed to the proposer on the next attempt. | `ReasoningLoopTest.php` › `testARefusalIsFedBackToTheProposerRatherThanRetriedBlindly` |
+| `examples/ch12-mcp-protocol/enterprise-telemetry/` | A `customerId` shorter than five characters fails the tool's `minLength` schema. The server answers JSON-RPC error -32602 and the handler does not run. | `McpProtocolTest.php` › `b_a_customer_id_shorter_than_five_is_rejected_before_the_handler_runs` |
+| `examples/ch16-future-scalable-evolving/hybrid-agent/` | `Plan::safeParse` returns null for a bad plan. The orchestrator records `rejected: schema` in the trace and asks for another plan. | `OrchestratorTest.php` › `a_malformed_plan_is_captured_in_the_trace_and_the_loop_continues` |
+
+### 5. Empty, partial or noisy input
+
+| Example | What the code does | Test |
+| ------- | ------------------ | ---- |
+| `examples/ch04-agentic-shift/research-loop/` | `WebSearchInput` throws `InvalidToolInputException` for a query under three characters. `Loop::run` does not catch it, so the run stops with that exception. | `WebSearchInputTest.php` › `testItRejectsAnEmptyQuery` |
+| `examples/ch06-memory-patterns/experience-buffer/` | `ExperienceBuffer::sample` returns an empty list when the buffer is empty or the requested count is not positive. | `BufferRecoveryTest.php` › `testSamplingAnEmptyBufferReturnsNothing` |
+| `examples/ch11-a2a-protocol/concierge-vendor/` | A message with no data part is answered for the product id `UNKNOWN`. | `InventoryAgentExecutorTest.php` › `test_a_message_without_a_data_part_reports_an_unknown_product` |
+| `examples/ch13-advanced-agentic/personal-agent/` | A tool call with no `path` argument gets the empty string as its path. The failure goes back to the model as an error tool result. | `OrchestratorToolLoopTest.php` › `a_tool_call_with_no_path_argument_is_answered_rather_than_crashing` |
+| `examples/ch15-governance/compliance-proxy/` | A request body that is not JSON gets a 400 `BadRequest`. A body over 1 MiB gets a 413. | `ServerTest.php` › `it_refuses_a_body_that_is_not_json_at_all` |
+| `examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/` | `ImagePreparer` throws "Unsupported or corrupt image". That image is marked failed and written as an error. The others succeed and the run exits with the partial-failure code. | `FullAnalysisTest.php` › `testAnUnreadableImageIsMarkedFailedWhileTheOthersSucceed` |
+
+### 6. Tool or external service fails
+
+| Example | What the code does | Test |
+| ------- | ------------------ | ---- |
+| `examples/ch02-environment/agent-console/` | `EnvironmentChecker` catches any exception from the connectivity probe and reports the Ollama check as unreachable. The report still completes. | `ConnectivityCheckTest.php` › `testAThrowingProbeIsReportedAsUnreachableAndNeverPropagates` |
+| `examples/ch11-a2a-protocol/concierge-vendor/` | `ConciergeClient` throws `DiscoveryFailedException` when the Agent Card request does not return 200. | `ConciergeClientTest.php` › `test_it_fails_when_the_agent_card_cannot_be_fetched` |
+| `examples/ch12-mcp-protocol/enterprise-telemetry/` | `TelemetryCapabilities` rethrows a backend or summariser failure as `ToolCallException`. The MCP reply is a normal result with `isError` set. | `McpProtocolTest.php` › `b_a_failing_collaborator_comes_back_in_band_as_is_error` |
+| `examples/ch15-governance/compliance-proxy/` | When the upstream cannot be reached, `ProxyHandler` records a failure on the circuit breaker and the proxy answers 502 "Upstream request failed", without the transport error text. | `ServerForwardingTest.php` › `an_unreachable_upstream_becomes_a_502_without_leaking_the_transport_error` |
+| `examples/ch15-governance/compliance-proxy/` | When the circuit breaker is open, `RequestPipeline` answers 503 before the firewall or policy engine runs. | `RequestPipelineTest.php` › `it_blocks_with_503_when_the_circuit_breaker_is_open` |
+| `examples/ch16-future-scalable-evolving/hybrid-agent/` | `LocalSandbox` kills a child process that passes its timeout and returns exit code 1 with "timed out after Ns". | `LocalSandboxTest.php` › `a_hanging_command_times_out_into_a_failed_result` |
+
+### 7. Crash and resume
+
+| Example | What the code does | Test |
+| ------- | ------------------ | ---- |
+| `examples/ch04-agentic-shift/research-loop/` | `Loop::run` loads the checkpoint saved for the thread id and continues from it. It does not add the user's goal a second time. | `LoopResumeTest.php` › `testItResumesWithoutReplayingEarlierMessages` |
+| `examples/ch04-agentic-shift/research-loop/` | `CheckpointStore::load` throws `MalformedCheckpointException` when the saved file is not valid JSON. | `CheckpointStoreTest.php` › `testItRejectsAFileThatIsNotValidJson` |
+| `examples/ch06-memory-patterns/experience-buffer/` | `ExperienceBuffer` throws `CorruptBufferFileException` when the buffer file on disk is not valid JSON. A missing file is an empty buffer. | `BufferRecoveryTest.php` › `testAFileThatIsNotJsonIsReportedAsCorrupt` |
+| `examples/ch15-governance/compliance-proxy/` | `FileAuditLogger` reads the last entry's hash when it starts, so the hash chain continues after a restart. | `FileAuditLoggerTest.php` › `it_resumes_the_chain_after_a_restart` |
+| `examples/ch15-governance/compliance-proxy/` | If the last audit line is cut off (a crash during an append), the logger starts a new chain from the genesis hash and keeps serving. | `FileAuditLoggerTest.php` › `it_starts_a_fresh_chain_when_the_last_line_is_truncated` |
+
+### 8. Limit reached (steps, tokens, budget, loop)
+
+| Example | What the code does | Test |
+| ------- | ------------------ | ---- |
+| `examples/ch04-agentic-shift/research-loop/` | `Loop` stops after `maxIter` iterations, then makes one more call without tools that asks for the best answer so far. | `LoopLimitsTest.php` › `testItStopsAtTheCeilingAndReturnsABestEffortAnswer` |
+| `examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/` | `ReasoningLoop` gives up after `maxIterations` rejected plans. The executor writes a reflection into the experience buffer. | `ReasoningLoopTest.php` › `testDAnIterationCeilingFailureAlsoProducesAReflection` |
+| `examples/ch13-advanced-agentic/personal-agent/` | `Budget::spendIteration` counts the iteration and then checks tokens, iterations and wall clock. On a breach the run returns a refused result with reason `BudgetExceeded`. | `OrchestratorBudgetTest.php` › `a_model_that_always_calls_a_tool_is_halted_at_the_iteration_cap` |
+| `examples/ch14-observability-testing-economics/observable-agent/` | `Agent::run` ends with reason `iteration-cap` when the model never emits the final marker. | `examples/ch14-observability-testing-economics/observable-agent/tests/Unit/BudgetTest.php` › `it_returns_iteration_cap_when_final_never_arrives` |
+| `examples/ch14-observability-testing-economics/observable-agent/` | At 75 % of the token cap `Agent` switches from the primary to the small model and records a `circuit-breaker.degrade` span event. | `CircuitBreakerTest.php` › `it_degrades_from_primary_to_small_once_tokens_cross_the_threshold` |
+| `examples/ch16-future-scalable-evolving/hybrid-agent/` | `HybridOrchestrator` stops when spent tokens reach the budget, before it asks the planner again, and writes a reflection record. | `OrchestratorTest.php` › `the_budget_is_checked_at_the_top_of_the_next_iteration` |
+
+### 9. Unsafe input or action refused
+
+| Example | What the code does | Test |
+| ------- | ------------------ | ---- |
+| `examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/` | The plan gate refuses invalid or low-scoring plans. Only tools from the admitted plan are dispatched. | `ReasoningLoopTest.php` › `testATheValidatorGatesEveryStepBeforeAnyToolFires` |
+| `examples/ch13-advanced-agentic/personal-agent/` | `Sandbox::resolve` throws `SandboxViolation` for a path that resolves outside the workspace, including through a symlink or `..`. | `SandboxTest.php` › `it_refuses_a_path_that_leaves_the_workspace` |
+| `examples/ch13-advanced-agentic/personal-agent/` | `PairingGate` refuses a sender that is not approved, and returns the approve command. No model call or file read happens. | `OrchestratorPairingTest.php` › `an_unapproved_sender_is_refused_before_any_model_or_file_call` |
+| `examples/ch15-governance/compliance-proxy/` | The firewall matches an injection phrase and the proxy answers 403 `ComplianceBlocked`. The upstream receives no request. | `ServerBlockingTest.php` › `it_blocks_a_prompt_injection_before_the_upstream_socket_opens` |
+| `examples/ch15-governance/compliance-proxy/` | `JwtAuthenticator` accepts only a correctly signed, unexpired token with a subject. Every other token gets the same refusal. | `JwtAuthenticatorTest.php` › `it_rejects_an_expired_token` |
+| `examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/` | `FileScanner` refuses a series directory that is a symlink to a place outside the input root ("Path traversal detected"). | `FileScannerTest.php` › `testASymlinkedSeriesPointingOutsideTheRootIsRefused` |
+
+## Not covered by a test
+
+- Real timeouts of a model call. The model-call tests use fake clients that throw or return a fixed reply. Only the sandbox in `hybrid-agent` and the Ollama probe in `agent-console` are tested against a real timeout.
+- Retry with backoff, and honouring a provider's `Retry-After`. No example retries; the code turns retries off. The only 429 with a retry delay is the proxy's own limit in `compliance-proxy`.
+- Model output cut off by the token limit (stop reason `max_tokens` or `length`). No example inspects it and no test sends such a reply.
+- Failure of a file tool in the Kanban pipeline: `ReadInvoiceTool` and `ReadPricingTool` throw when the fixture is unreadable, and `EtlPipeline::run` turns an exception into an errored workflow. No test triggers either.
+- A crash in the middle of a write. `CheckpointStore` and `ExperienceBuffer` write with `file_put_contents` and no temporary file, and no test leaves a half-written file. The Kanban workflow in `multi-agent-etl` resumes after a human approval pause, which is a planned stop, not a crash. A damaged pairing file is tested too, outside this kind: `PairingFileTest.php` › `unparseable_json_decodes_to_an_empty_allowlist` (`personal-agent`): the allowlist comes back empty, so no sender counts as approved.
+- A model-graded rejection of an answer (`observable-agent`, `AgentTest.php`, `it_prefixes_the_verifier_reason_when_the_verifier_rejects`) is tested but is not a schema check, so it is not listed under kind 4. When the verifier itself fails, the code passes the answer; no test asks whether it should refuse instead.
+- `archetype-arena` has the same fallback tests as `patterns-sampler` and is not listed separately. The distributed actor model folder has no code. The nested Laravel app `examples/ch01-landscape/customer-support/` is run with `php artisan test`, not by `composer test`, and its tests were not reviewed for this page.
