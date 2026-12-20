@@ -134,6 +134,20 @@ fails (a bad key, no network), the run prints `live call failed (<exception
 class>); continuing offline` on stderr and finishes from its script, so it
 still exits 0. The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 
+## Run with a local model (Ollama)
+
+You can run this example against a free model on your own machine, with no account and no cost. Ollama exposes an OpenAI-compatible endpoint, and `OPENROUTER_BASE_URL` points the client at it. The address must use https, or plain http to this machine only; any other address is refused, because the API key goes with every request.
+
+```bash
+ollama pull gemma3:4b
+export OPENROUTER_BASE_URL=http://localhost:11434/v1
+export OPENROUTER_API_KEY=ollama      # any non-empty value; Ollama ignores it
+export OPENROUTER_MODEL=gemma3:4b OPENROUTER_MODEL_SMALL=gemma3:4b OPENROUTER_MODEL_FRONTIER=gemma3:4b
+php examples/ch10-team-archetypes/archetype-arena/bin/main.php compare
+```
+
+A small local model is slower and less reliable than a hosted one. With `gemma3:4b`, `compare` finished all four archetypes in about six minutes (hierarchical and consensus were the slowest). Run on its own, `hierarchical` stopped with exit code 255 when the supervisor's quality check did not return a boolean twice in a row, and in `blackboard` every round was claimed by the same specialist. The measured runs are in [results/local-model-2026-12-19.md](../../../results/local-model-2026-12-19.md), and the failure patterns are in [docs/FAILURE-MODES.md](../../../docs/FAILURE-MODES.md#local-model). Live runs are never part of the test suite.
+
 ## Tests
 
 ```bash

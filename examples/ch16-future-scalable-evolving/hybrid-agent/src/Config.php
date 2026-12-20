@@ -42,6 +42,7 @@ final readonly class Config
             new PlannerSettings(
                 self::text($env, 'OPENROUTER_API_KEY'),
                 self::text($env, 'OPENROUTER_MODEL') ?? OpenRouterPlanner::DEFAULT_MODEL,
+                self::baseUrl($env),
             ),
             self::text($env, 'MCP_ENDPOINT') ?? self::DEFAULT_MCP_ENDPOINT,
             self::text($env, 'REFLECTIONS_PATH') ?? self::DEFAULT_REFLECTIONS_PATH,
@@ -50,6 +51,23 @@ final readonly class Config
                 self::positiveInt($env, 'MAX_ITER', RunLimits::DEFAULT_MAX_ITER),
             ),
         );
+    }
+
+    /** @param array<string, string> $env */
+    private static function baseUrl(array $env): string
+    {
+        $url = self::text($env, 'OPENROUTER_BASE_URL');
+        if ($url === null) {
+            return OpenRouterPlanner::OPENROUTER_BASE_URL;
+        }
+        $parts = parse_url($url);
+        $scheme = is_array($parts) ? ($parts['scheme'] ?? '') : '';
+        $host = is_array($parts) ? ($parts['host'] ?? '') : '';
+        if ($scheme === 'https' || ($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '[::1]'], true))) {
+            return $url;
+        }
+
+        throw new \InvalidArgumentException('OPENROUTER_BASE_URL must use https, or http to localhost only');
     }
 
     /** @param array<string, string> $env */

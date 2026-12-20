@@ -24,6 +24,7 @@ final class ConfigTest extends TestCase
 
         self::assertNull($config->planner->apiKey);
         self::assertSame(OpenRouterPlanner::DEFAULT_MODEL, $config->planner->model);
+        self::assertSame('https://openrouter.ai/api/v1', $config->planner->baseUrl);
         self::assertSame(Config::DEFAULT_MCP_ENDPOINT, $config->mcpEndpoint);
         self::assertSame(Config::DEFAULT_REFLECTIONS_PATH, $config->reflectionsPath);
         self::assertSame(RunLimits::DEFAULT_TOKEN_BUDGET, $config->limits->budgetTokens);
@@ -48,6 +49,31 @@ final class ConfigTest extends TestCase
         self::assertSame('/var/log/reflections.jsonl', $config->reflectionsPath);
         self::assertSame(1_500, $config->limits->budgetTokens);
         self::assertSame(3, $config->limits->maxIter);
+    }
+
+    #[Test]
+    public function the_provider_address_can_be_replaced_from_the_environment(): void
+    {
+        $config = Config::fromEnvironment(['OPENROUTER_BASE_URL' => 'http://localhost:11434/v1']);
+
+        self::assertSame('http://localhost:11434/v1', $config->planner->baseUrl);
+        self::assertSame('https://openrouter.ai/api/v1', Config::fromEnvironment(['OPENROUTER_BASE_URL' => ''])->planner->baseUrl);
+    }
+
+    #[Test]
+    public function https_and_plain_http_to_this_machine_are_accepted(): void
+    {
+        foreach (['https://gateway.example.org/v1', 'http://127.0.0.1:11434/v1', 'http://[::1]:11434/v1', 'http://localhost:11434/v1'] as $url) {
+            self::assertSame($url, Config::fromEnvironment(['OPENROUTER_BASE_URL' => $url])->planner->baseUrl);
+        }
+    }
+
+    #[Test]
+    public function plain_http_to_another_host_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('OPENROUTER_BASE_URL must use https, or http to localhost only');
+        Config::fromEnvironment(['OPENROUTER_BASE_URL' => 'http://gateway.example.org/v1']);
     }
 
     #[Test]

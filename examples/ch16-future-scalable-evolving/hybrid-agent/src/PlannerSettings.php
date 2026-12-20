@@ -16,6 +16,7 @@ final readonly class PlannerSettings
     public function __construct(
         public ?string $apiKey,
         public string $model = OpenRouterPlanner::DEFAULT_MODEL,
+        public string $baseUrl = OpenRouterPlanner::OPENROUTER_BASE_URL,
     ) {
     }
 }

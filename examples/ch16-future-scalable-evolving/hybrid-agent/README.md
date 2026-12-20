@@ -149,6 +149,23 @@ With a key set, the plan comes from `~google/gemini-flash-latest` on OpenRouter 
 `OPENROUTER_MODEL`) in JSON-object mode, using the TypeScript original's system prompt verbatim. Any
 provider failure degrades silently to the offline plan — see [`.env.example`](./.env.example).
 
+## Run with a local model (Ollama)
+
+You can run this example against a free model on your own machine, with no account and no cost. Ollama exposes an OpenAI-compatible endpoint, and `OPENROUTER_BASE_URL` points the client at it. The address must use https, or plain http to this machine only; any other address is refused, because the API key goes with every request.
+
+```bash
+ollama pull gemma3:4b
+export OPENROUTER_BASE_URL=http://localhost:11434/v1
+export OPENROUTER_API_KEY=ollama      # any non-empty value; Ollama ignores it
+export OPENROUTER_MODEL=gemma3:4b
+# terminal 1: the MCP server
+php -S 127.0.0.1:8080 -d output_buffering=0 examples/ch16-future-scalable-evolving/hybrid-agent/src/server.php
+# terminal 2: the agent
+php examples/ch16-future-scalable-evolving/hybrid-agent/bin/main.php
+```
+
+A small local model is slower and less reliable than a hosted one. With `gemma3:4b` the planner returned a valid one-step plan, the MCP tool returned three orders, and the run ended with `ok: true` in about three seconds. If the model returns something that is not a valid plan, the loop retries, and a failed call falls back to the offline plan. The measured runs are in [results/local-model-2026-12-19.md](../../../results/local-model-2026-12-19.md), and the failure patterns are in [docs/FAILURE-MODES.md](../../../docs/FAILURE-MODES.md#local-model). Live runs are never part of the test suite.
+
 ## Test
 
 ```bash
