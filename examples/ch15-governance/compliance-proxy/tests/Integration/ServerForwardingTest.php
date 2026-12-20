@@ -60,6 +60,28 @@ final class ServerForwardingTest extends TestCase
     }
 
     #[Test]
+    public function a_request_without_max_tokens_is_forwarded_with_the_role_limit(): void
+    {
+        $this->proxy->postJson(Fixtures::chatBody());
+
+        /** @var array<string, mixed> $forwarded */
+        $forwarded = json_decode($this->proxy->upstream->lastRequestBody(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(4096, $forwarded['max_tokens']);
+    }
+
+    #[Test]
+    public function a_max_tokens_within_the_role_limit_is_forwarded_as_sent(): void
+    {
+        $this->proxy->postJson([...Fixtures::chatBody(), 'max_tokens' => 100]);
+
+        /** @var array<string, mixed> $forwarded */
+        $forwarded = json_decode($this->proxy->upstream->lastRequestBody(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(100, $forwarded['max_tokens']);
+    }
+
+    #[Test]
     public function an_upstream_serving_html_instead_of_json_becomes_a_502(): void
     {
         $this->proxy->upstream->respondWith(StubUpstream::raw(200, 'text/html', '<!DOCTYPE html><html></html>'));

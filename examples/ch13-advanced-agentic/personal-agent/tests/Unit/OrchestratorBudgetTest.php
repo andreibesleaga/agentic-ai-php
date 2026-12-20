@@ -119,7 +119,8 @@ final class OrchestratorBudgetTest extends TestCase
         $result = $this->harness()->run(new FailingLlmClient(), new FakeFileReader());
 
         self::assertSame(FailureReason::LlmError, $result->reason);
-        self::assertSame(FailingLlmClient::MESSAGE, $result->detail);
+        self::assertSame('The model call failed.', $result->detail);
+        self::assertStringNotContainsString(FailingLlmClient::MESSAGE, $result->detail);
     }
 
     #[Test]
@@ -129,7 +130,7 @@ final class OrchestratorBudgetTest extends TestCase
 
         $span = $result->trace()[1];
         self::assertSame('llm.call', $span->name);
-        self::assertSame(FailingLlmClient::MESSAGE, $span->attrs['error']);
+        self::assertSame(\RuntimeException::class, $span->attrs['error']);
     }
 
     private function harness(BudgetOptions $budget = new BudgetOptions()): OrchestratorHarness

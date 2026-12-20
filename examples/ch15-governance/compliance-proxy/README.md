@@ -39,6 +39,8 @@ POST /v1/chat/completions
 | **Tamper-evident audit (EU AI Act Art. 12)** | `src/Infrastructure/FileAuditLogger.php` + `src/Domain/HashChain.php` |
 | **Encryption posture attestation** | `src/Infrastructure/EncryptionPolicyValidator.php` |
 
+The hash chain is unkeyed: it shows edits only if the latest hash is also stored somewhere else; it supports, but does not by itself meet, Article 12 record-keeping.
+
 See [`docs/PRODUCT.md`](./docs/PRODUCT.md) for the PRD / SPEC / user stories / architecture, and
 [`../THEORY.md`](../THEORY.md) for the chapter's idea and a three-language comparison.
 

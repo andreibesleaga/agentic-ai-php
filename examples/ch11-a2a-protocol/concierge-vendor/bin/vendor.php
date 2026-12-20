@@ -69,7 +69,19 @@ if (!BearerAuth::fromEnvironment()->authorize($authorization)) {
     return;
 }
 
-$rpc = json_decode((string) file_get_contents('php://input'), true);
+// Body cap, 1 MiB as in the compliance proxy: the declared length is checked
+// first, and the read itself stops one byte past the cap.
+$maxBodyBytes = 1_048_576;
+$declaredLength = is_string($_SERVER['CONTENT_LENGTH'] ?? null) ? $_SERVER['CONTENT_LENGTH'] : '';
+$tooLarge = ctype_digit($declaredLength) && (int) $declaredLength > $maxBodyBytes;
+$body = $tooLarge ? '' : (string) file_get_contents('php://input', false, null, 0, $maxBodyBytes + 1);
+if ($tooLarge || strlen($body) > $maxBodyBytes) {
+    $sendJson(413, ['error' => 'payload too large']);
+
+    return;
+}
+
+$rpc = json_decode($body, true);
 if (!is_array($rpc)) {
     $sendJson(400, ['error' => 'invalid json']);
 

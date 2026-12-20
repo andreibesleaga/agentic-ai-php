@@ -14,4 +14,7 @@ namespace AgenticAi\Ch15\ComplianceProxy\Domain;
 interface PolicyEngine
 {
     public function evaluate(JwtClaims $claims, ChatCompletionRequest $request): PolicyResult;
+
+    /** The most tokens this caller's role may ask for, or `null` when no role matches. */
+    public function tokenCeiling(JwtClaims $claims): ?int;
 }

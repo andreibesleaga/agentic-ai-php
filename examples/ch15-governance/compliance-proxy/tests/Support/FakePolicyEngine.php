@@ -15,6 +15,7 @@ final readonly class FakePolicyEngine implements PolicyEngine
     public function __construct(
         private PolicyResult $result,
         private ?CallLog $log = null,
+        private ?int $ceiling = null,
     ) {
     }
 
@@ -24,5 +25,13 @@ final readonly class FakePolicyEngine implements PolicyEngine
         $this->log?->record('policy');
 
         return $this->result;
+    }
+
+    public function tokenCeiling(JwtClaims $claims): ?int
+    {
+        unset($claims);
+        $this->log?->record('ceiling');
+
+        return $this->ceiling;
     }
 }

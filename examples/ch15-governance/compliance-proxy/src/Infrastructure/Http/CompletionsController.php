@@ -60,14 +60,14 @@ final readonly class CompletionsController
             return JsonResponder::error($response, 400, 'BadRequest', 'Body is not a valid chat completion request');
         }
 
-        // The text forwarded upstream and the text the audit log hashes are the
+        // The text forwarded upstream and the text the audit log hashed are the
         // same string, so the record provably describes what the upstream saw.
         $result = $this->pipeline->process($claims, $body, $raw);
         if ($result->isBlocked()) {
             return JsonResponder::blocked($response, $result);
         }
 
-        return $this->forward($response, $raw, $body->model);
+        return $this->forward($response, $result->capped->text ?? $raw, $body->model);
     }
 
     private function forward(ResponseInterface $response, string $raw, string $model): ResponseInterface

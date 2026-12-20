@@ -56,6 +56,11 @@ final readonly class YamlPolicyEngine implements PolicyEngine
         ]);
     }
 
+    public function tokenCeiling(JwtClaims $claims): ?int
+    {
+        return $this->policy->resolveRole($claims->roles)?->maxTokens;
+    }
+
     /** @return list<PolicyViolation> */
     private function checkModel(PolicyRole $role, ChatCompletionRequest $request): array
     {

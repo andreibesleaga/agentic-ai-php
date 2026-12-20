@@ -265,3 +265,5 @@ Every arrow is one `Telemetry::span(name, attrs, fn)` call in `src/Orchestrator.
 ## License
 
 MIT — see [LICENSE](../../../LICENSE).
+
+A real deployment must tell users they are talking to an AI system (EU AI Act Article 50(1)); this example does not.

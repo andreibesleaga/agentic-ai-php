@@ -41,15 +41,19 @@ final readonly class RequestPipeline
     ) {
     }
 
+    /**
+     * The decision, recorded. A forwarded result may carry a changed body; the
+     * audit record hashes that body, so it describes what the upstream received.
+     */
     public function process(JwtClaims $claims, ChatCompletionRequest $body, string $rawBody): PipelineResult
     {
-        $result = $this->decide($claims, $body);
-        $this->record($claims, $body, $rawBody, $result);
+        $result = $this->decide($claims, $body, $rawBody);
+        $this->record($claims, $body, $result->capped->text ?? $rawBody, $result);
 
         return $result;
     }
 
-    private function decide(JwtClaims $claims, ChatCompletionRequest $body): PipelineResult
+    private function decide(JwtClaims $claims, ChatCompletionRequest $body, string $rawBody): PipelineResult
     {
         // 1. Circuit breaker — short-circuit before any evaluation.
         if ($this->circuitBreaker->state()->isOpen()) {
@@ -71,7 +75,7 @@ final readonly class RequestPipeline
         }
 
         // 4. Every guard passed — the request may be forwarded.
-        return PipelineResult::forwarded();
+        return PipelineResult::forwarded(RoleTokenCap::apply($this->policyEngine, $claims, $body, $rawBody));
     }
 
     /**
@@ -101,7 +105,7 @@ final readonly class RequestPipeline
         $outcome = $result->isBlocked()
             ? AuditOutcome::blocked($result->reason, $result->violations)
             : AuditOutcome::forwarded();
-        $tokenCount = $result->isBlocked() ? null : $body->maxTokens;
+        $tokenCount = $result->isBlocked() ? null : ($body->maxTokens ?? $result->capped?->maxTokens);
 
         $this->dependencies->auditLogger->log(
             new AuditInput($claims->subject, $body->model, $outcome, $tokenCount),

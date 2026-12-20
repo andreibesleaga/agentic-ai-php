@@ -28,6 +28,13 @@ final readonly class CheckpointStore
 
     public function path(string $threadId): string
     {
+        // The id becomes part of a file name, so it must not carry a path.
+        if (preg_match('/\A[A-Za-z0-9_-]{1,64}\z/', $threadId) !== 1) {
+            throw new MalformedCheckpointException(
+                'Thread id must be 1 to 64 characters from A-Z, a-z, 0-9, "_" and "-".',
+            );
+        }
+
         return $this->directory . DIRECTORY_SEPARATOR . $threadId . '.json';
     }
 
