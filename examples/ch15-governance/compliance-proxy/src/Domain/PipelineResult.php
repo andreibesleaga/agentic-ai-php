@@ -12,18 +12,28 @@ namespace AgenticAi\Ch15\ComplianceProxy\Domain;
  */
 final readonly class PipelineResult
 {
-    /** @param list<PolicyViolation> $violations */
+    /**
+     * @param list<PolicyViolation> $violations
+     *
+     * @SuppressWarnings("PHPMD.ExcessiveParameterList") private: only the two
+     * named constructors, `forwarded()` and `blocked()`, call it.
+     */
     private function __construct(
         public AuditAction $action,
         public int $statusCode,
         public array $violations,
         public ?string $reason = null,
+        public ?CappedRequest $capped = null,
     ) {
     }
 
-    public static function forwarded(): self
+    /**
+     * `$capped` is set when the pipeline added the role's `max_tokens` to a
+     * request that named none; `null` means forward the body as received.
+     */
+    public static function forwarded(?CappedRequest $capped = null): self
     {
-        return new self(AuditAction::Forwarded, 200, []);
+        return new self(AuditAction::Forwarded, 200, [], null, $capped);
     }
 
     /** @param list<PolicyViolation> $violations */

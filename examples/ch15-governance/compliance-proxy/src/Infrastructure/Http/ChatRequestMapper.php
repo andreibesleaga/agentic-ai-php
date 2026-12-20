@@ -31,16 +31,6 @@ final class ChatRequestMapper
         return self::fromArray(Json::decodeObject($raw));
     }
 
-    /**
-     * The same request text with `max_tokens` set, other fields untouched.
-     *
-     * @throws MalformedDataException when the text is not a JSON object
-     */
-    public static function withMaxTokens(string $raw, int $maxTokens): string
-    {
-        return Json::withInt($raw, 'max_tokens', $maxTokens);
-    }
-
     /** @throws MalformedDataException */
     public static function fromArray(ArrayReader $reader): ChatCompletionRequest
     {

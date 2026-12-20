@@ -46,32 +46,6 @@ final class Json
     }
 
     /**
-     * The same JSON object with one integer field set. Other fields, including
-     * empty objects, keep their shape.
-     *
-     * @throws MalformedDataException when the text is not a JSON object
-     */
-    public static function withInt(string $json, string $key, int $value): string
-    {
-        $decoded = self::decodeNative($json);
-        if (!$decoded instanceof \stdClass) {
-            throw new MalformedDataException('Not a JSON object');
-        }
-        $decoded->{$key} = $value;
-
-        return self::encodeValue($decoded);
-    }
-
-    private static function decodeNative(string $json): mixed
-    {
-        try {
-            return json_decode($json, false, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new MalformedDataException('Not valid JSON: ' . $exception->getMessage(), 0, $exception);
-        }
-    }
-
-    /**
      * Decode without a shape check — used only where the payload is relayed
      * rather than inspected, i.e. the upstream response body.
      *

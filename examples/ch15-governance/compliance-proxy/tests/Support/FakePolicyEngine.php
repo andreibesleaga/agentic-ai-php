@@ -30,6 +30,7 @@ final readonly class FakePolicyEngine implements PolicyEngine
     public function tokenCeiling(JwtClaims $claims): ?int
     {
         unset($claims);
+        $this->log?->record('ceiling');
 
         return $this->ceiling;
     }

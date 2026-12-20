@@ -172,7 +172,7 @@ Three examples can run against a free local model through Ollama (`OPENROUTER_BA
 
 ## What the tests show
 
-We injected eight kinds of model failure into two examples, 50 seeded runs each: call errors, timeouts, rate limits, cut-off replies, invalid JSON, the wrong shape, empty replies and noisy replies. The same pattern holds in the TypeScript, Python and PHP companions. This repository has 73 failure behaviours, each pinned by a test.
+We injected eight kinds of model failure into two examples, 50 seeded runs each: call errors, timeouts, rate limits, cut-off replies, invalid JSON, the wrong shape, empty replies and noisy replies. The measurements are in `results/2026-12-19.md`. The TypeScript and Python companions ran the same faults on the same two examples; the figures quoted for them below come from their own results ([TypeScript](https://github.com/andreibesleaga/agentic-ai-architectures/blob/updates/results/2026-12-19.md), [Python](https://github.com/andreibesleaga/agentic-ai-python/blob/updates/results/2026-12-19.md)). This repository has 73 failure behaviours, each pinned by a test.
 
 - **A deterministic gate around the model is what makes an agent robust.** The validation reasoning loop checks every reply against a schema and falls back to a known plan. It finished 50 of 50 runs under every fault. The price is one extra model call when a reply is rejected (2.00 calls per run instead of 1.00).
 - **A bare loop that trusts the model is the weak point.** Under 30 % mixed faults the research loop finished 31 of 50 runs (38 and 39 in the TypeScript and Python companions). Invalid JSON, a wrong shape or an empty reply ended every run (0 of 50). A call error, a timeout or a rate limit also ended every run here: the error reaches the caller.

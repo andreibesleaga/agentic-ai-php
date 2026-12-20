@@ -63,7 +63,8 @@ final class RequestPipelineTest extends TestCase
     {
         $this->pipeline()->process(Fixtures::claims(), Fixtures::request('Hello'), '{}');
 
-        self::assertSame(['breaker', 'firewall', 'policy'], $this->log->calls());
+        // The role's token cap is looked up last, only once every guard has passed.
+        self::assertSame(['breaker', 'firewall', 'policy', 'ceiling'], $this->log->calls());
     }
 
     #[Test]
@@ -133,7 +134,7 @@ final class RequestPipelineTest extends TestCase
         )->process(Fixtures::claims(), Fixtures::request('Hello'), '{}');
 
         self::assertFalse($result->isBlocked());
-        self::assertSame(['breaker', 'policy'], $this->log->calls());
+        self::assertSame(['breaker', 'policy', 'ceiling'], $this->log->calls());
     }
 
     #[Test]
@@ -198,6 +199,29 @@ final class RequestPipelineTest extends TestCase
         self::assertSame(AuditAction::Forwarded, $input->outcome->action);
     }
 
+    #[Test]
+    public function a_request_without_max_tokens_is_forwarded_and_audited_with_the_role_limit(): void
+    {
+        $raw = '{"model":"gpt-4o","messages":[{"role":"user","content":"Hello"}]}';
+
+        $result = $this->pipelineWithCeiling(50)->process(Fixtures::claims(), Fixtures::request('Hello'), $raw);
+
+        self::assertSame('{"max_tokens":50,' . substr($raw, 1), $result->capped?->text);
+        self::assertSame($result->capped?->text, $this->auditLogger->entries[0]['body']);
+        self::assertSame(50, $this->auditLogger->lastInput()->tokenCount);
+    }
+
+    #[Test]
+    public function a_blocked_request_is_audited_as_received_without_a_cap_lookup(): void
+    {
+        $result = $this->pipelineWithCeiling(50, FirewallVerdict::block('Blocked: injection pattern'))
+            ->process(Fixtures::claims(), Fixtures::request('Hello'), '{"model":"gpt-4o"}');
+
+        self::assertNull($result->capped);
+        self::assertSame('{"model":"gpt-4o"}', $this->auditLogger->entries[0]['body']);
+        self::assertNotContains('ceiling', $this->log->calls());
+    }
+
     private function pipeline(
         CircuitBreakerState $breaker = CircuitBreakerState::Closed,
         ?FirewallVerdict $verdict = null,
@@ -209,6 +233,17 @@ final class RequestPipelineTest extends TestCase
             new FakeCircuitBreaker($breaker, $this->log),
             new FakePolicyEngine($policy ?? PolicyResult::allowed(), $this->log),
             new PipelineDependencies($this->auditLogger, $contentSafetyEnabled),
+        );
+    }
+
+    /** Every guard closed or allowing, except the firewall verdict a test chooses; the role allows `$ceiling` tokens. */
+    private function pipelineWithCeiling(int $ceiling, ?FirewallVerdict $verdict = null): RequestPipeline
+    {
+        return new RequestPipeline(
+            new FakeFirewall($verdict ?? FirewallVerdict::allow(), $this->log),
+            new FakeCircuitBreaker(CircuitBreakerState::Closed, $this->log),
+            new FakePolicyEngine(PolicyResult::allowed(), $this->log, $ceiling),
+            new PipelineDependencies($this->auditLogger, true),
         );
     }
 }
