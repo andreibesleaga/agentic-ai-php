@@ -271,3 +271,5 @@ one-pass readability that is this example's point:
 ## License
 
 MIT — see [LICENSE](../../../LICENSE).
+
+A real deployment must tell users they are talking to an AI system (EU AI Act Article 50(1)); this example does not.

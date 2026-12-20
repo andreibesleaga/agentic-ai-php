@@ -36,6 +36,30 @@ final class UpstreamBodyReaderTest extends TestCase
     }
 
     #[Test]
+    public function it_refuses_a_body_over_the_cap_without_relaying_it(): void
+    {
+        $this->expectException(BadGatewayException::class);
+        $this->expectExceptionMessage('Upstream response is too large');
+
+        UpstreamBodyReader::read(self::response(
+            200,
+            'application/json',
+            '{"x":"' . str_repeat('a', UpstreamBodyReader::MAX_BODY_BYTES) . '"}',
+        ));
+    }
+
+    #[Test]
+    public function it_refuses_a_declared_length_over_the_cap_before_reading(): void
+    {
+        $response = self::response(200, 'application/json', '{"ok":true}')
+            ->withHeader('Content-Length', (string) (UpstreamBodyReader::MAX_BODY_BYTES + 1));
+
+        $this->expectException(BadGatewayException::class);
+
+        UpstreamBodyReader::read($response);
+    }
+
+    #[Test]
     #[DataProvider('jsonContentTypes')]
     public function it_recognises_every_json_content_type(string $contentType): void
     {

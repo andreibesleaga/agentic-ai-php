@@ -2,7 +2,7 @@
 
 Each row below points to a test in the offline suite, which needs no API key and no network. Run the whole suite with `composer test` (it runs `phpunit`; CI runs `vendor/bin/phpunit --testdox`). Tests are listed by file name; where two examples have a test file of the same name, the path from the repository root is given.
 
-As of 19 December 2026.
+As of 20 December 2026.
 
 ## Kinds of failure
 
@@ -27,7 +27,7 @@ As of 19 December 2026.
 | `examples/ch04-agentic-shift/research-loop/` | `SafeClient` calls the live client. Any exception is caught and the offline client's canned reply is returned instead. | `examples/ch04-agentic-shift/research-loop/tests/Integration/OfflineSeamTest.php` › `testTheSafeClientFallsBackToTheSameDeterministicOutputWhenTheCallThrows` |
 | `examples/ch08-kanban-pattern/multi-agent-etl/` | `FallbackProvider::chat` catches any exception from the live provider and returns the fixture provider's answer for that card. | `FallbackProviderTest.php` › `testAFailedLiveCallDegradesToTheDeterministicFixtureOutput` |
 | `examples/ch11-a2a-protocol/concierge-vendor/` | `Llm::summarizeInventory` catches any exception from the completer and returns the template sentence. | `examples/ch11-a2a-protocol/concierge-vendor/tests/LlmTest.php` › `test_it_falls_back_to_the_template_when_the_live_call_throws` |
-| `examples/ch13-advanced-agentic/personal-agent/` | `Orchestrator::callModel` catches the exception and returns a refused result with reason `LlmError` and the message. The `llm.call` span records the error. | `OrchestratorBudgetTest.php` › `a_broken_model_client_becomes_a_typed_llm_error_not_an_exception` |
+| `examples/ch13-advanced-agentic/personal-agent/` | `Orchestrator::callModel` catches the exception and returns a refused result with reason `LlmError` and the fixed message "The model call failed.", never the exception text. The `llm.call` span records the exception class, not its text. | `OrchestratorBudgetTest.php` › `a_broken_model_client_becomes_a_typed_llm_error_not_an_exception` |
 | `examples/ch14-observability-testing-economics/observable-agent/` | `AnthropicVerifierClient::judge` catches any exception and returns the offline verifier reply, which passes the answer. | `AnthropicVerifierClientTest.php` › `the_verifier_lane_degrades_to_the_offline_reply_when_the_transport_fails` |
 | `examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/` | `GeminiAnalysisClient::analyzeImage` catches the exception and returns a failed analysis holding the error message. The other images still run. | `GeminiAnalysisClientTest.php` › `testAThrowingModelBecomesAStatusErrorNotAnException` |
 
@@ -71,6 +71,7 @@ As of 19 December 2026.
 | `examples/ch04-agentic-shift/research-loop/` | `WebSearchInput` throws `InvalidToolInputException` for a query under three characters. `Loop::run` does not catch it, so the run stops with that exception. | `WebSearchInputTest.php` › `testItRejectsAnEmptyQuery` |
 | `examples/ch06-memory-patterns/experience-buffer/` | `ExperienceBuffer::sample` returns an empty list when the buffer is empty or the requested count is not positive. | `BufferRecoveryTest.php` › `testSamplingAnEmptyBufferReturnsNothing` |
 | `examples/ch11-a2a-protocol/concierge-vendor/` | A message with no data part is answered for the product id `UNKNOWN`. | `InventoryAgentExecutorTest.php` › `test_a_message_without_a_data_part_reports_an_unknown_product` |
+| `examples/ch11-a2a-protocol/concierge-vendor/` | A body over 1 MiB gets a 413 `payload too large`, checked from `Content-Length` first and by a capped read. | `examples/ch11-a2a-protocol/concierge-vendor/tests/E2ETest.php` › `test_a_body_over_one_mebibyte_is_refused_with_413` |
 | `examples/ch13-advanced-agentic/personal-agent/` | A tool call with no `path` argument gets the empty string as its path. The failure goes back to the model as an error tool result. | `OrchestratorToolLoopTest.php` › `a_tool_call_with_no_path_argument_is_answered_rather_than_crashing` |
 | `examples/ch15-governance/compliance-proxy/` | A request body that is not JSON gets a 400 `BadRequest`. A body over 1 MiB gets a 413. | `ServerTest.php` › `it_refuses_a_body_that_is_not_json_at_all` |
 | `examples/ch17-ethics-alignment-sustainability/AgenticMedicalImagingHelper/` | `ImagePreparer` throws "Unsupported or corrupt image". That image is marked failed and written as an error. The others succeed and the run exits with the partial-failure code. | `FullAnalysisTest.php` › `testAnUnreadableImageIsMarkedFailedWhileTheOthersSucceed` |
@@ -83,6 +84,7 @@ As of 19 December 2026.
 | `examples/ch11-a2a-protocol/concierge-vendor/` | `ConciergeClient` throws `DiscoveryFailedException` when the Agent Card request does not return 200. | `ConciergeClientTest.php` › `test_it_fails_when_the_agent_card_cannot_be_fetched` |
 | `examples/ch12-mcp-protocol/enterprise-telemetry/` | `TelemetryCapabilities` rethrows a backend or summariser failure as `ToolCallException`. The MCP reply is a normal result with `isError` set. | `McpProtocolTest.php` › `b_a_failing_collaborator_comes_back_in_band_as_is_error` |
 | `examples/ch15-governance/compliance-proxy/` | When the upstream cannot be reached, `ProxyHandler` records a failure on the circuit breaker and the proxy answers 502 "Upstream request failed", without the transport error text. | `ServerForwardingTest.php` › `an_unreachable_upstream_becomes_a_502_without_leaking_the_transport_error` |
+| `examples/ch15-governance/compliance-proxy/` | An upstream reply over 1 MiB (declared or read) is not relayed: the proxy answers 502 "Upstream response is too large". | `UpstreamBodyReaderTest.php` › `it_refuses_a_body_over_the_cap_without_relaying_it` |
 | `examples/ch15-governance/compliance-proxy/` | When the circuit breaker is open, `RequestPipeline` answers 503 before the firewall or policy engine runs. | `RequestPipelineTest.php` › `it_blocks_with_503_when_the_circuit_breaker_is_open` |
 | `examples/ch16-future-scalable-evolving/hybrid-agent/` | `LocalSandbox` kills a child process that passes its timeout and returns exit code 1 with "timed out after Ns". | `LocalSandboxTest.php` › `a_hanging_command_times_out_into_a_failed_result` |
 
@@ -103,6 +105,7 @@ As of 19 December 2026.
 | `examples/ch04-agentic-shift/research-loop/` | `Loop` stops after `maxIter` iterations, then makes one more call without tools that asks for the best answer so far. | `LoopLimitsTest.php` › `testItStopsAtTheCeilingAndReturnsABestEffortAnswer` |
 | `examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/` | `ReasoningLoop` gives up after `maxIterations` rejected plans. The executor writes a reflection into the experience buffer. | `ReasoningLoopTest.php` › `testDAnIterationCeilingFailureAlsoProducesAReflection` |
 | `examples/ch13-advanced-agentic/personal-agent/` | `Budget::spendIteration` counts the iteration and then checks tokens, iterations and wall clock. On a breach the run returns a refused result with reason `BudgetExceeded`. | `OrchestratorBudgetTest.php` › `a_model_that_always_calls_a_tool_is_halted_at_the_iteration_cap` |
+| `examples/ch15-governance/compliance-proxy/` | A request with no `max_tokens` is forwarded with its role's limit, so the limit always applies. The audit hash covers the forwarded text. | `ServerForwardingTest.php` › `a_request_without_max_tokens_is_forwarded_with_the_role_limit` |
 | `examples/ch14-observability-testing-economics/observable-agent/` | `Agent::run` ends with reason `iteration-cap` when the model never emits the final marker. | `examples/ch14-observability-testing-economics/observable-agent/tests/Unit/BudgetTest.php` › `it_returns_iteration_cap_when_final_never_arrives` |
 | `examples/ch14-observability-testing-economics/observable-agent/` | At 75 % of the token cap `Agent` switches from the primary to the small model and records a `circuit-breaker.degrade` span event. | `CircuitBreakerTest.php` › `it_degrades_from_primary_to_small_once_tokens_cross_the_threshold` |
 | `examples/ch16-future-scalable-evolving/hybrid-agent/` | `HybridOrchestrator` stops when spent tokens reach the budget, before it asks the planner again, and writes a reflection record. | `OrchestratorTest.php` › `the_budget_is_checked_at_the_top_of_the_next_iteration` |
@@ -111,6 +114,7 @@ As of 19 December 2026.
 
 | Example | What the code does | Test |
 | ------- | ------------------ | ---- |
+| `examples/ch04-agentic-shift/research-loop/` | A thread id outside `[A-Za-z0-9_-]{1,64}` (for example `../x`) is refused with `MalformedCheckpointException` before it is used in a file name. | `ThreadIdTest.php` › `testItRefusesAThreadIdThatCouldLeaveTheDirectory` |
 | `examples/ch07-reasoning-decision-patterns/validation-reasoning-loop/` | The plan gate refuses invalid or low-scoring plans. Only tools from the admitted plan are dispatched. | `ReasoningLoopTest.php` › `testATheValidatorGatesEveryStepBeforeAnyToolFires` |
 | `examples/ch13-advanced-agentic/personal-agent/` | `Sandbox::resolve` throws `SandboxViolation` for a path that resolves outside the workspace, including through a symlink or `..`. | `SandboxTest.php` › `it_refuses_a_path_that_leaves_the_workspace` |
 | `examples/ch13-advanced-agentic/personal-agent/` | `PairingGate` refuses a sender that is not approved, and returns the approve command. No model call or file read happens. | `OrchestratorPairingTest.php` › `an_unapproved_sender_is_refused_before_any_model_or_file_call` |
@@ -165,3 +169,33 @@ Three examples can run against a free local model through Ollama (`OPENROUTER_BA
 - A crash in the middle of a write. `CheckpointStore` and `ExperienceBuffer` write with `file_put_contents` and no temporary file, and no test leaves a half-written file. The Kanban workflow in `multi-agent-etl` resumes after a human approval pause, which is a planned stop, not a crash. A damaged pairing file is tested too, outside this kind: `PairingFileTest.php` › `unparseable_json_decodes_to_an_empty_allowlist` (`personal-agent`): the allowlist comes back empty, so no sender counts as approved.
 - A model-graded rejection of an answer (`observable-agent`, `AgentTest.php`, `it_prefixes_the_verifier_reason_when_the_verifier_rejects`) is tested but is not a schema check, so it is not listed under kind 4. When the verifier itself fails, the code passes the answer; no test asks whether it should refuse instead.
 - `archetype-arena` has the same fallback tests as `patterns-sampler` and is not listed separately. The distributed actor model folder has no code. The nested Laravel app `examples/ch01-landscape/customer-support/` is run with `php artisan test`, not by `composer test`, and its tests were not reviewed for this page.
+
+## What the tests show
+
+We injected eight kinds of model failure into two examples, 50 seeded runs each: call errors, timeouts, rate limits, cut-off replies, invalid JSON, the wrong shape, empty replies and noisy replies. The same pattern holds in the TypeScript, Python and PHP companions. This repository has 73 failure behaviours, each pinned by a test.
+
+- **A deterministic gate around the model is what makes an agent robust.** The validation reasoning loop checks every reply against a schema and falls back to a known plan. It finished 50 of 50 runs under every fault. The price is one extra model call when a reply is rejected (2.00 calls per run instead of 1.00).
+- **A bare loop that trusts the model is the weak point.** Under 30 % mixed faults the research loop finished 31 of 50 runs (38 and 39 in the TypeScript and Python companions). Invalid JSON, a wrong shape or an empty reply ended every run (0 of 50). A call error, a timeout or a rate limit also ended every run here: the error reaches the caller.
+- **"Finished" is not "correct".** Cut-off and noisy replies were returned as answers (50 of 50), because the loop does not check why the model stopped.
+- **No example retries a rate limit.** Retry with backoff belongs in production code.
+
+The numbers are in [results/2026-12-19.md](../results/2026-12-19.md).
+
+## With a small local model
+
+We ran three examples against a free 4-billion-parameter model on a laptop (`gemma3:4b`, one live run each, in [results/local-model-2026-12-19.md](../results/local-model-2026-12-19.md)).
+
+- Where a bad plan was not caught, the run crashed: `patterns-sampler` demo 04 and `archetype-arena` `hierarchical` both ended with exit code 255.
+- Where the code validates the model's plan and re-asks, the fault tests above show recovery. In the live `hybrid-agent` run the first plan was already valid, so no re-ask happened.
+- The model invented a product price (a "Gold plan" at $499 a month in `patterns-sampler` demo 08), and in the `blackboard` archetype one specialist claimed every ticket.
+- The hybrid agent planned and acted correctly in 3 seconds (346 tokens against 29 for the offline plan).
+
+Small local models are fine for learning and testing, at no cost. The same gates that protect against a large model's failures matter more with a small one.
+
+## Limits of these tests
+
+- The faults are simulated with seeded stubs at the model boundary: 8 kinds, 2 examples, 50 runs each.
+- The local-model runs are single samples of one small model on one laptop.
+- Not tested: load, concurrency, real provider latency and cost, network partitions, or adversarial prompt-injection campaigns beyond the existing guardrail tests.
+
+These are teaching examples, not production systems. The tests show behaviour; they do not certify it.

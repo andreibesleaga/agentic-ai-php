@@ -12,6 +12,8 @@ built on **NeuronAI's `Workflow` + `Events\ParallelEvent`**, vision calls throug
 > professional diagnosis or treatment. Every file it writes says so; so does every prompt it sends.
 > Do not point it at real patient data.
 
+It is research and teaching software with no intended medical purpose and is not a medical device. In live mode, images and notes are sent to the model provider (Google Gemini or the configured provider): never use real patient data.
+
 ## What it demonstrates
 
 A fan-out/fan-in imaging pipeline whose *ethical* properties are the engineering, not an afterthought:

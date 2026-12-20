@@ -56,7 +56,8 @@ final class Telemetry
         } catch (\Throwable $error) {
             // Not a swallow: the span is recorded and the exception re-thrown
             // one line later, so the caller's own error handling is untouched.
-            $this->record(new Span($name, [...$attrs, 'error' => $error->getMessage()], $this->elapsed($start)));
+            // Only the class name is recorded: the message can carry provider text.
+            $this->record(new Span($name, [...$attrs, 'error' => $error::class], $this->elapsed($start)));
 
             throw $error;
         }

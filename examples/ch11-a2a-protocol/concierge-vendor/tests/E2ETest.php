@@ -150,6 +150,17 @@ final class E2ETest extends TestCase
         self::assertSame('{"error":"invalid json"}', $response['body']);
     }
 
+    public function test_a_body_over_one_mebibyte_is_refused_with_413(): void
+    {
+        $response = self::post(str_repeat('a', 1_048_577), [
+            'Content-Type' => 'application/json',
+            'Authorization' => 'Bearer ' . self::BEARER,
+        ]);
+
+        self::assertSame(413, $response['status']);
+        self::assertSame('{"error":"payload too large"}', $response['body']);
+    }
+
     /** @return list<array<string, mixed>> the `result` of every JSON-RPC envelope in the stream */
     private static function streamEvents(): array
     {

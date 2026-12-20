@@ -18,13 +18,16 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class UpstreamBodyReader
 {
+    /** 1 MiB, the same cap as a request body: a reply larger than this is not relayed. */
+    public const int MAX_BODY_BYTES = 1_048_576;
+
     private const string JSON_CONTENT_TYPE = '#(^|\s|;)(application/json|[\w.+-]+/[\w.+-]+\+json)(;|$)#i';
 
     public static function read(ResponseInterface $response): mixed
     {
         $contentType = strtolower($response->getHeaderLine('content-type'));
         $status = $response->getStatusCode();
-        $rawBody = (string) $response->getBody();
+        $rawBody = self::boundedBody($response);
 
         if (trim($rawBody) === '') {
             return self::isSuccessful($status)
@@ -44,6 +47,29 @@ final class UpstreamBodyReader
         }
 
         return UpstreamErrorBody::build($status, $contentType, $rawBody);
+    }
+
+    /** Reads at most the cap, and refuses a longer body without reading the rest. */
+    private static function boundedBody(ResponseInterface $response): string
+    {
+        $declared = $response->getHeaderLine('content-length');
+        if (ctype_digit($declared) && (int) $declared > self::MAX_BODY_BYTES) {
+            throw new BadGatewayException('Upstream response is too large');
+        }
+
+        $stream = $response->getBody();
+        if ($stream->isSeekable()) {
+            $stream->rewind();
+        }
+        $body = '';
+        while (!$stream->eof() && strlen($body) <= self::MAX_BODY_BYTES) {
+            $body .= $stream->read(self::MAX_BODY_BYTES + 1 - strlen($body));
+        }
+        if (strlen($body) > self::MAX_BODY_BYTES) {
+            throw new BadGatewayException('Upstream response is too large');
+        }
+
+        return $body;
     }
 
     public static function isSuccessful(int $status): bool

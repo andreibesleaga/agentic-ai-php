@@ -41,6 +41,12 @@ final readonly class RequestPipeline
     ) {
     }
 
+    /** The role's `max_tokens` limit, for a request that names none. */
+    public function tokenCeiling(JwtClaims $claims): ?int
+    {
+        return $this->policyEngine->tokenCeiling($claims);
+    }
+
     public function process(JwtClaims $claims, ChatCompletionRequest $body, string $rawBody): PipelineResult
     {
         $result = $this->decide($claims, $body);

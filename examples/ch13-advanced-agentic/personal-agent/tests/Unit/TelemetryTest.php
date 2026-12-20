@@ -71,7 +71,7 @@ final class TelemetryTest extends TestCase
             // Expected — the span is the assertion.
         }
 
-        self::assertSame(['path' => 'x', 'error' => 'nope'], $telemetry->trace()[0]->attrs);
+        self::assertSame(['path' => 'x', 'error' => \RuntimeException::class], $telemetry->trace()[0]->attrs);
     }
 
     #[Test]

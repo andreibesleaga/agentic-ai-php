@@ -29,6 +29,8 @@ use AgenticAi\Ch13\PersonalAgent\Llm\LlmClient;
  */
 final readonly class Orchestrator
 {
+    private const string LLM_FAILURE_DETAIL = 'The model call failed.';
+
     public function __construct(
         private LlmClient $llm,
         private PairingGate $pairing,
@@ -102,10 +104,11 @@ final readonly class Orchestrator
                 $attrs,
                 fn (): LlmCallResult => $this->llm->call($this->config->profile, $conversation->messages()),
             );
-        } catch (\Throwable $failure) {
+        } catch (\Throwable) {
             // Broad, and reported rather than swallowed: the span above already
-            // carries the error, and the reason set is what the channel renders.
-            return AgentResult::refused(FailureReason::LlmError, $telemetry->trace(), $failure->getMessage());
+            // carries the error class, and the reason set is what the channel
+            // renders. The exception text stays out of the result: it can carry provider text.
+            return AgentResult::refused(FailureReason::LlmError, $telemetry->trace(), self::LLM_FAILURE_DETAIL);
         }
     }
 

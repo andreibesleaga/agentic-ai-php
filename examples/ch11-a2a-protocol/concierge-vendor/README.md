@@ -76,3 +76,5 @@ cleanly when `OPENROUTER_API_KEY` is absent rather than failing.
 - `VENDOR_PORT` — Port the vendor server listens on.
 - `OPENROUTER_API_KEY` — Optional — enables LLM-generated artifact text.
 - `OPENROUTER_MODEL` — Optional model override.
+
+A real deployment must tell users they are talking to an AI system (EU AI Act Article 50(1)); this example does not.
