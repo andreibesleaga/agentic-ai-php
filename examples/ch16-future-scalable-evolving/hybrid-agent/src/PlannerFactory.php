@@ -22,7 +22,7 @@ final class PlannerFactory
 
         $sdk = \OpenAI::factory()
             ->withApiKey($settings->apiKey)
-            ->withBaseUri(OpenRouterPlanner::OPENROUTER_BASE_URL)
+            ->withBaseUri($settings->baseUrl)
             ->make();
 
         return new OpenRouterPlanner($sdk, $offline, $settings->model);

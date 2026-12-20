@@ -94,6 +94,20 @@ To run live, copy `.env.example` to `.env` in this directory and set
 prints `live call failed (<exception class>); continuing offline` on stderr and
 finishes from its script, so the run still exits 0. The defaults are OpenRouter's rolling aliases, which always point to the newest model of a family; the book prints `google/gemini-2.5-flash` and `google/gemini-2.5-pro`, which OpenRouter stopped serving in December 2026. Set the variable to pin a specific model.
 
+## Run with a local model (Ollama)
+
+You can run this example against a free model on your own machine, with no account and no cost. Ollama exposes an OpenAI-compatible endpoint, and `OPENROUTER_BASE_URL` points the client at it. The address must use https, or plain http to this machine only; any other address is refused, because the API key goes with every request.
+
+```bash
+ollama pull gemma3:4b
+export OPENROUTER_BASE_URL=http://localhost:11434/v1
+export OPENROUTER_API_KEY=ollama      # any non-empty value; Ollama ignores it
+export OPENROUTER_MODEL=gemma3:4b OPENROUTER_MODEL_SMALL=gemma3:4b OPENROUTER_MODEL_FRONTIER=gemma3:4b
+php examples/ch03-agentic-patterns/patterns-sampler/bin/main.php 02   # one demo
+```
+
+A small local model is slower and less reliable than a hosted one. With `gemma3:4b`, demos 02, 05, 06, 07 and 08 finished with an answer; in demo 01 the model never chose the clean action, in demo 03 it did not reply in the final-answer shape, and in demo 04 it returned a plan that failed the schema check, which ended the run with exit code 255. Each demo took between 22 seconds and 2.5 minutes. The measured runs are in [results/local-model-2026-12-19.md](../../../results/local-model-2026-12-19.md), and the failure patterns are in [docs/FAILURE-MODES.md](../../../docs/FAILURE-MODES.md#local-model). Live runs are never part of the test suite.
+
 ## Tests
 
 ```bash

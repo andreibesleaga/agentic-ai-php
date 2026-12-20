@@ -22,8 +22,31 @@ final readonly class OpenRouterLlm implements Llm
     {
         $this->client = (new OpenAiFactory())
             ->withApiKey($apiKey)
-            ->withBaseUri(self::BASE_URL)
+            ->withBaseUri(self::baseUrl())
             ->make();
+    }
+
+    /** `OPENROUTER_BASE_URL` when set and not empty, else the OpenRouter address. Only https, or http to this machine. */
+    public static function baseUrl(): string
+    {
+        $value = getenv('OPENROUTER_BASE_URL');
+        if (!is_string($value) || $value === '') {
+            $value = $_ENV['OPENROUTER_BASE_URL'] ?? $_SERVER['OPENROUTER_BASE_URL'] ?? null;
+        }
+
+        return is_string($value) && $value !== '' ? self::checked($value) : self::BASE_URL;
+    }
+
+    private static function checked(string $url): string
+    {
+        $parts = parse_url($url);
+        $scheme = is_array($parts) ? ($parts['scheme'] ?? '') : '';
+        $host = is_array($parts) ? ($parts['host'] ?? '') : '';
+        if ($scheme === 'https' || ($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '[::1]'], true))) {
+            return $url;
+        }
+
+        throw new \InvalidArgumentException('OPENROUTER_BASE_URL must use https, or http to localhost only');
     }
 
     public function isLive(): bool
