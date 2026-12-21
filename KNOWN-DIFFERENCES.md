@@ -3,7 +3,7 @@
 This repository is an **experimental PHP replica** of
 [`agentic-ai-architectures`](https://github.com/andreibesleaga/agentic-ai-architectures), the
 print-locked companion code for *Agentic AI Architectures: Multi-Agent System Patterns with
-TypeScript* (Wiley, 2026). The book's code is TypeScript; **that** repo is the print reference, not
+TypeScript* (Wiley, First Edition). The book's code is TypeScript; **that** repo is the print reference, not
 this one. A Python replica exists too, and where the three differ it is noted here.
 
 Every example ships its own *Simplifications vs the TypeScript version* section — read that first for
