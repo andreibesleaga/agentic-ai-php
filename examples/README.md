@@ -1,7 +1,7 @@
 # Examples
 
 Companion code for **Agentic AI Architectures: Multi-Agent System Patterns
-with TypeScript** (Besleaga, 2026) — PHP replica.
+with TypeScript** (Besleaga, First Edition) — PHP replica.
 
 Each subdirectory is keyed to a book chapter, mirroring the directory names
 of the [TypeScript original](https://github.com/andreibesleaga/agentic-ai-architectures/tree/main/examples)
