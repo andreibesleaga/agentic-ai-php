@@ -6,6 +6,14 @@ so `main` and `updates` differ only while a verification is in progress.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). Dates are ISO-8601.
 
+## [Unreleased]
+
+### Security
+
+- **Dependencies, same major:** `slim/psr7` 1.8.2 → 1.9.0 in the root lock file. This clears the three
+  advisories `composer audit` reported on 21 Dec 2026 (GHSA-4527-qqg9-hmh2, GHSA-qjg3-3jm7-c72h,
+  GHSA-wpq2-j7jw-g9rq; medium or low severity). No example code changed.
+
 ## [1.0.3] — 2026-12-11
 
 Erratum release: `main` is fast-forwarded to this state and tagged `v1.0.3`.
