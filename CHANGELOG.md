@@ -10,6 +10,8 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/). 
 
 ### Security
 
+- **Dependencies, same major:** `slim/slim` 4.16.2 → 4.16.3. This clears the advisory about XML request
+  bodies (GHSA-h797-3cr3-pc3x). No example code changed.
 - **Dependencies, same major:** `slim/psr7` 1.8.2 → 1.9.0 in the root lock file. This clears the three
   advisories `composer audit` reported on 21 Dec 2026 (GHSA-4527-qqg9-hmh2, GHSA-qjg3-3jm7-c72h,
   GHSA-wpq2-j7jw-g9rq; medium or low severity). No example code changed.
